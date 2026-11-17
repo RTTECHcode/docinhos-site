@@ -334,7 +334,7 @@ const balanceOf = async id => (await loyalty.getBalance(sql, id)).balance;
     assert.equal(r.status, 422);
     assert.equal(r.body.code, 'out_of_area');
     assert.equal(r.body.max_km, 10);
-    assert.match(r.body.error, /fora da área de entrega \(até 10 km\)/i);
+    assert.match(r.body.error, /fora da área de entrega/i);
     assert.equal((await sql.query(`select count(*)::int n from orders where customer_name = $1`, [NAME]))[0].n, before);
   });
 

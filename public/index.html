@@ -145,7 +145,6 @@
     <div id="cart-notice" class="cart-notice" role="alert" hidden></div>
     <div id="cart-items"></div>
     <div id="cart-total" class="cart-total"></div>
-    <p id="cart-info" class="cart-info" hidden></p>
     <button id="checkout-btn" class="button primary full">Finalizar pedido</button>
   </div>
 </div>
@@ -191,7 +190,7 @@
         <button type="button" id="quote-btn" class="button secondary full">Calcular frete</button>
         <p id="quote-box" class="quote-box" role="status" aria-live="polite" hidden></p>
       </div>
-      <div id="pickup-info" class="pickup-info" hidden><p class="pickup-where"><strong>Retire em:</strong> <span id="store-address"></span></p><p class="pickup-free">Frete: R$ 0,00</p><p class="pickup-notice">Avisamos por aqui e pelo WhatsApp quando o pedido estiver pronto para retirar.</p></div>
+      <div id="pickup-info" class="pickup-info" hidden><p class="pickup-where"><strong>Retire em:</strong> <span id="store-address"></span></p><p class="pickup-notice">Avisamos por aqui e pelo WhatsApp quando o pedido estiver pronto para retirar.</p></div>
       <label>Observações<textarea name="notes" rows="2" placeholder="Ex.: sem açúcar, entregar às 15h"></textarea></label>
       <fieldset class="pay-choice">
         <legend>Forma de pagamento</legend>
@@ -215,7 +214,7 @@
         <button type="button" id="coupon-remove" class="link-btn coupon-remove" hidden>Remover cupom</button>
       </div>
       <p id="checkout-eta" class="checkout-eta" hidden></p>
-      <div id="payment-summary" class="order-summary"></div>
+      <div id="payment-summary" class="order-summary" role="status" aria-live="polite"></div>
       <button type="submit" class="button primary full">Enviar pedido</button>
       <p class="checkout-note">Você paga aqui no site, com Pix ou cartão de crédito ou débito. Depois do pagamento, você também pode enviar o pedido para a Gigi pelo WhatsApp.</p>
     </form>
