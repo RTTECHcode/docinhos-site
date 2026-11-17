@@ -217,7 +217,7 @@ fetch('/api/menu').then(r => { if (!r.ok) throw 0; return r.json(); }).then(data
   setClubInfo(data.club);
   setEta(data.delivery_eta_min, data.delivery_eta_max);
   setScheduling(data.scheduling);
-  setShipping(data.shipping);
+  renderInfo();
   renderCats();
   renderMenu();
   observeCats();
@@ -883,7 +883,6 @@ const fullAddress = () => {
   return `${field('address').value.trim()}, ${num}${comp ? ' - ' + comp : ''}${area ? ' - ' + area : ''}`.slice(0, 200);
 };
 const quoteKey = () => [digitsOf(field('cep').value), fullAddress()].join('|');
-const kmText = n => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 function showQuote(msg, kind) {
   quoteBoxEl.textContent = msg;
   quoteBoxEl.className = 'quote-box' + (kind ? ' ' + kind : '');
@@ -895,7 +894,7 @@ function quoteErrorText(status, d) {
   if (code === 'invalid_address') return 'Endereço inválido. Confira a rua e o número.';
   if (code === 'cep_not_found') return 'CEP não encontrado. Confira o CEP digitado.';
   if (code === 'address_not_found') return 'Não encontramos esse endereço. Confira a rua, o número e o CEP.';
-  if (code === 'out_of_area') return `Esse endereço fica fora da nossa área de entrega${d.max_km ? ` (até ${kmText(d.max_km)} km)` : ''}. Você pode escolher retirada.`;
+  if (code === 'out_of_area') return `Esse endereço fica fora da nossa área de entrega. Você pode escolher retirada.`;
   if (code === 'origin_unavailable' || status === 503) return 'O cálculo do frete está indisponível agora. Tente de novo em instantes ou escolha retirada.';
   if (status === 429) return 'Muitas consultas de frete. Aguarde um instante e tente de novo.';
   return 'Não foi possível calcular o frete agora. Tente de novo em instantes.';
@@ -996,10 +995,11 @@ function fillSummary(el, v) {
     el.append(d);
   };
   row('Subtotal', brl(v.subtotal));
-  row('Frete', v.fee == null ? 'calcule acima' : v.pickup ? 'R$ 0,00 (retirada)' : brl(v.fee));
+  // v5: o frete só entra no resumo depois da cotação (ou na resposta do servidor); retirada grátis não mostra linha
+  if (v.fee != null && !v.pickup) row('Frete', brl(v.fee));
   for (const r of v.rewards || []) row(`Prêmio do Clube: ${r.qty}x ${rewardName(r)}`, `grátis (${ptsText(r.points)})`, 'sum-reward');
   if (v.discount > 0) row(v.couponCode ? `Cupom ${v.couponCode}` : 'Desconto', '− ' + brl(v.discount), 'sum-discount');
-  row(v.fee == null ? 'Total (sem frete)' : 'Total', brl(v.total), 'sum-total');
+  row('Total', brl(v.total), 'sum-total');
 }
 function currentFee() { return isPickup() ? 0 : (quote && quote.key === quoteKey() ? quote.fee_cents : null); }
 /* Subtotal: o calculado pelo servidor para este carrinho (prévia de pontos ou do cupom) assim que chega; antes disso, a soma dos
@@ -1426,21 +1426,14 @@ function couponOnOpen() {
   toast(`Cupom ${code} guardado! Ele é conferido quando você finalizar o pedido.`, 5000);
 })();
 
-/* ---------- v4 U-03/X-06, U-04, U-05, N11: loja fechada no topo, faixa de confiança, prazo e frete ----------
+/* ---------- v4 U-03/X-06, U-04, U-05, N11: loja fechada no topo, faixa de confiança e prazo ----------
    Tudo vem do servidor (/api/menu e /api/store?a=state); aqui só se monta o texto. */
-let shipping = null;  // { bands: [{ max_km, fee_cents }], maxKm, pickupFeeCents }
 let storeHours = null; // [{ weekday, opens, closes }]
 const closedStripEl = document.querySelector('#closed-strip');
 const closedStripTextEl = document.querySelector('#closed-strip-text');
 const closedStripBtnEl = document.querySelector('#closed-strip-btn');
 const cartClosedEl = document.querySelector('#cart-closed');
-const cartInfoEl = document.querySelector('#cart-info');
 const checkoutEtaEl = document.querySelector('#checkout-eta');
-function setShipping(s) {
-  const ok = s && Array.isArray(s.bands) && s.bands.length && s.bands.every(b => b && Number.isFinite(Number(b.max_km)) && Number.isInteger(b.fee_cents));
-  shipping = ok ? s : null;
-  renderInfo();
-}
 // Horário de hoje (São Paulo): "10:00 às 22:00" ou "fechado" (a faixa mostra "Hoje fechado").
 function todayHoursText() {
   if (!Array.isArray(storeHours)) return '';
@@ -1469,9 +1462,7 @@ function renderInfo() {
   document.querySelector('#trust-hours-text').textContent = hours;
   document.querySelector('#trust-eta').hidden = !etaText();
   document.querySelector('#trust-eta-text').textContent = etaText() || '';
-  // v5: o carrinho não mostra mais prazo nem frete; o frete aparece só no checkout, depois do endereço.
-  cartInfoEl.hidden = true;
-  cartInfoEl.textContent = '';
+  // v5: o carrinho não mostra prazo nem frete; o frete aparece só no checkout, depois do endereço.
   // checkout: prazo quando "Quando?" não aparece
   checkoutEtaEl.hidden = !etaText() || !!scheduling;
   checkoutEtaEl.textContent = etaText() ? `${isPickup() ? 'Pronto para retirar' : 'Entrega'} em ${etaText()}, depois da confirmação do pagamento.` : '';

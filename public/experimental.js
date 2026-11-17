@@ -51,12 +51,6 @@
 
   function trust(data) {
     var ship = data.shipping;
-    if (ship && Array.isArray(ship.bands) && ship.bands.length) {
-      var fees = ship.bands.map(function (b) { return Number(b.fee_cents) || 0; });
-      var min = Math.min.apply(null, fees), max = Math.max.apply(null, fees);
-      var km = Number(ship.maxKm) || ship.bands[ship.bands.length - 1].max_km;
-      $('x-ship').textContent = 'até ' + km + ' km: ' + (min === max ? brl(min) : 'de ' + brl(min) + ' a ' + brl(max));
-    }
     if (ship && Number(ship.pickupFeeCents) > 0) {
       $('x-pickup').textContent = 'retirada na loja: ' + brl(ship.pickupFeeCents);
       $('x-pickup').previousElementSibling.textContent = 'Retirada';

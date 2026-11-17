@@ -108,7 +108,6 @@ function bandForKm(bands, km) {
   return bands.find(b => k <= b.max_km) || null;
 }
 const maxKmOf = bands => bands[bands.length - 1].max_km;
-const kmLabel = km => String(km).replace('.', ',');
 
 // ---------- Distância ----------
 function haversineKm(a, b) {
@@ -293,7 +292,7 @@ async function quoteDelivery(sql, input) {
   const route = await routeKm(sql, origin, dest);
   const km = Math.round(route.km * 100) / 100;
   const band = bandForKm(bands, km);
-  if (!band) { const e = new ShippingError(422, `Fora da área de entrega (até ${kmLabel(maxKmOf(bands))} km).`, 'out_of_area'); e.max_km = maxKmOf(bands); throw e; }
+  if (!band) { const e = new ShippingError(422, 'Fora da área de entrega.', 'out_of_area'); e.max_km = maxKmOf(bands); throw e; }
   // F3: bairro e cidade do CEP (ViaCEP, no servidor) para o rastreio resumido; null se o ViaCEP não respondeu.
   return { km, fee_cents: band.fee_cents, band: { max_km: band.max_km, fee_cents: band.fee_cents }, source: route.source, max_km: maxKmOf(bands),
     district: via && via.bairro ? String(via.bairro).slice(0, 120) : null, city: via && via.localidade ? String(via.localidade).slice(0, 120) : null };
