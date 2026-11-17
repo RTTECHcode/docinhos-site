@@ -919,7 +919,7 @@ async function runQuote() {
     if (mine !== quoteSeq || key !== quoteKey()) return null; // o endereço mudou no meio do caminho
     if (!r.ok || !Number.isInteger(d.fee_cents)) { quote = null; showQuote(quoteErrorText(r.status, d), 'warn'); renderPoints(); renderSummary(); return null; }
     quote = { key, km: Number(d.km), fee_cents: d.fee_cents, band: d.faixa || null };
-    showQuote(`Frete ${brl(quote.fee_cents)}`, 'ok'); // v5: só o valor, sem distância nem faixa
+    showQuote('', ''); // v5: o valor do frete aparece só no resumo (uma linha única), sem distância nem faixa
     renderPoints();
     renderSummary();
     return quote;
