@@ -86,7 +86,8 @@ function publicInstagramUrl(value) {
   try { url = new URL(v); } catch { return null; }
   if (url.protocol !== 'https:' || url.username || url.password || url.port || !INSTAGRAM_HOSTS.has(url.hostname)) return null;
   if (url.pathname.length < 2) return null; // só o domínio não leva a perfil nenhum
-  return url.href;
+  // v5: o app do Instagram cola o link com rastreio (?mdxt=..., ?igsh=...). Fica só o perfil, sem ? e sem #.
+  return `https://${url.hostname}${url.pathname}`;
 }
 
 // Bloco pós-pagamento do /api/order-status. row precisa de payment_status e fulfillment_status.

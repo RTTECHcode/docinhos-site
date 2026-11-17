@@ -54,6 +54,9 @@ async function t(name, fn) {
     const { publicInstagramUrl: ig } = require('../api/_lib/gifts');
     assert.equal(ig('https://www.instagram.com/docinhosdagigi'), 'https://www.instagram.com/docinhosdagigi');
     assert.equal(ig('  https://Instagram.com/docinhosdagigi/  '), 'https://instagram.com/docinhosdagigi/');
+    // v5: link colado do app vem com rastreio; fica só o perfil
+    assert.equal(ig('https://www.instagram.com/docinhosdagigioz?mdxt=abc123&igsh=xyz'), 'https://www.instagram.com/docinhosdagigioz');
+    assert.equal(ig('https://www.instagram.com/docinhosdagigioz/#top'), 'https://www.instagram.com/docinhosdagigioz/');
     for (const bad of [undefined, null, '', 42, 'https://instagram.com', 'https://instagram.com/', 'http://instagram.com/x',
       'https://instagram.com.evil.com/x', 'https://evilinstagram.com/x', 'https://m.instagram.com/x', 'https://u:p@instagram.com/x',
       'https://instagram.com:8443/x', 'javascript:alert(1)', 'https://instagram.com/x y', 'https://instagram.com/"x', 'https://instagram.com/' + 'a'.repeat(300)])
