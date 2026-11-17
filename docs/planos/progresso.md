@@ -102,8 +102,8 @@ Repositório oficial desde 17/11: C:devdocinhos-site (clone do GitHub). A cópia
 | V1 B1 loja | feito | v5-b1 | d2a5313, juntado em abf0d15; T1 faixa 2 pílulas, T2 Instagram abaixo do WhatsApp, T3 popup de horários, T4 Volto logo, T5 sem Pedidos recentes para logado |
 | V1 B4 painel | feito | v5-b4 | 51857a9, juntado em 6af8652; A1 campanhas/modelos de WhatsApp (wa.me, enviado no servidor), A2 Clube só em Mais; migração v5-whatsapp rodada só no dev (Renan roda na produção antes do deploy); test-v5-whatsapp 19/19 |
 | V2 B2 carrinho/frete | feito | v5-b2 | e5d8305 + a75253f, juntado em abad9cd; F1-F4; frete em uma linha no resumo; test-order-handler (banco) ajustado, QA roda |
-| V3 B3 integração | em andamento | v5-b3 | copo ao vivo no openProduct/updatePmTotal; etapas recheio antes da fruta |
-| V4 B5 QA | pendente | — | depois de B4 e V3 juntados |
+| V3 B3 integração | feito | v5-b3 | 6c4ee4f, juntado em 809c598; copo sticky no modal, foto some quando o copo monta, etapas brigadeiro > recheio > fruta > topping; demo removida do deploy; test-v5-copo 16 ok |
+| V4 B5 QA | em andamento | v5-b5 | suíte completa + checklist T1-T5, F1-F4, C1-C11, A1-A2 |
 | V5 relatório | pendente | — | docs/planos/relatorio-v5.md |
 
 Retomada (se a sessão cair): ver git log da v5-ajustes e das branches v5-b*; worktrees em /c/dev/wt; prints em %LOCALAPPDATA%/gigi-tools/v5/b*/.
