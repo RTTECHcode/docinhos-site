@@ -262,7 +262,10 @@
       view.replaceChildren(el('div', { class: 'sub-head' },
         el('button', { class: 'btn small', type: 'button', text: '‹ Mais', 'aria-label': 'Voltar para Mais', on: { click: () => DG.go('more') } }),
         el('h2', { class: 'sub-title', text: SUB_TABS[tab] })), target);
-    } else view.replaceChildren(DG.loading());
+    } else { // B-01: contêiner novo a cada navegação. Uma aba lenta que termina depois pinta num contêiner solto, nunca por cima da aba atual.
+      target = el('div', { class: 'tab-root' }, DG.loading());
+      view.replaceChildren(target);
+    }
     window.scrollTo(0, 0);
     try { await DG.tabs[tab].render(target); } catch (e) { if (DG.state.tab === tab) target.replaceChildren(el('p', { class: 'error', text: e.message })); }
   };
