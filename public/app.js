@@ -408,7 +408,7 @@ function openProduct(id, opener) {
       </div>` : ''}
     <div class="pm-foot">
     <div class="pm-total-row"><span>Total</span><span id="pm-total"></span></div>
-    ${paused ? '<p class="pm-paused-note" id="pm-paused-note">Volto logo! Este doce está pausado agora e não pode ser pedido. Dá uma olhada nos outros do cardápio.</p>' : ''}
+    ${paused ? '<p class="pm-paused-note" id="pm-paused-note">Volto logo! Este doce não pode ser pedido no momento, mas volta em breve. Você pode escolher outro no cardápio.</p>' : ''}
     <button type="button" class="button primary full" id="pm-add" ${paused ? 'disabled aria-describedby="pm-paused-note"' : sizes.length && !firstSize ? 'disabled' : ''}>${paused ? 'Indisponível no momento' : 'Adicionar'}</button>
     </div>`;
   updatePmTotal();
@@ -417,7 +417,7 @@ function openProduct(id, opener) {
 
 // Só exibição: dentro dos grupos o título já diz "Fruta"/"Topping". Carrinho e pedido seguem por id (e nome completo).
 const stripPrefix = n => String(n).replace(/^(Fruta|Topping) - /, '');
-const priceTag = c => c.priceCents ? `<span class="comp-price">+ ${brl(c.priceCents)}</span>` : '<span class="comp-price free">sem custo</span>';
+const priceTag = c => c.priceCents ? `<span class="comp-price">+ ${brl(c.priceCents)}</span>` : ''; // v5: item sem valor mostra só o nome (sem "sem custo")
 const groupCount = g => g.opts.reduce((n, o) => n + (sel.extras[o.id] ? 1 : 0), 0);
 function groupRoot(g) { return document.querySelector(`[data-gid="${g.id}"]`); }
 function refreshGroup(g) {
@@ -635,9 +635,10 @@ function addRecent(order) {
 }
 const recentBtn = document.querySelector('#recent-btn');
 const recentCountEl = document.querySelector('#recent-count');
+let recentOff = false; // v5: cliente logado não vê "Pedidos recentes" no topo (acompanha pelo botão flutuante e por Minha conta)
 function renderRecentBtn() {
   const n = loadRecent().length;
-  recentBtn.hidden = n === 0;
+  recentBtn.hidden = n === 0 || recentOff;
   recentCountEl.textContent = String(n);
   recentBtn.setAttribute('aria-label', n > 1 ? `Pedidos recentes (${n})` : 'Pedidos recentes');
 }
@@ -724,6 +725,8 @@ function topLink(text, href, cls) {
 }
 function renderAccount() {
   accountAreaEl.replaceChildren();
+  recentOff = !!account;
+  renderRecentBtn();
   if (!account) {
     // V6: visitante só vê "Entrar"; "Criar conta" fica na tela de entrada (/conta/) e no convite de pontos do checkout
     accountAreaEl.append(topLink('Entrar', '/conta/', 'primary'));
@@ -917,8 +920,7 @@ async function runQuote() {
     if (mine !== quoteSeq || key !== quoteKey()) return null; // o endereço mudou no meio do caminho
     if (!r.ok || !Number.isInteger(d.fee_cents)) { quote = null; showQuote(quoteErrorText(r.status, d), 'warn'); renderPoints(); renderSummary(); return null; }
     quote = { key, km: Number(d.km), fee_cents: d.fee_cents, band: d.faixa || null };
-    const faixa = quote.band && quote.band.max_km ? ` · faixa até ${kmText(quote.band.max_km)} km` : '';
-    showQuote(`Distância: ${kmText(quote.km)} km${faixa} · Frete: ${brl(quote.fee_cents)}`, 'ok');
+    showQuote(`Frete ${brl(quote.fee_cents)}`, 'ok'); // v5: só o valor, sem distância nem faixa
     renderPoints();
     renderSummary();
     return quote;
@@ -1439,22 +1441,12 @@ function setShipping(s) {
   shipping = ok ? s : null;
   renderInfo();
 }
-const brlShort = c => (c % 100 ? brl(c) : 'R$ ' + c / 100);
-// "até 10 km: de R$ 6 a R$ 14"
-function shipText() {
-  if (!shipping) return '';
-  const fees = shipping.bands.map(b => b.fee_cents);
-  const min = Math.min(...fees), max = Math.max(...fees);
-  const km = kmText(Number(shipping.maxKm) || shipping.bands[shipping.bands.length - 1].max_km);
-  return `até ${km} km: ${min === max ? brlShort(min) : `de ${brlShort(min)} a ${brlShort(max)}`}`;
-}
-const pickupText = () => (shipping && shipping.pickupFeeCents > 0 ? `Retirada: ${brlShort(shipping.pickupFeeCents)}` : 'Retirada grátis');
-// Horário de hoje (São Paulo): "10:00 às 22:00" ou "fechado hoje".
+// Horário de hoje (São Paulo): "10:00 às 22:00" ou "fechado" (a faixa mostra "Hoje fechado").
 function todayHoursText() {
   if (!Array.isArray(storeHours)) return '';
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: SP_TZ, weekday: 'short' }).format(new Date()));
   const rows = storeHours.filter(h => h && h.weekday === wd && /^\d{2}:\d{2}$/.test(h.opens) && /^\d{2}:\d{2}$/.test(h.closes));
-  return rows.length ? rows.map(h => `${h.opens} às ${h.closes}`).join(' e ') : 'fechado hoje';
+  return rows.length ? rows.map(h => `${h.opens} às ${h.closes}`).join(' e ') : 'fechado';
 }
 function closedText(where) {
   const base = closedMessage(store || {});
@@ -1476,25 +1468,59 @@ function renderInfo() {
   document.querySelector('#trust-hours').hidden = !hours;
   document.querySelector('#trust-hours-text').textContent = hours;
   document.querySelector('#trust-eta').hidden = !etaText();
-  document.querySelector('#trust-eta-text').textContent = etaText() ? `chega em ${etaText()}` : '';
-  document.querySelector('#trust-ship').hidden = !shipText();
-  document.querySelector('#trust-ship-text').textContent = shipText() ? `${shipText()} · ${pickupText().toLowerCase()}` : '';
-  balanceTrust();
-  // carrinho: prazo e frete
-  const parts = [etaText() && `Entrega em ${etaText()}`, shipText() && `frete ${shipText()}`, shipping && pickupText()].filter(Boolean);
-  cartInfoEl.hidden = !parts.length || !cart.length;
-  cartInfoEl.textContent = parts.length ? parts.join(' · ') + '. O frete exato aparece no checkout.' : '';
+  document.querySelector('#trust-eta-text').textContent = etaText() || '';
+  // v5: o carrinho não mostra mais prazo nem frete; o frete aparece só no checkout, depois do endereço.
+  cartInfoEl.hidden = true;
+  cartInfoEl.textContent = '';
   // checkout: prazo quando "Quando?" não aparece
   checkoutEtaEl.hidden = !etaText() || !!scheduling;
   checkoutEtaEl.textContent = etaText() ? `${isPickup() ? 'Pronto para retirar' : 'Entrega'} em ${etaText()}, depois da confirmação do pagamento.` : '';
 }
-// Achado do A5 (F4): na grade de 2 colunas do celular, o último cartão visível ficava sozinho. Com número ímpar de cartões, o último ocupa a linha toda.
-function balanceTrust() {
-  const items = [...document.querySelectorAll('#trust > li')];
-  items.forEach(li => li.classList.remove('trust-wide'));
-  const shown = items.filter(li => !li.hidden);
-  if (shown.length % 2) shown[shown.length - 1].classList.add('trust-wide');
+/* ---------- v5: popup com o horário da semana (abre pelo selo "Loja aberta/fechada" e pelo "Hoje" da faixa) ---------- */
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const hoursCtaEl = document.querySelector('#hours-cta');
+function spWeekday() {
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: SP_TZ, weekday: 'short' }).format(new Date()));
 }
+function renderHours() {
+  const today = spWeekday();
+  const status = document.querySelector('#hours-status');
+  status.className = 'hours-status ' + (store ? (store.open ? 'open' : 'closed') : '');
+  status.textContent = !store ? '' : store.open ? 'Estamos abertos agora.' : closedMessage(store);
+  const list = document.querySelector('#hours-list');
+  list.replaceChildren();
+  // começa em segunda; domingo fica por último
+  for (const wd of [1, 2, 3, 4, 5, 6, 0]) {
+    const rows = (storeHours || []).filter(h => h && h.weekday === wd && /^\d{2}:\d{2}$/.test(h.opens) && /^\d{2}:\d{2}$/.test(h.closes));
+    const li = document.createElement('li');
+    if (wd === today) li.className = 'today';
+    const day = document.createElement('span');
+    day.className = 'hours-day';
+    day.textContent = WEEKDAYS[wd] + (wd === today ? ' (hoje)' : '');
+    const time = document.createElement('span');
+    time.className = 'hours-time' + (rows.length ? '' : ' off');
+    time.textContent = rows.length ? rows.map(h => `${h.opens} às ${h.closes}`).join(' e ') : 'Fechado';
+    li.append(day, time);
+    list.append(li);
+  }
+  const eta = document.querySelector('#hours-eta');
+  eta.hidden = !etaText();
+  eta.textContent = etaText() ? `Entrega em ${etaText()}, depois da confirmação do pagamento.` : '';
+  // loja fechada com agendamento: o botão leva direto a agendar o pedido
+  hoursCtaEl.textContent = store && !store.open && scheduling ? 'Agendar meu pedido' : 'Ver o cardápio';
+}
+modalHooks['#hours-modal'] = { open: renderHours, close() {} };
+function openHours(e) { openModal('#hours-modal', { opener: e.currentTarget }); }
+storeBadgeEl.addEventListener('click', openHours);
+document.querySelector('#trust-hours-btn').addEventListener('click', openHours);
+hoursCtaEl.addEventListener('click', () => {
+  const schedule = store && !store.open && scheduling;
+  requestClose('#hours-modal', () => {
+    if (schedule) closedStripBtnEl.click();
+    else scrollToEl(document.getElementById('cardapio'), '#cardapio');
+  });
+});
+
 closedStripBtnEl.addEventListener('click', () => {
   if (cart.length) { confirmRmKey = null; renderCart(); openModal('#cart-modal', { opener: closedStripBtnEl }); return; }
   scrollToEl(document.getElementById('cardapio'), '#cardapio');
