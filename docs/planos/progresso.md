@@ -88,3 +88,13 @@ Relatório: depois do merge na main, a Vercel publica canonical/og apontando par
 Números (preço, total, pontos, contadores, timer) em Fredoka 600, aprovado pelo Renan em 15/11 a pedido da Gigi; títulos seguem na Bagel Fat One (v4-a5).
 Interferência: às 05:06-05:10 UTC de 15/11 algum test-admin-painel alheio fechou a loja do dev até 05:08 e não restaurou; o A2 restaurou o store_state.
 Caminhos novos: scripts/migracoes/migrate-2026-11-12-v4-schema.js e scripts/migracoes/conferir-pagamento.js. A-06 (escrita na leitura do saldo de pontos) fica para a v5.
+
+## v5 — ajustes da loja, copo ao vivo e WhatsApp no painel
+
+Base: branch v5-ajustes criada da main (3658e32). Orquestrador A0; agentes B1-B5 em worktree próprio; merges feitos pelo A0.
+
+| ID | Status | Branch | Nota |
+|---|---|---|---|
+| V0 Instagram | feito | v5-ajustes | 5215fac; link com ?mdxt/?igsh/# vira só o perfil (gifts.js e whatsapp.js); teste em test-v4-f5-pure.js |
+| V0 rascunho A0 | pendente | v5-a0-rascunho | git stash travou no OneDrive; mudanças seguem na pasta; faixa enxuta, popup de horários, frete só valor, Volto logo, sem custo; não testado, B1/B2 revisam |
+| V1-V5 | bloqueado | — | OneDrive com 127/295 arquivos do projeto e 1102/2265 de .git só na nuvem, sem baixar; git e testes travam |
