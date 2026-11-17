@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 48">
+<!-- Topping escorrendo: calda de morango. -->
+<path d="M0 6C20 0 40 9 60 4S100 0 120 5S150 1 160 5V15L151.5 15Q149.5 15 149.5 19V39A3.5 3.5 0 0 1 142.5 39V19Q142.5 15 140.5 15L129 15Q127 15 127 19V33A3 3 0 0 1 121 33V19Q121 15 119 15L103.5 15Q101.5 15 101.5 19V45A3.5 3.5 0 0 1 94.5 45V19Q94.5 15 92.5 15L76 15Q74 15 74 19V27A4 4 0 0 1 66 27V19Q66 15 64 15L49 15Q47 15 47 19V41A3 3 0 0 1 41 41V19Q41 15 39 15L23.5 15Q21.5 15 21.5 19V31A3.5 3.5 0 0 1 14.5 31V19Q14.5 15 12.5 15L0 15Z" fill="#d23a55"/>
+<path d="M6 5C24 1 40 8 60 4S98 1 118 5" fill="none" stroke="#ff9fb5" stroke-width="2" stroke-linecap="round" stroke-opacity=".6"/>
+<path d="M16.1 18V30" stroke="#ff9fb5" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/><path d="M42.6 18V40" stroke="#ff9fb5" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/><path d="M67.6 18V26" stroke="#ff9fb5" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/><path d="M96.1 18V44" stroke="#ff9fb5" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/><path d="M122.6 18V32" stroke="#ff9fb5" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/><path d="M144.1 18V38" stroke="#ff9fb5" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/>
+</svg>

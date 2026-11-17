@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 32">
+<!-- Creme de maracujá com sementes. -->
+<path d="M0 7 C10.7 2.9 21.3 9.9 32 7 C42.7 8.5 53.3 4.1 64 7.6 C74.7 3.8 85.3 9.1 96 6.2 C106.7 10.4 117.3 3.8 128 6.3 C138.7 5 149.3 8.6 160 7.7 V32 H0 Z" fill="#f2c43f"/>
+<path d="M0 16 Q20 12.5 40 16 Q60 19.5 80 16 Q100 12.5 120 16 Q140 19.5 160 16" fill="none" stroke="#f7d877" stroke-width="5" stroke-opacity=".75"/>
+<path d="M0 8 Q13.3 6 26.7 8 Q40 10 53.3 8 Q66.7 6 80 8 Q93.3 10 106.7 8 Q120 6 133.3 8 Q146.7 10 160 8" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".35"/>
+<path d="M21.4 22.7h.01M117.9 12.7h.01M47.7 18.7h.01M121.1 23.8h.01M100 14h.01M145.4 30h.01M98 24.7h.01M28.4 27.9h.01M28.3 17.5h.01M109.9 19h.01M74.5 29.7h.01M72.1 21.5h.01M104.4 12.9h.01M30 14.5h.01M131.4 17.4h.01M155.4 21.3h.01" fill="none" stroke="#2b1a12" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+<!-- Flocos crocantes de malte com chocolate (sem marca). -->
+<path d="M6 22L12 15L19 18L16 26L9 27Z" fill="#c4925d"/>
+<path d="M17 14L25 10L30 16L24 21L18 19Z" fill="#a8743f"/>
+<path d="M20 24L28 21L33 27L27 32L20 30Z" fill="#b8854f"/>
+<path d="M8 31L13 28L16 33L11 35Z" fill="#8a5a2f"/>
+<path d="M11 20h.01M14 23h.01M22 15h.01M26 17h.01M25 26h.01M29 28h.01M23 28h.01" fill="none" stroke="#6b4423" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M10 18h.01M21 13h.01M24 24h.01" fill="none" stroke="#e7c697" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

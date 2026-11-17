@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+<!-- Pedaço de barra de wafer com recheio cremoso de avelã e listras de chocolate (sem marca). -->
+<g transform="rotate(-14 20 20)">
+<rect x="4" y="13" width="28" height="14" rx="6" fill="#d9a86c"/>
+<path d="M8 13l-3 14M14 13l-3 14M20 13l-3 14M26 13l-3 14" stroke="#4a2216" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M30 13Q35 20 30 27L27 27Q31 20 27 13Z" fill="#fff7ea"/>
+<ellipse cx="30" cy="20" rx="1.8" ry="4.5" fill="#a8693f"/>
+<rect x="4" y="13" width="28" height="4" rx="2" fill="#fff" opacity=".18"/>
+</g>
+</svg>

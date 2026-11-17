@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48">
+<!-- Dois pedaços de barra coberta de chocolate, com wafer e creme de avelã no corte, espetados por cima (sem marca). -->
+<g transform="rotate(-10 18 46)">
+<path d="M8 47V16Q8 9 15 9H24Q31 9 31 16V47Z" fill="#7a4428"/>
+<path d="M8 47V18Q8 13 13 13H22Q27 13 27 18V47Z" fill="#e3b97e"/>
+<path d="M11 44V22Q11 17 17.5 17Q24 17 24 22V44Z" fill="#fff6e6"/>
+<ellipse cx="17.5" cy="30" rx="4" ry="8" fill="#b07a48"/>
+<path d="M10 20H25M10 39H25" stroke="#c9975a" stroke-width="1.2"/>
+<path d="M12 10l-2 4M18 9l-2 4M24 9l-2 4M29 11l-2 4" stroke="#3b1a12" stroke-width="2" stroke-linecap="round"/>
+</g>
+<g transform="rotate(12 44 46)">
+<path d="M33 47V20Q33 14 39 14H47Q53 14 53 20V47Z" fill="#7a4428"/>
+<path d="M33 47V22Q33 18 37 18H45Q49 18 49 22V47Z" fill="#e3b97e"/>
+<path d="M36 44V26Q36 21 41 21Q46 21 46 26V44Z" fill="#fff6e6"/>
+<ellipse cx="41" cy="33" rx="3.2" ry="7" fill="#b07a48"/>
+<path d="M37 15l-2 4M43 14l-2 4M49 15l-2 4" stroke="#3b1a12" stroke-width="2" stroke-linecap="round"/>
+</g>
+</svg>
