@@ -1081,3 +1081,21 @@ button.store-badge[hidden] { display: none; }
   .button.ig:not([hidden]) { animation: ig-pop .5s cubic-bezier(.3, 1.4, .5, 1) both; }
   .button.ig:not([hidden]) svg { transform-origin: 50% 50%; animation: cat-balanca 2.8s ease-in-out 1s 2; }
 }
+
+/* v5: copo ao vivo no "Monte seu copo" (public/copo/copo-ao-vivo.css desenha; aqui só o lugar dele no modal).
+   Fica grudado no topo do painel enquanto o cliente rola as opções (compacto, sem cobrir o rodapé nem travar a rolagem)
+   e toma o lugar da foto, que só volta se o copo não montar (#pm-copo vazio some). Sem :has, a foto fica e o copo vem embaixo. */
+.pm-copo {
+  position: sticky; top: -30px; /* = padding-top do .modal-panel: gruda na borda de cima do painel */
+  z-index: 1;
+  margin: -8px -18px 12px;
+  padding: 6px 60px 6px 18px; /* à direita, espaço do botão de fechar enquanto o painel está no topo */
+  background: var(--bg);
+  box-shadow: 0 10px 12px -12px rgba(59, 26, 18, .4);
+}
+.pm-copo:empty { display: none; }
+.pm-copo .cv { --cv-w: 80px; margin: 0; }
+.pm-copo .cv-txt { font-size: .8rem; line-height: 1.35; }
+.pm-copo .cv-ml { margin-top: 0; font-size: .74rem; }
+#product-modal-body:has(.pm-copo .cv) .pm-photo { display: none; }
+@media (min-width: 640px) { .pm-copo .cv { --cv-w: 110px; } .pm-copo .cv-txt { font-size: .84rem; } }

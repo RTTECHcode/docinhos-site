@@ -23,6 +23,7 @@ const MODAL_MS = 300; // um pouco acima da transição de 280ms do CSS
 let menu = [];
 let activeProduct = null;
 let sel = { size: null, extras: {} };
+let copoVivo = null; // v5: desenho do "Monte seu copo" no modal do produto (public/copo/copo-ao-vivo.js); null = sem desenho
 let pmGroups = []; // grupos de escolha do produto aberto: { id, label, min, max, opts[] }
 
 const brl = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -342,6 +343,7 @@ document.addEventListener('click', e => {
 });
 
 function openProduct(id, opener) {
+  if (copoVivo) { copoVivo.destroy(); copoVivo = null; }
   activeProduct = findProduct(id);
   if (!activeProduct) return;
   // v4 N2: "Volto logo" (paused) abre para ver detalhes e complementos, mas não entra no carrinho (o servidor também recusa).
@@ -359,11 +361,16 @@ function openProduct(id, opener) {
     const max = Number(g.maxChoices) > 0 ? Math.min(Number(g.maxChoices), free) : free;
     return { id: Number(g.id), label: String(g.label || ''), min: Math.min(Math.max(0, Number(g.minChoices) || 0), max), max, opts };
   }).filter(g => g.opts.length);
+  // v5: no "Monte seu copo" (tem grupo de brigadeiro) as etapas seguem as camadas do copo, de baixo para cima:
+  // brigadeiro, recheio, fruta, complementos, topping (recheio sempre antes da fruta). Outros produtos: ordem do painel.
+  const comCopo = !!(window.CopoAoVivo && CopoAoVivo.eligible(activeProduct));
+  if (comCopo) pmGroups = CopoAoVivo.sortGroups(pmGroups);
   const grouped = new Set(pmGroups.flatMap(g => g.opts.map(o => o.id)));
   const loose = extras.filter(c => !grouped.has(c.id));
 
   document.querySelector('#product-modal-body').innerHTML = `
     <div class="pm-photo">${activeProduct.imagePath ? `<img src="${esc(encodeURI(activeProduct.imagePath))}" alt="${esc(activeProduct.name)}" width="200" height="200" decoding="async">` : ''}</div>
+    ${comCopo ? '<div class="pm-copo" id="pm-copo"></div>' : ''}
     <h3 class="pm-name" id="pm-name">${esc(activeProduct.name)}</h3>
     ${activeProduct.best_seller === true ? '<p class="best-tag pm-best">Mais pedido</p>' : ''}
     ${activeProduct.description ? `<p class="pm-desc">${esc(activeProduct.description)}</p>` : ''}
@@ -411,6 +418,9 @@ function openProduct(id, opener) {
     ${paused ? '<p class="pm-paused-note" id="pm-paused-note">Volto logo! Este doce não pode ser pedido no momento, mas volta em breve. Você pode escolher outro no cardápio.</p>' : ''}
     <button type="button" class="button primary full" id="pm-add" ${paused ? 'disabled aria-describedby="pm-paused-note"' : sizes.length && !firstSize ? 'disabled' : ''}>${paused ? 'Indisponível no momento' : 'Adicionar'}</button>
     </div>`;
+  // v5: o copo ao vivo é só desenho; se não montar (ou falhar depois), o modal segue como antes (o CSS esconde #pm-copo vazio).
+  const copoHost = comCopo ? document.querySelector('#pm-copo') : null;
+  if (copoHost) copoVivo = CopoAoVivo.mount(copoHost, activeProduct);
   updatePmTotal();
   openModal('#product-modal', { opener });
 }
@@ -448,7 +458,18 @@ function updatePmTotal() {
   if (el && activeProduct) el.textContent = brl(pmTotalCents());
   const add = document.querySelector('#pm-add');
   if (add && activeProduct && !activeProduct.paused) add.textContent = `Adicionar – ${brl(pmTotalCents())}`;
+  // v5: o copo ao vivo acompanha tamanho e escolhas (o módulo guarda a ordem de escolha e anima o desmarcar)
+  if (copoVivo && activeProduct) copoVivo.update(CopoAoVivo.fromSelection(activeProduct, sel));
 }
+// v5: ao fechar o produto, o copo sai depois da animação de fechar (destroy tira o desenho do DOM e libera os timers).
+modalHooks['#product-modal'] = {
+  open() {},
+  close() {
+    const c = copoVivo;
+    copoVivo = null;
+    if (c) setTimeout(() => c.destroy(), MODAL_MS + 100);
+  }
+};
 
 document.addEventListener('click', e => {
   if (!activeProduct || !e.target.closest('#product-modal')) return;

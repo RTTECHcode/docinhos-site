@@ -180,18 +180,32 @@ const TAGS_OK = new Set(['svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line'
     assert.deepEqual(fs.readdirSync(DIR).filter(f => !f.endsWith('.svg')), [], 'só .svg na pasta');
   });
 
-  await t('CSP: módulo e demo sem innerHTML/eval/estilo inline; demo só com scripts externos', () => {
-    const js = ['copo-ao-vivo.js', 'copo-mapa.js', 'demo.js'].map(f => fs.readFileSync(path.join(ROOT, 'public/copo', f), 'utf8')).join('\n')
+  await t('CSP: módulo sem innerHTML/eval/estilo inline; sem demo pública em public/copo', () => {
+    const js = ['copo-ao-vivo.js', 'copo-mapa.js'].map(f => fs.readFileSync(path.join(ROOT, 'public/copo', f), 'utf8')).join('\n')
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); // sem comentários
     const proibido = js.match(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|setAttribute\(\s*'style'/);
     assert.equal(proibido, null, 'uso proibido: ' + (proibido && proibido[0]));
-    const html = fs.readFileSync(path.join(ROOT, 'public/copo/demo.html'), 'utf8');
-    assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=/i);
-    for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
-      assert.match(m[1], /src="\/copo\//, 'script sem src');
-      assert.equal(m[2].trim(), '', 'script inline');
-    }
-    assert.match(html, /noindex/);
+    assert.deepEqual(fs.readdirSync(path.join(ROOT, 'public/copo')).sort(), ['copo-ao-vivo.css', 'copo-ao-vivo.js', 'copo-mapa.js']);
+  });
+
+  await t('loja: index.html carrega o módulo antes do app.js e o app.js liga o copo só no "Monte seu copo"', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const pos = s => html.indexOf(s);
+    assert.ok(pos('href="/styles.css"') >= 0 && pos('href="/copo/copo-ao-vivo.css"') > pos('href="/styles.css"'), 'CSS do copo depois de styles.css');
+    assert.ok(pos('src="/copo/copo-mapa.js"') > 0 && pos('src="/copo/copo-mapa.js"') < pos('src="/copo/copo-ao-vivo.js"'), 'mapa antes do módulo');
+    assert.ok(pos('src="/copo/copo-ao-vivo.js"') < pos('src="/app.js"'), 'módulo antes do app.js');
+    const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+    assert.match(app, /const comCopo = !!\(window\.CopoAoVivo && CopoAoVivo\.eligible\(activeProduct\)\);/);
+    assert.match(app, /if \(comCopo\) pmGroups = CopoAoVivo\.sortGroups\(pmGroups\);/);
+    assert.match(app, /copoVivo = CopoAoVivo\.mount\(copoHost, activeProduct\)/);
+    assert.match(app, /copoVivo\.update\(CopoAoVivo\.fromSelection\(activeProduct, sel\)\)/);
+    assert.match(app, /modalHooks\['#product-modal'\]/);
+    // o desenho nunca entra no preço nem no carrinho
+    const total = app.slice(app.indexOf('function pmTotalCents'), app.indexOf('function updatePmTotal'));
+    const carrinho = app.slice(app.indexOf('function addToCart'), app.indexOf('function addToCart') + 1500);
+    assert.doesNotMatch(total + carrinho, /copo|Copo/);
+    const modal = app.slice(app.indexOf('function openProduct'), app.indexOf('function refreshGroup')).replace(/\/\/.*$/gm, '');
+    assert.doesNotMatch(modal, /sem custo|grátis/i, 'sem "sem custo"/"grátis" por item no modal do produto (v5 B2)');
   });
 
   await t('CSS: só transform/opacity nas animações e respeita prefers-reduced-motion', () => {
