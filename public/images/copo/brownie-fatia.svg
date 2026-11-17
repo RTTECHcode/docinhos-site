@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48">
+<!-- Fatia de brownie em pé, por cima do copo (como nas fotos). -->
+<path d="M5 45L26 7Q30 2 34 7L52 45Z" fill="#4a2516"/>
+<path d="M34 7L52 45L57 41L38 5Q36 3 34 7Z" fill="#331309"/>
+<path d="M5 45L26 7Q30 2 34 7L38 5" fill="none" stroke="#7a4428" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M22 22h.01M27 17h.01M31 26h.01M24 33h.01M36 34h.01M18 38h.01M29 40h.01M41 41h.01M33 14h.01" fill="none" stroke="#2a1009" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M25 27h.01M33 21h.01M20 31h.01M38 28h.01" fill="none" stroke="#6b3a22" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

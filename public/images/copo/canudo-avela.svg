@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48">
+<!-- Canudinhos de wafer de avelã, espetados por cima (sem marca). -->
+<path d="M12 44L40 6" stroke="#c08a55" stroke-width="10" stroke-linecap="round"/>
+<path d="M12 44L40 6" stroke="#8a5a33" stroke-width="10" stroke-dasharray="1.6 4.4"/>
+<path d="M24 46L52 10" stroke="#c08a55" stroke-width="10" stroke-linecap="round"/>
+<path d="M24 46L52 10" stroke="#8a5a33" stroke-width="10" stroke-dasharray="1.6 4.4"/>
+<ellipse cx="40.5" cy="6" rx="4.6" ry="3" transform="rotate(-53 40.5 6)" fill="#5a2e1b"/>
+<ellipse cx="52.5" cy="10" rx="4.6" ry="3" transform="rotate(-52 52.5 10)" fill="#5a2e1b"/>
+<path d="M14 38L37 7M26 40L49 11" stroke="#fff" stroke-width="1.6" stroke-opacity=".35" stroke-linecap="round"/>
+</svg>

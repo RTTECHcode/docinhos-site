@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+<!-- Bombonzinho de wafer com cobertura de chocolate (sem marca). -->
+<path d="M9 15L22 11L31 15L18 19Z" fill="#6e3a22"/>
+<path d="M9 15L18 19V29L9 25Z" fill="#4e2817"/>
+<path d="M18 19L31 15V25L18 29Z" fill="#e2bd86"/>
+<path d="M18 22L31 18M18 25L31 21" stroke="#b98d55" stroke-width="1"/>
+<path d="M12 15.5L22 12.5M15 16.8L25 13.8" stroke="#8a4c2d" stroke-width="1"/>
+</svg>

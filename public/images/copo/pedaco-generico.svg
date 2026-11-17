@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+<!-- Complemento genérico (pedacinho): cor vem de currentColor. -->
+<path d="M7 17L17 9L31 12L34 25L22 32L9 28Z" fill="currentColor"/>
+<path d="M9 28L22 32L34 25L22 22Z" fill="#000" opacity=".16"/>
+<path d="M10 17L17 11L29 13" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".4" stroke-linecap="round"/>
+</svg>

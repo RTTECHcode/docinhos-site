@@ -1,0 +1,104 @@
+/* Copo ao vivo (v5 B3). Carregado por <link> próprio. Só transform e opacity animam (nada de layout durante a animação).
+   Geometria (ver copo-ao-vivo.js): a caixa do copo é 200 x 300; o desenho do copo (200 x 240) fica embaixo; o "miolo"
+   (.cv-dentro) vai de x 20 a 180 e de y 0 a 292, recortado no formato do copo (acima da borda fica livre para toppings). */
+.cv {
+  --cv-ok: 1; /* o JS confere: sem este CSS o módulo não monta */
+  --cv-w: 128px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+.cv-vis { position: relative; flex: 0 0 auto; width: var(--cv-w); }
+.cv-vis.cv-off { display: none; }
+.cv-stage { position: relative; width: 100%; height: 0; padding-bottom: 150%; contain: layout paint style; }
+.cv-cup {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  transform-origin: 50% 100%;
+  transition: transform .5s cubic-bezier(.34, 1.45, .64, 1), opacity .3s ease;
+  will-change: transform;
+}
+.cv-cup.cv-novo { transition: none; }
+.cv-cup.cv-sem-tamanho { opacity: .38; }
+.cv-copo { position: absolute; left: 0; bottom: 0; width: 100%; height: 80%; overflow: visible; }
+.cv-fundo { z-index: 0; }
+.cv-frente { z-index: 2; pointer-events: none; }
+.cv-dentro {
+  position: absolute;
+  left: 10%;
+  top: 0;
+  width: 80%;
+  height: 97.333%;
+  z-index: 1;
+  -webkit-clip-path: polygon(0 0, 100% 0, 100% 28.1%, 86.9% 99.3%, 13.1% 99.3%, 0 28.1%);
+  clip-path: polygon(0 0, 100% 0, 100% 28.1%, 86.9% 99.3%, 13.1% 99.3%, 0 28.1%);
+}
+.cv-ml {
+  margin-top: 4px;
+  text-align: center;
+  font-family: var(--numeric, system-ui, sans-serif);
+  font-weight: 700;
+  font-size: .8rem;
+  color: var(--ink-soft, #7a5f57);
+  min-height: 1.2em;
+}
+
+/* Camadas: .cv-l posiciona (transform com transição), .cv-li anima a entrada/saída. */
+.cv-l {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  transition: transform .45s cubic-bezier(.3, .9, .4, 1);
+}
+.cv-li { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.cv-s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.cv-pc { position: absolute; overflow: visible; transform: rotate(var(--r, 0deg)); }
+
+.cv-a-brig, .cv-a-creme { animation: cv-cai .62s cubic-bezier(.45, 0, .6, 1) both; }
+.cv-a-calda { transform-origin: 50% 0; animation: cv-escorre .75s cubic-bezier(.3, .6, .4, 1) both; }
+.cv-a-pedaco .cv-pc, .cv-a-peca .cv-pc { animation: cv-cai-pc .58s cubic-bezier(.5, 0, .6, 1) both; animation-delay: var(--d, 0s); }
+.cv-base { animation: cv-surge .4s ease-out both; }
+.cv-l.cv-saindo .cv-li.cv-sai { animation: cv-sai .32s ease-in forwards; }
+
+@keyframes cv-cai {
+  0% { transform: translate3d(0, -160%, 0); opacity: 0; }
+  20% { opacity: 1; }
+  72% { transform: translate3d(0, 7%, 0); }
+  88% { transform: translate3d(0, -2%, 0); }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes cv-cai-pc {
+  0% { transform: translate3d(0, -520%, 0) rotate(var(--r0, 0deg)); opacity: 0; }
+  15% { opacity: 1; }
+  74% { transform: translate3d(0, 6%, 0) rotate(var(--r, 0deg)); }
+  100% { transform: translate3d(0, 0, 0) rotate(var(--r, 0deg)); opacity: 1; }
+}
+@keyframes cv-escorre {
+  0% { transform: scaleY(.05); opacity: .3; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes cv-surge { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cv-sai {
+  to { transform: translate3d(0, -40%, 0) scale(.92); opacity: 0; }
+}
+
+.cv-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: .86rem;
+  line-height: 1.45;
+  color: var(--ink-soft, #7a5f57);
+}
+
+@media (min-width: 720px) {
+  .cv { --cv-w: 150px; }
+}
+
+/* Sem animação: as camadas só aparecem e somem. */
+@media (prefers-reduced-motion: reduce) {
+  .cv .cv-cup, .cv .cv-l { transition: none; }
+  .cv .cv-li, .cv .cv-pc, .cv .cv-base, .cv .cv-l.cv-saindo .cv-li.cv-sai { animation: none; }
+}
