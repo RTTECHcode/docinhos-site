@@ -31,11 +31,12 @@
  *       if (host && window.CopoAoVivo && CopoAoVivo.eligible(activeProduct)) copoVivo = CopoAoVivo.mount(host, activeProduct);
  *  4. updatePmTotal() (já roda na abertura e a cada escolha de tamanho, grupo e +/−), no fim:
  *       if (copoVivo && activeProduct) copoVivo.update(CopoAoVivo.fromSelection(activeProduct, sel));
- *  5. Ao fechar o modal do produto, em modalHooks (app.js ~linha 99; o hook precisa de open e close):
- *       '#product-modal': { open() {}, close() { if (copoVivo) { copoVivo.destroy(); copoVivo = null; } } }
- *     Não é obrigatório: o próximo openProduct() já destrói; destroy() só libera os timers.
- *  Referências no app.js da v5-ajustes: openProduct() ~344, pmGroups ~356, template .pm-photo ~366,
- *  updatePmTotal() ~446, modalHooks ~99. O desenho é aria-hidden; a lista "Seu copo: ..." (aria-live polite) vem junto.
+ *  5. Ao fechar o modal do produto, em modalHooks (o hook precisa de open e close):
+ *       '#product-modal': { open() {}, close() { ... destroy() depois da animação de fechar ... } }
+ *     destroy() tira o desenho do DOM e libera os timers; o próximo openProduct() também destrói.
+ *  Feito na V3 (v5): app.js (copoVivo, openProduct, updatePmTotal, modalHooks['#product-modal']), index.html e
+ *  styles.css (.pm-copo: grudado no topo do painel, compacto, no lugar da foto; #pm-copo vazio some e a foto volta).
+ *  O desenho é aria-hidden; a lista "Seu copo: ..." (aria-live polite) vem junto.
  */
 (function () {
   'use strict';
