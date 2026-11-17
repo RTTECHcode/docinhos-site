@@ -91,10 +91,19 @@ Caminhos novos: scripts/migracoes/migrate-2026-11-12-v4-schema.js e scripts/migr
 
 ## v5 — ajustes da loja, copo ao vivo e WhatsApp no painel
 
-Base: branch v5-ajustes criada da main (3658e32). Orquestrador A0; agentes B1-B5 em worktree próprio; merges feitos pelo A0.
+Base: branch v5-ajustes criada da main (3658e32). Orquestrador A0; agentes B1-B5 em worktree próprio em /c/dev/wt/v5-bN; merges feitos pelo A0.
+Repositório oficial desde 17/11: C:devdocinhos-site (clone do GitHub). A cópia em OneDrive/RTTECH/Projetos/docinhos-site travou (arquivos só na nuvem) e não deve ser usada.
 
 | ID | Status | Branch | Nota |
 |---|---|---|---|
-| V0 Instagram | feito | v5-ajustes | 5215fac; link com ?mdxt/?igsh/# vira só o perfil (gifts.js e whatsapp.js); teste em test-v4-f5-pure.js |
-| V0 rascunho A0 | pendente | v5-a0-rascunho | git stash travou no OneDrive; mudanças seguem na pasta; faixa enxuta, popup de horários, frete só valor, Volto logo, sem custo; não testado, B1/B2 revisam |
-| V1-V5 | bloqueado | — | OneDrive com 127/295 arquivos do projeto e 1102/2265 de .git só na nuvem, sem baixar; git e testes travam |
+| V0 Instagram | feito | v5-ajustes | f8f68f7; link com ?mdxt/?igsh/# vira só o perfil (gifts.js e whatsapp.js); teste em test-v4-f5-pure.js |
+| V0 rascunho A0 | feito | v5-a0-rascunho | 953ae35; base do B1/B2 |
+| V1 B3 módulo | feito | v5-b3 | d9c685a, juntado em 04ad9be; public/copo/*, public/images/copo/*.svg (43), test-v5-copo nos puros (a3af42e) |
+| V1 B1 loja | feito | v5-b1 | d2a5313, juntado em abf0d15; T1 faixa 2 pílulas, T2 Instagram abaixo do WhatsApp, T3 popup de horários, T4 Volto logo, T5 sem Pedidos recentes para logado |
+| V1 B4 painel | em andamento | v5-b4 | A1 WhatsApp em Cupons e WhatsApp, A2 Clube só em Mais; migração v5-whatsapp só no dev |
+| V2 B2 carrinho/frete | feito | v5-b2 | e5d8305 + a75253f, juntado em abad9cd; F1-F4; frete em uma linha no resumo; test-order-handler (banco) ajustado, QA roda |
+| V3 B3 integração | em andamento | v5-b3 | copo ao vivo no openProduct/updatePmTotal; etapas recheio antes da fruta |
+| V4 B5 QA | pendente | — | depois de B4 e V3 juntados |
+| V5 relatório | pendente | — | docs/planos/relatorio-v5.md |
+
+Retomada (se a sessão cair): ver git log da v5-ajustes e das branches v5-b*; worktrees em /c/dev/wt; prints em %LOCALAPPDATA%/gigi-tools/v5/b*/.
