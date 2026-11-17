@@ -581,7 +581,8 @@ body.modal-open { overflow: hidden; }
 }
 
 /* ---------- Botões do hero lado a lado + WhatsApp ---------- */
-.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hero-actions { display: grid; justify-items: center; gap: 12px; width: min(100%, 300px); margin-inline: auto; }
+.hero-actions .button { width: 100%; justify-content: center; }
 .hero > .button.wa { margin-top: 14px; }
 .button.wa { gap: 9px; color: #fff; background: var(--wa); box-shadow: 0 4px 0 var(--wa-deep), 0 14px 22px -10px rgba(0, 0, 0, .6); }
 .hero .button.wa { color: #fff; background: var(--wa); box-shadow: 0 4px 0 var(--wa-deep), 0 14px 22px -10px rgba(0, 0, 0, .6); }
@@ -973,7 +974,7 @@ body:has(#cart-fab:not([hidden])) .track-fab { bottom: calc(14px + 52px + 12px +
 /* v5: faixa enxuta (horário de hoje + prazo), em pílulas pequenas numa linha. O horário abre a semana (#hours-modal). */
 .trust { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: var(--page); margin: 0 auto 10px; padding: 0 16px; }
 .trust li[hidden] { display: none; }
-.trust-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--pill); background: #fff; border: 1.5px solid var(--line); font: inherit; font-size: .8rem; font-weight: 700; color: var(--ink-soft); line-height: 1.2; }
+.trust-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 10px; border-radius: var(--pill); background: #fff; border: 1.5px solid var(--line); font: inherit; font-size: .76rem; font-weight: 700; color: var(--ink-soft); line-height: 1.2; }
 .trust-pill strong { color: var(--cacau); font-weight: 800; }
 .trust-pill svg { flex: none; color: var(--brand-deep); }
 button.trust-pill { cursor: pointer; }
@@ -1061,8 +1062,8 @@ button.store-badge[hidden] { display: none; }
 /* números em Fredoka: contador de pontos na barra do topo */
 .topbar-btn.points span:first-child { font-family: var(--numeric); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* v5: botão do Instagram ao lado do "Pedir pelo WhatsApp" (hero). Degradê nas cores do Instagram, escurecido para o texto
-   branco passar no contraste (AA). Celular estreito: vira um círculo só com o ícone, na mesma linha do WhatsApp.
+/* v5: botão "Visite nosso Instagram" logo abaixo do "Pedir pelo WhatsApp" (hero), mesma largura. Degradê nas cores do Instagram, escurecido para o texto
+   branco passar no contraste (AA). O texto fica visível também no celular.
    Aparece com um "pop" quando o link chega do /api/menu (sem animação com prefers-reduced-motion). */
 .hero .button.ig, .button.ig {
   gap: 8px; padding: 0 24px; color: #fff;
@@ -1075,10 +1076,8 @@ button.store-badge[hidden] { display: none; }
 .hero .button.ig:active, .button.ig:active { box-shadow: 0 1px 0 #4b1f73; }
 .button.ig:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 419px) {
-  .hero-actions { flex-wrap: nowrap; gap: 10px; }
-  .hero-actions .button.wa { padding: 0 20px; }
-  .button.ig { width: 52px; padding: 0; flex: none; }
-  .button.ig .ig-label { display: none; }
+  .hero-actions { gap: 10px; }
+  .hero-actions .button { padding-inline: 16px; }
 }
 @keyframes ig-pop { 0% { transform: scale(.4) rotate(-20deg); opacity: 0; } 70% { transform: scale(1.12) rotate(6deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
 @media (prefers-reduced-motion: no-preference) {

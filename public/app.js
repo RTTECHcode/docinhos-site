@@ -635,9 +635,10 @@ function addRecent(order) {
 }
 const recentBtn = document.querySelector('#recent-btn');
 const recentCountEl = document.querySelector('#recent-count');
+let recentOff = false; // v5: cliente logado não vê "Pedidos recentes" no topo (acompanha pelo botão flutuante e por Minha conta)
 function renderRecentBtn() {
   const n = loadRecent().length;
-  recentBtn.hidden = n === 0;
+  recentBtn.hidden = n === 0 || recentOff;
   recentCountEl.textContent = String(n);
   recentBtn.setAttribute('aria-label', n > 1 ? `Pedidos recentes (${n})` : 'Pedidos recentes');
 }
@@ -724,6 +725,8 @@ function topLink(text, href, cls) {
 }
 function renderAccount() {
   accountAreaEl.replaceChildren();
+  recentOff = !!account;
+  renderRecentBtn();
   if (!account) {
     // V6: visitante só vê "Entrar"; "Criar conta" fica na tela de entrada (/conta/) e no convite de pontos do checkout
     accountAreaEl.append(topLink('Entrar', '/conta/', 'primary'));
@@ -1438,12 +1441,12 @@ function setShipping(s) {
   shipping = ok ? s : null;
   renderInfo();
 }
-// Horário de hoje (São Paulo): "10:00 às 22:00" ou "fechado hoje".
+// Horário de hoje (São Paulo): "10:00 às 22:00" ou "fechado" (a faixa mostra "Hoje fechado").
 function todayHoursText() {
   if (!Array.isArray(storeHours)) return '';
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: SP_TZ, weekday: 'short' }).format(new Date()));
   const rows = storeHours.filter(h => h && h.weekday === wd && /^\d{2}:\d{2}$/.test(h.opens) && /^\d{2}:\d{2}$/.test(h.closes));
-  return rows.length ? rows.map(h => `${h.opens} às ${h.closes}`).join(' e ') : 'fechado hoje';
+  return rows.length ? rows.map(h => `${h.opens} às ${h.closes}`).join(' e ') : 'fechado';
 }
 function closedText(where) {
   const base = closedMessage(store || {});
