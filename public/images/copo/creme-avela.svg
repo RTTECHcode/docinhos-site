@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 32">
+<!-- Creme de chocolate com avelã, brilhante. -->
+<path d="M0 7 C10.7 5 21.3 11.2 32 7.5 C42.7 11.4 53.3 2.7 64 6.4 C74.7 2.6 85.3 11.4 96 7 C106.7 9.3 117.3 4.1 128 7.6 C138.7 4.6 149.3 10.9 160 6.1 V32 H0 Z" fill="#4e2617"/>
+<path d="M0 16 Q20 12.5 40 16 Q60 19.5 80 16 Q100 12.5 120 16 Q140 19.5 160 16" fill="none" stroke="#6e3923" stroke-width="5" stroke-opacity=".75"/>
+<path d="M0 8 Q13.3 6 26.7 8 Q40 10 53.3 8 Q66.7 6 80 8 Q93.3 10 106.7 8 Q120 6 133.3 8 Q146.7 10 160 8" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".35"/>
+<path d="M0 25 Q16 23 32 25 Q48 27 64 25 Q80 23 96 25 Q112 27 128 25 Q144 23 160 25" fill="none" stroke="#8a4c31" stroke-width="1.4" stroke-opacity=".7"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
+<!-- Brigadeiro branco com farelo de biscoito escuro. -->
+<path d="M0 18 C8.9 14.3 17.8 22.1 26.7 18.7 C35.6 21.5 44.4 15 53.3 18.7 C62.2 16 71.1 21.9 80 18.5 C88.9 22.4 97.8 15.6 106.7 17.6 C115.6 15.6 124.4 20.5 133.3 18.7 C142.2 20 151.1 16 160 18.3 V36 H0 Z" fill="#f3ece1"/>
+<path d="M0 27 Q16 24 32 27 Q48 30 64 27 Q80 24 96 27 Q112 30 128 27 Q144 24 160 27" fill="none" stroke="#faf6ef" stroke-width="4" stroke-opacity=".7"/>
+<circle cx="28" cy="15" r="12" fill="#f8f2e8"/>
+<path d="M16 15A12 12 0 0 0 40 15A12 6.6 0 0 1 16 15Z" fill="#ddd1bd" opacity=".55"/>
+<ellipse cx="23.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 23.4 10)" fill="#fff" opacity=".35"/>
+<circle cx="80" cy="13" r="13" fill="#f8f2e8"/>
+<path d="M67 13A13 13 0 0 0 93 13A13 7.2 0 0 1 67 13Z" fill="#ddd1bd" opacity=".55"/>
+<ellipse cx="75.1" cy="7.5" rx="3.9" ry="2.2" transform="rotate(-32 75.1 7.5)" fill="#fff" opacity=".35"/>
+<circle cx="132" cy="15" r="12" fill="#f8f2e8"/>
+<path d="M120 15A12 12 0 0 0 144 15A12 6.6 0 0 1 120 15Z" fill="#ddd1bd" opacity=".55"/>
+<ellipse cx="127.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 127.4 10)" fill="#fff" opacity=".35"/>
+
+<path d="M30.6 9l1.6 .6l-.5 1.6zM30.5 6.6l1.6 .6l-.5 1.6zM32.5 16.2l1.6 .6l-.5 1.6zM28.5 16.4l1.6 .6l-.5 1.6zM20.4 11l1.6 .6l-.5 1.6zM21.8 8.6l1.6 .6l-.5 1.6zM33.7 8.5l1.6 .6l-.5 1.6zM29.9 21.9l1.6 .6l-.5 1.6zM22.2 16.5l1.6 .6l-.5 1.6zM71.2 10.9l1.6 .6l-.5 1.6zM73.6 12.3l1.6 .6l-.5 1.6zM74.9 13l1.6 .6l-.5 1.6zM77.4 4.3l1.6 .6l-.5 1.6zM78.5 18l1.6 .6l-.5 1.6zM74.2 7.9l1.6 .6l-.5 1.6zM87.3 10l1.6 .6l-.5 1.6zM76.7 20.4l1.6 .6l-.5 1.6zM72.6 9.3l1.6 .6l-.5 1.6zM128.5 13.3l1.6 .6l-.5 1.6zM132.8 18.2l1.6 .6l-.5 1.6zM128.2 21.6l1.6 .6l-.5 1.6zM137.4 9.5l1.6 .6l-.5 1.6zM127.7 18.6l1.6 .6l-.5 1.6zM129.3 17l1.6 .6l-.5 1.6zM133.2 16.8l1.6 .6l-.5 1.6zM126.2 15.9l1.6 .6l-.5 1.6zM138.4 19.2l1.6 .6l-.5 1.6z" fill="#2b1f1d" stroke="#2b1f1d" stroke-width="1" stroke-linejoin="round"/>
+</svg>

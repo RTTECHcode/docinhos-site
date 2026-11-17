@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
+<!-- Brigadeiro de chocolate ao leite com avelã, fio de creme branco. -->
+<path d="M0 18 C8.9 14.7 17.8 22.2 26.7 18.5 C35.6 19.5 44.4 16.5 53.3 17.5 C62.2 15.4 71.1 20.8 80 17.2 C88.9 20 97.8 15.8 106.7 18.5 C115.6 14.2 124.4 22.1 133.3 18.6 C142.2 20.5 151.1 14.9 160 17.6 V36 H0 Z" fill="#b37446"/>
+<path d="M0 27 Q16 24 32 27 Q48 30 64 27 Q80 24 96 27 Q112 30 128 27 Q144 24 160 27" fill="none" stroke="#c98e5e" stroke-width="4" stroke-opacity=".7"/>
+<circle cx="28" cy="15" r="12" fill="#c58a58"/>
+<path d="M16 15A12 12 0 0 0 40 15A12 6.6 0 0 1 16 15Z" fill="#8e5530" opacity=".55"/>
+<ellipse cx="23.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 23.4 10)" fill="#fff" opacity=".35"/>
+<circle cx="80" cy="13" r="13" fill="#c58a58"/>
+<path d="M67 13A13 13 0 0 0 93 13A13 7.2 0 0 1 67 13Z" fill="#8e5530" opacity=".55"/>
+<ellipse cx="75.1" cy="7.5" rx="3.9" ry="2.2" transform="rotate(-32 75.1 7.5)" fill="#fff" opacity=".35"/>
+<circle cx="132" cy="15" r="12" fill="#c58a58"/>
+<path d="M120 15A12 12 0 0 0 144 15A12 6.6 0 0 1 120 15Z" fill="#8e5530" opacity=".55"/>
+<ellipse cx="127.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 127.4 10)" fill="#fff" opacity=".35"/>
+
+<path d="M19.6 13q4.199999999999999 -4 8.399999999999999 0t8.399999999999999 0M70.9 11q4.55 -4 9.1 0t9.1 0M123.6 13q4.199999999999999 -4 8.399999999999999 0t8.399999999999999 0" fill="none" stroke="#fff6e8" stroke-width="2" stroke-linecap="round"/>
+</svg>
