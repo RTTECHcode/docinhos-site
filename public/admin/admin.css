@@ -472,3 +472,10 @@ div:has(> .empty-state:only-child) + .btn.block { margin-top: 12px; }
   .icon-opt[aria-pressed="true"].anim-pulsa .cat-ico { animation: cat-pulsa 1.2s ease-in-out infinite; }
   .icon-opt[aria-pressed="true"].anim-gira .cat-ico { animation: cat-gira 1.6s ease-in-out infinite; }
 }
+
+/* v5 B4: promoções por WhatsApp (admin-whatsapp.js) */
+.wa-box { margin-bottom: 12px; }
+.wa-progress { font-weight: 700; color: var(--cacau); }
+.wa-row.wa-done { background: var(--brand-soft); }
+.wa-row a.btn { text-decoration: none; }
+.wa-vars { gap: 6px; flex-wrap: wrap; }

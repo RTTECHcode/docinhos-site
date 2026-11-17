@@ -325,5 +325,5 @@ async function targetSent(sql, body, by) {
 module.exports = {
   CouponError, MSG_INVALID, MIN_PRODUCTS_AFTER_DISCOUNT, normalizeCode, discountFor, eligibleSql, reserveStatement, releaseStale,
   onPaymentStatus, releaseForOrder, evaluate, adminList, save, toggle, validateAudience, audiencePreview, campaignCreate,
-  campaignGet, targetSent, buildMessage
+  campaignGet, targetSent, buildMessage, audienceSql, audienceParams, MAX_TARGETS
 };

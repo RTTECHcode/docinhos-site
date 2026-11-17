@@ -293,7 +293,7 @@
         el('span', { class: 'more-go', 'aria-hidden': 'true', text: '›' }));
       view.replaceChildren(
         el('h2', { class: 'section-title', text: 'Mais' }),
-        item('club', 'Clube de pontos', admin ? 'Prêmios que o cliente troca por pontos e pontos por real.' : 'Prêmios do Clube (só leitura).', '★'),
+        item('club', 'Clube', admin ? 'Prêmios que o cliente troca por pontos e pontos por real.' : 'Prêmios do Clube (só leitura).', '★'),
         admin ? item('coupons', 'Cupons e WhatsApp', 'Criar cupons e montar envios pelo WhatsApp.', '%') : null,
         admin ? item('reports', 'Relatórios', 'Clientes e vendas, com exportação em planilha.', '▤') : null,
         item('account', 'Conta e avisos', 'Senha, avisos de pedido neste aparelho, usuários e atividade.', '☺'));
