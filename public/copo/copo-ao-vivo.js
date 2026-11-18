@@ -140,6 +140,12 @@
   function div(cls) { var d = document.createElement('div'); d.className = cls; return d; }
   function pct(n) { return (Math.round(n * 1000) / 1000) + '%'; }
   function rng(seed) { var s = (seed * 9301 + 49297) % 233280 || 1; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+  // requestIdleCallback quando houver (Safari não tem): devolve um cancelador.
+  function ocioso(fn) {
+    if (window.requestIdleCallback) { var id = requestIdleCallback(fn, { timeout: 1200 }); return function () { cancelIdleCallback(id); }; }
+    var t = setTimeout(fn, 60);
+    return function () { clearTimeout(t); };
+  }
   function reduzido() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 
   function suportado() {
@@ -193,7 +199,13 @@
       if (!r[0] || !r[1]) self.vis.classList.add('cv-off'); // sem copo, fica só a lista em texto
     });
     this.preCarregar(product);
-    this.update({ sizeName: null, items: [] });
+    this.aplicar({ sizeName: null, items: [] });
+    // Com o desenho montado, a foto do produto some (o copo fica no lugar dela). Antes era um seletor
+    // #product-modal-body:has(.pm-copo .cv) no styles.css, reavaliado a cada camada que entra ou sai (B-03).
+    // A classe vai na própria .pm-photo, que o openProduct recria a cada abertura; destroy() tira.
+    var pai = root.parentNode && root.parentNode.parentNode;
+    this.foto = pai && pai.querySelector ? pai.querySelector('.pm-photo') : null;
+    if (this.foto) this.foto.classList.add('cv-foto-oculta');
   };
 
   Copo.prototype.preCarregar = function (product) {
@@ -207,11 +219,39 @@
       artes[info.arte] = 1;
       if (info.base) artes['creme-generico'] = 1;
     });
-    // depois da abertura do modal, para não disputar com ela
-    this.timers.push(setTimeout(function () { for (var a in artes) carregar(a); }, 350));
+    // Uma arte por vez, quando o navegador está ocioso (B-03: as ~20 de uma vez davam uma tarefa longa de ~60 ms com
+    // CPU 4x). Começa depois da abertura do modal, para não disputar com ela. Escolher um item carrega a arte na hora.
+    var fila = Object.keys(artes), self = this;
+    function proxima() {
+      self.ocioso = null;
+      if (!self.vivo || !fila.length) return;
+      carregar(fila.shift()).then(function () { if (self.vivo) self.ocioso = ocioso(proxima); });
+    }
+    this.timers.push(setTimeout(function () { if (self.vivo) self.ocioso = ocioso(proxima); }, 350));
   };
 
+  // Chamado a cada escolha (updatePmTotal). O desenho é feito no quadro seguinte ao clique (B-03): o quadro do clique
+  // fica só com o que o app.js muda (chip, total), e várias chamadas seguidas viram uma só.
   Copo.prototype.update = function (state) {
+    if (!this.vivo) return;
+    // a primeira (na abertura do modal, logo depois do mount) é na hora: o copo já abre no tamanho certo, sem transição
+    if (!this.aberto) { this.aberto = true; this.aplicar(state); return; }
+    this.pendente = state || {};
+    if (this.agendado) return;
+    var self = this;
+    this.agendado = true;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        self.agendado = false;
+        var st = self.pendente;
+        self.pendente = null;
+        if (!self.vivo || !st) return;
+        try { self.aplicar(st); } catch (e) { if (self.falhou) self.falhou(); }
+      });
+    });
+  };
+
+  Copo.prototype.aplicar = function (state) {
     if (!this.vivo) return;
     state = state || {};
     var items = Array.isArray(state.items) ? state.items : [];
@@ -269,6 +309,8 @@
   };
 
   // Monta o conteúdo de uma camada. A animação de entrada começa quando ele entra no DOM.
+  // Peças e base animam numa <div> em volta do <svg> (B-03): animação em elemento SVG não vai para o compositor e
+  // recalculava estilo e repintava a cada quadro; na <div>, transform e opacity rodam fora do thread principal.
   Copo.prototype.desenhar = function (e, r, temBase) {
     var info = e.info, tipo = info.tipo;
     var inner = div('cv-li cv-a-' + tipo);
@@ -279,7 +321,8 @@
     }
     var vb = M.VIEWBOX[r.arte === GENERICO_TIPO.pedaco || tipo === 'pedaco' ? 'pedaco' : 'peca'];
     if (tipo === 'pedaco' && temBase) {
-      var b = svgUse('creme-generico', M.VIEWBOX.creme, 'cv-s cv-base');
+      var b = div('cv-base');
+      b.appendChild(svgUse('creme-generico', M.VIEWBOX.creme, 'cv-s'));
       b.style.setProperty('color', info.base);
       inner.appendChild(b);
     }
@@ -289,7 +332,8 @@
     var altPeca = tipo === 'peca' ? lado * 48 / 60 : lado;
     var rand = rng(e.seq * 7 + e.nome.length);
     for (var i = 0; i < qtd; i++) {
-      var p = svgUse(r.arte, vb, 'cv-pc');
+      var p = div('cv-pc');
+      p.appendChild(svgUse(r.arte, vb, 'cv-s'));
       var cx;
       if (tipo === 'peca') cx = qtd === 1 ? 50 : 32 + 36 * i / (qtd - 1);
       else cx = 20 + 60 * (qtd === 1 ? 0.5 : i / (qtd - 1)) + (rand() - 0.5) * 8;
@@ -382,8 +426,11 @@
     this.vivo = false;
     this.timers.forEach(clearTimeout);
     this.timers = [];
+    if (this.ocioso) { this.ocioso(); this.ocioso = null; }
+    this.pendente = null;
     this.itens = {};
     if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
+    if (this.foto) { this.foto.classList.remove('cv-foto-oculta'); this.foto = null; }
   };
 
   // ---------- API pública (falha em silêncio) ----------
@@ -393,6 +440,7 @@
       morto = true;
       try { inst.destroy(); } catch (e) { /* nada */ }
     }
+    inst.falhou = falhou; // erro no desenho adiado (requestAnimationFrame) também derruba em silêncio
     return {
       update: function (state) { if (morto) return; try { inst.update(state); } catch (e) { falhou(); } },
       destroy: function () { if (morto) return; morto = true; try { inst.destroy(); } catch (e) { /* nada */ } }
