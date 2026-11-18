@@ -104,6 +104,8 @@ Repositório oficial desde 17/11: C:devdocinhos-site (clone do GitHub). A cópia
 | V2 B2 carrinho/frete | feito | v5-b2 | e5d8305 + a75253f, juntado em abad9cd; F1-F4; frete em uma linha no resumo; test-order-handler (banco) ajustado, QA roda |
 | V3 B3 integração | feito | v5-b3 | 6c4ee4f, juntado em 809c598; copo sticky no modal, foto some quando o copo monta, etapas brigadeiro > recheio > fruta > topping; demo removida do deploy; test-v5-copo 16 ok |
 | V4 B5 QA | feito | v5-b5 | 52811ff, juntado em aa6c521; checklist 20/20; suíte completa 26/27 (test-v3-backend caiu por rede, passou na repetição); achados 0 Crítico, 0 Alto, 1 Médio (B-01 troca rápida de aba no painel, já existia na main), 4 Baixos; correções B-01/B-02 com B4 e B-03 com B3 em andamento |
-| V5 relatório | pendente | — | docs/planos/relatorio-v5.md |
+| V4 correções B-01/B-02 | feito | v5-b4 | e2f86bb, juntado em c0e118f; troca rápida de aba no painel; modelos de teste apagados do dev |
+| V4 correção B-03 | parcial | v5-b3 | 929880c, juntado em 30bb5bf; copo mais leve (p95 49 > 42 ms, máx 176 > 85 ms em CPU 4x); meta 20 ms não atingida, resto do custo é das animações do app |
+| V5 relatório | feito | v5-ajustes | docs/planos/relatorio-v5.md; falta só o Renan: migração v5-whatsapp na produção, merge na main e push |
 
 Retomada (se a sessão cair): ver git log da v5-ajustes e das branches v5-b*; worktrees em /c/dev/wt; prints em %LOCALAPPDATA%/gigi-tools/v5/b*/.
