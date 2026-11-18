@@ -1092,10 +1092,11 @@ button.store-badge[hidden] { display: none; }
   padding: 6px 60px 6px 18px; /* à direita, espaço do botão de fechar enquanto o painel está no topo */
   background: var(--bg);
   box-shadow: 0 10px 12px -12px rgba(59, 26, 18, .4);
+  contain: layout paint; /* B-03: o que muda no desenho e no texto não recalcula nem repinta o resto do painel */
 }
 .pm-copo:empty { display: none; }
 .pm-copo .cv { --cv-w: 80px; margin: 0; }
 .pm-copo .cv-txt { font-size: .8rem; line-height: 1.35; }
 .pm-copo .cv-ml { margin-top: 0; font-size: .74rem; }
-#product-modal-body:has(.pm-copo .cv) .pm-photo { display: none; }
+.pm-photo.cv-foto-oculta { display: none; } /* o copo-ao-vivo.js põe a classe enquanto o desenho está montado (sem :has, B-03) */
 @media (min-width: 640px) { .pm-copo .cv { --cv-w: 110px; } .pm-copo .cv-txt { font-size: .84rem; } }

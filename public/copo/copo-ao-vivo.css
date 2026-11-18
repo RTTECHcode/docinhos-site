@@ -54,7 +54,8 @@
 }
 .cv-li { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .cv-s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.cv-pc { position: absolute; overflow: visible; transform: rotate(var(--r, 0deg)); }
+.cv-pc { position: absolute; transform: rotate(var(--r, 0deg)); } /* <div> com o <svg> (.cv-s) dentro */
+.cv-base { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 
 .cv-a-brig, .cv-a-creme { animation: cv-cai .62s cubic-bezier(.45, 0, .6, 1) both; }
 .cv-a-calda { transform-origin: 50% 0; animation: cv-escorre .75s cubic-bezier(.3, .6, .4, 1) both; }
