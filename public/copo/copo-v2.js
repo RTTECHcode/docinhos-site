@@ -770,6 +770,7 @@
       foto: foto,
       redimensionar: redimensionar,
       animando: function () { return !!anim; },
+      destruir: function () { versao++; if (raf) root.cancelAnimationFrame(raf); raf = 0; anim = null; atual = null; sprites = {}; cacheVidro = {}; },
       medidor: function (fn) { medidor = fn; },
       _montar: function (e) { return montar(mapa, e); }
     };

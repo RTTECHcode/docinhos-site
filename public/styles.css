@@ -1082,30 +1082,41 @@ button.store-badge[hidden] { display: none; }
   .button.ig:not([hidden]) svg { transform-origin: 50% 50%; animation: cat-balanca 2.8s ease-in-out 1s 2; }
 }
 
-/* v5: copo ao vivo no "Monte seu copo" (public/copo/copo-ao-vivo.css desenha; aqui só o lugar dele no modal).
-   Fica grudado no topo do painel enquanto o cliente rola as opções (compacto, sem cobrir o rodapé nem travar a rolagem)
-   e toma o lugar da foto, que só volta se o copo não montar (#pm-copo vazio some). Sem :has, a foto fica e o copo vem embaixo. */
+/* Copo ao vivo v2 (V1): o desenho em canvas (public/copo/copo-v2.js + copo-modal.js) toma o lugar da foto do produto.
+   Celular: largura toda, ~45% da altura da tela, grudado no topo do painel enquanto as opções rolam.
+   Computador (.pm-lado, posto pelo app.js): duas colunas, copo à esquerda com 480 px ou mais de altura, sem texto ao lado.
+   Se o copo não montar, o app.js tira #pm-copo e a foto volta (V8). */
 .pm-copo {
   position: sticky; top: -30px; /* = padding-top do .modal-panel: gruda na borda de cima do painel */
   z-index: 1;
   margin: -8px -18px 12px;
-  padding: 6px 60px 6px 18px; /* à direita, espaço do botão de fechar enquanto o painel está no topo */
+  padding: 4px 18px 8px;
   background: var(--bg);
   box-shadow: 0 10px 12px -12px rgba(59, 26, 18, .4);
-  contain: layout paint; /* B-03: o que muda no desenho e no texto não recalcula nem repinta o resto do painel */
+  contain: layout paint; /* B-03: o que muda no desenho não recalcula nem repinta o resto do painel */
 }
 .pm-copo:empty { display: none; }
-.pm-copo .cv { --cv-w: 80px; margin: 0; }
-.pm-copo .cv-txt { font-size: .8rem; line-height: 1.35; }
-.pm-copo .cv-ml { margin-top: 0; font-size: .74rem; }
-.pm-photo.cv-foto-oculta { display: none; } /* o copo-ao-vivo.js põe a classe enquanto o desenho está montado (sem :has, B-03) */
-@media (min-width: 640px) { .pm-copo .cv { --cv-w: 110px; } .pm-copo .cv-txt { font-size: .84rem; } }
+.cp { position: relative; }
+.cp-palco { height: 45vh; height: 45svh; min-height: 220px; max-height: 520px; }
+.cp-canvas { display: block; width: 100%; height: 100%; }
+.cp-salvar {
+  position: absolute; left: 0; top: 4px; /* canto de cima: o copo fica embaixo do palco e o X do modal à direita */
+  min-height: 36px; padding: 5px 12px;
+  border: 2px solid var(--cacau); border-radius: 999px;
+  background: #fff; color: var(--cacau);
+  font: inherit; font-weight: 800; font-size: .78rem; line-height: 1.15;
+  box-shadow: 0 2px 0 var(--cacau);
+  cursor: pointer;
+}
+.cp-salvar:active { transform: translateY(2px); box-shadow: 0 0 0 var(--cacau); }
+.cp-salvar:disabled { opacity: .6; cursor: progress; }
+.cp-salvar:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+@media (hover: hover) { .cp-salvar:hover { background: var(--brand-soft); } }
+@media (max-width: 379px) { .cp-salvar { font-size: .72rem; padding-inline: 10px; } }
 
-/* v5 (ajuste): no computador o copo ao vivo fica numa coluna ao lado das opções, maior, grudado enquanto as opções rolam.
-   No celular continua compacto no topo (regras acima). A classe .pm-lado vai no painel (app.js, openProduct). */
 @media (min-width: 900px) {
-  .modal-panel.pm-lado { max-width: 920px; }
-  .pm-lado #product-modal-body { display: grid; grid-template-columns: 330px minmax(0, 1fr); column-gap: 34px; align-items: start; }
+  .modal-panel.pm-lado { max-width: 940px; }
+  .pm-lado #product-modal-body { display: grid; grid-template-columns: 400px minmax(0, 1fr); column-gap: 34px; align-items: start; }
   .pm-lado #product-modal-body > * { grid-column: 2; min-width: 0; }
   .pm-lado #product-modal-body > .pm-copo {
     grid-column: 1; grid-row: 1 / span 40; align-self: start;
@@ -1113,10 +1124,21 @@ button.store-badge[hidden] { display: none; }
     margin: 0; padding: 0; background: none; box-shadow: none;
   }
   .pm-lado #product-modal-body > .pm-foot { grid-column: 1 / -1; }
-  .pm-lado .pm-copo .cv { --cv-w: 290px; flex-direction: column; align-items: center; gap: 10px; }
-  .pm-lado .pm-copo .cv-vis { margin: 0 auto; }
-  .pm-lado .pm-copo .cv-txt { text-align: center; font-size: .9rem; line-height: 1.45; }
-  .pm-lado .pm-copo .cv-ml { font-size: .9rem; margin-top: 6px; }
+  .pm-lado .cp-palco { height: max(480px, min(64vh, 580px)); max-height: none; }
+  .pm-lado .cp-salvar { font-size: .84rem; }
 }
+
+/* V7: no "Monte seu copo" cada opção mostra a foto do ingrediente (as mesmas imagens do desenho) com o nome embaixo. */
+.chips-foto { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.chip-com-foto { display: flex; }
+.chip-com-foto .chip-text { flex: 1; align-items: center; justify-content: flex-start; gap: 5px; padding: 8px 6px 9px; text-align: center; }
+.chip-foto { display: block; position: relative; width: 64px; height: 64px; flex: none; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(59, 26, 18, .1); }
+.chip-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.chip-folha-4x2 img { position: absolute; left: 0; top: 0; width: 400%; height: 200%; max-width: none; object-fit: fill; }
+.chip-folha-5x2 img { position: absolute; left: 0; top: 0; width: 500%; height: 200%; max-width: none; object-fit: fill; }
+.chip input:checked + .chip-text .chip-foto { box-shadow: 0 0 0 2px #fff; }
+
+/* Q3: "Adicionar" com cara de desabilitado até cumprir os mínimos (o clique ainda mostra o que falta). */
+#pm-add[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
 
 .fee-recalc { margin-left: 6px; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink-soft); font-size: .8rem; line-height: 1; cursor: pointer; }
