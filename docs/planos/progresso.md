@@ -126,3 +126,9 @@ Base: branch copo-v2 criada da v5-ajustes (preview anterior comitado em 413bcda 
 - C4 (Rive): cena montada e medida só na CLI; sem .riv no navegador (exige rive login/--publish). Commit 1229963 na branch copo-v2-rive. Runtime ~1,38 MB transferido; precisa mudar CSP.
 - C1 (canvas): protótipo do copo cheio pronto (b212568, 85da01c na branch worktree-agent-a4376e78ed27fa3ee). 34 WebP = 620 KB; JS 12,8 KB gzip; CPU 4x celular: média 6,4 ms, p95 12 ms. Aguarda escolha do Renan para o merge.
 - C2 (regras): feito e juntado na copo-v2. Painel já tinha mín/máx por grupo; valores aplicados no banco dev (brigadeiro 1-2, fruta 0-2, recheio 2-2, topping 0-2). Servidor: mínimo = min(mín, opções disponíveis). test-order-pricing 43 ok; suíte completa 25/25. Pendente para app.js (K2): textos "Escolha 1 ou 2"/"Até 2, opcional" e botão Adicionar desabilitado até cumprir mínimos.
+
+### copo-v2 — decisão e retomada (19/11)
+- Renan escolheu CANVAS na K1. Rive fica para o futuro (branch copo-v2-rive, 1229963). ffmpeg do Playwright liberado.
+- Juntados na copo-v2: C2 (3977426) e C1 K1 (2a3ec5e).
+- K2 em andamento: C1 (worktree .claude/worktrees/agent-a4376e78ed27fa3ee) faz V1-V11 + ajustes de app.js do C2 (hint das etapas e botão Adicionar desabilitado até mínimos). Depois: K3 QA (C3, docs/planos/qa-copo-v2.md) e K4 (docs/planos/relatorio-copo-v2.md com passos de produção: mín/máx dos grupos no painel, descrição do produto, deploy do servidor).
+- Se a sessão cair: git log da copo-v2 e do worktree do C1; prints em %LOCALAPPDATA%/gigi-tools/copo-v2/.
