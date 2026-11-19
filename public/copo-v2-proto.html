@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Protótipo: copo ao vivo v2 (canvas)</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/copo/copo-v2-proto.css">
+</head>
+<body>
+<main class="pt">
+  <div class="pt-palco">
+    <canvas id="copo" class="pt-canvas" role="img" aria-describedby="copo-desc"></canvas>
+    <p id="copo-desc" class="pt-sr" aria-live="polite"></p>
+  </div>
+  <div class="pt-opcoes">
+    <h1>Monte seu copo <small>protótipo v2</small></h1>
+    <div class="pt-linha" id="tamanhos" role="radiogroup" aria-label="Tamanho"></div>
+    <div id="grupos"></div>
+    <div class="pt-linha">
+      <button type="button" id="cheio">Copo cheio</button>
+      <button type="button" id="vazio">Esvaziar</button>
+      <label><input type="checkbox" id="animar" checked> animar</label>
+    </div>
+    <div class="pt-linha">
+      <button type="button" id="medir">Medir fps (queda)</button>
+      <button type="button" id="foto" class="pt-discreto">Salvar foto do meu copo</button>
+    </div>
+    <pre id="saida" class="pt-saida"></pre>
+  </div>
+</main>
+<script src="/copo/copo-assets-map.js"></script>
+<script src="/copo/copo-v2.js"></script>
+<script src="/copo/copo-v2-proto.js"></script>
+</body>
+</html>
