@@ -121,3 +121,8 @@ Base: branch copo-v2 criada da v5-ajustes (preview anterior comitado em 413bcda 
 | K2 animações e integração + Q1-Q5 | aguardando decisão do Renan | |
 | K3 QA (C3) | pendente | |
 | K4 relatório | pendente | |
+
+### copo-v2 — andamento K1
+- C4 (Rive): cena montada e medida só na CLI; sem .riv no navegador (exige rive login/--publish). Commit 1229963 na branch copo-v2-rive. Runtime ~1,38 MB transferido; precisa mudar CSP.
+- C1 (canvas): protótipo do copo cheio pronto (b212568, 85da01c na branch worktree-agent-a4376e78ed27fa3ee). 34 WebP = 620 KB; JS 12,8 KB gzip; CPU 4x celular: média 6,4 ms, p95 12 ms. Aguarda escolha do Renan para o merge.
+- C2 (regras): feito e juntado na copo-v2. Painel já tinha mín/máx por grupo; valores aplicados no banco dev (brigadeiro 1-2, fruta 0-2, recheio 2-2, topping 0-2). Servidor: mínimo = min(mín, opções disponíveis). test-order-pricing 43 ok; suíte completa 25/25. Pendente para app.js (K2): textos "Escolha 1 ou 2"/"Até 2, opcional" e botão Adicionar desabilitado até cumprir mínimos.
