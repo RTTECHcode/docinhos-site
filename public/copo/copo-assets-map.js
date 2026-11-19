@@ -1,0 +1,68 @@
+/* Copo ao vivo v2: ÚNICO mapeamento ingrediente -> imagens.
+ *
+ * Trocar uma imagem = substituir o arquivo em /images/copo-v2/ com o mesmo nome (o script scripts/copo-assets.js
+ * faz isso a partir das fotos). Nada aqui precisa mudar para trocar foto.
+ * Ingrediente novo = uma entrada nova na camada certa (chaves = palavras do nome no cardápio) + os arquivos.
+ *
+ * Tipos de arquivo:
+ *  lado    textura contínua vista de lado (faixa do brigadeiro); repetível nas duas direções.
+ *  cima    textura contínua da superfície vista de cima (o motor achata em perspectiva).
+ *  tapete  textura contínua que preenche a faixa (recheio, fruta); repetível nas duas direções.
+ *  pecas   folha de peças soltas em grade: { src, cols, rows } (célula quadrada, peça centrada, fundo transparente).
+ *  escorre faixa de calda que escorre pela parede (repetível na horizontal, transparente embaixo).
+ *
+ * Campos de desenho: cor (cor média, usada se a imagem não carregar e no fio de brilho), brilho (cor do realce),
+ * tam (tamanho da peça em unidades do palco: o copo de 500 ml tem 360 de boca), qtd (peças no topo),
+ * pose ('apoiado' = deitada na superfície, padrão; 'espetado' = em pé, enfiada no creme) e giro (rotação base em
+ * radianos para deixar a peça da folha em pé ou deitada).
+ * Ordem das camadas (baixo -> cima): brigadeiro, recheio (ordem menor embaixo), fruta, topping.
+ */
+(function (root) {
+  'use strict';
+  var P = function (src, cols, rows) { return { src: src, cols: cols || 5, rows: rows || 2 }; };
+  var T = function (src) { return { src: src, cols: 4, rows: 2 }; };
+
+  root.COPO_V2_ASSETS = {
+    base: '/images/copo-v2/',
+    camadas: ['brigadeiro', 'recheio', 'fruta', 'topping'],
+
+    brigadeiro: {
+      chocolate: { nome: 'brigadeiro de chocolate', chaves: ['chocolate', 'tradicional'], lado: 'brigadeiro-chocolate-lado.webp', cima: 'brigadeiro-chocolate-cima.webp', cor: '#4a2516', brilho: '#b98364' },
+      ninho: { nome: 'brigadeiro de ninho', chaves: ['ninho', 'leite ninho', 'leite em po'], lado: 'brigadeiro-ninho-lado.webp', cima: 'brigadeiro-ninho-cima.webp', cor: '#f4e7c8', brilho: '#ffffff' },
+      kinder: { nome: 'brigadeiro de Kinder', chaves: ['kinder'], lado: 'brigadeiro-kinder-lado.webp', cima: 'brigadeiro-kinder-cima.webp', cor: '#d3a874', brilho: '#fbe9cf' },
+      oreo: { nome: 'brigadeiro de Oreo', chaves: ['oreo'], lado: 'brigadeiro-oreo-lado.webp', cima: 'brigadeiro-oreo-cima.webp', cor: '#e4dfd6', brilho: '#ffffff' },
+      maracuja: { nome: 'brigadeiro de maracujá', chaves: ['maracuja'], lado: 'brigadeiro-maracuja-lado.webp', cima: 'brigadeiro-maracuja-cima.webp', cor: '#f2d266', brilho: '#fff8d8' }
+    },
+
+    recheio: {
+      brownie: { nome: 'brownie', chaves: ['brownie'], ordem: 0, tapete: 'brownie-tapete.webp', pecas: P('brownie-pecas.webp'), tam: 50, cor: '#3a1d10', brilho: '#8a5534' },
+      oreo: { nome: 'pedaços de Oreo', chaves: ['oreo', 'pedacos de oreo'], ordem: 1, tapete: 'oreo-tapete.webp', pecas: P('oreo-pecas.webp'), tam: 46, cor: '#1e1817', brilho: '#6a5e5a' },
+      kitkat: { nome: 'KitKat', chaves: ['kitkat', 'kit kat'], ordem: 1, tapete: 'kitkat-tapete.webp', pecas: P('kitkat-pecas.webp'), tam: 54, cor: '#5a2e17', brilho: '#a26a40' },
+      bis: { nome: 'Bis', chaves: ['bis'], ordem: 1, tapete: 'bis-tapete.webp', pecas: P('bis-pecas.webp'), tam: 46, cor: '#6a3c1f', brilho: '#b07a4a' }
+    },
+
+    fruta: {
+      morango: { nome: 'morango', chaves: ['morango', 'morangos'], tapete: 'morango-tapete.webp', pecas: P('morango-pecas.webp'), tam: 50, cor: '#c81d31', brilho: '#ffb3b8' },
+      uva: { nome: 'uva', chaves: ['uva', 'uvas'], tapete: 'uva-tapete.webp', pecas: P('uva-pecas.webp'), tam: 54, cor: '#9cbf45', brilho: '#eef7c6' },
+      banana: { nome: 'banana', chaves: ['banana', 'bananas'], tapete: 'banana-tapete.webp', pecas: P('banana-pecas.webp'), tam: 50, cor: '#efdc95', brilho: '#fffbe6' }
+    },
+
+    topping: {
+      nutella: { nome: 'Nutella', chaves: ['nutella'], tipo: 'calda', cima: 'calda-nutella-cima.webp', escorre: 'calda-nutella-lado.webp', cor: '#3f1f10', brilho: '#c8957a' },
+      ovomaltine: { nome: 'creme de Ovomaltine', chaves: ['ovomaltine'], tipo: 'calda', cima: 'calda-ovomaltine-cima.webp', escorre: 'calda-ovomaltine-lado.webp', cor: '#9b6936', brilho: '#f0d2a8' },
+      brownie: { nome: 'pedaço de brownie', chaves: ['pedaco de brownie', 'brownie'], tipo: 'peca', pecas: T('topping-brownie-pecas.webp'), tam: 118, qtd: 3, cor: '#3a1d10' },
+      oreo: { nome: 'biscoito Oreo', chaves: ['biscoito oreo', 'oreo'], tipo: 'peca', pecas: T('topping-oreo-pecas.webp'), tam: 130, qtd: 3, cor: '#1e1817' },
+      ferrero: { nome: 'Ferrero Rocher', chaves: ['ferrero'], tipo: 'peca', pecas: T('topping-ferrero-pecas.webp'), tam: 112, qtd: 3, cor: '#7a4a22' },
+      tubesMorango: { nome: 'Tubes de morango', chaves: ['tubes de morango'], tipo: 'peca', pecas: T('topping-tubes-morango-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, cor: '#f0b7a8' },
+      tubesAvela: { nome: 'Tubes de avelã', chaves: ['tubes de avela', 'tubes'], tipo: 'peca', pecas: T('topping-tubes-avela-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, cor: '#c99a62' },
+      kinderBueno: { nome: 'Kinder Bueno', chaves: ['kinder bueno', 'bueno'], tipo: 'peca', pecas: T('topping-kinder-bueno-pecas.webp'), tam: 150, qtd: 3, pose: 'espetado', giro: -1.45, cor: '#dcb880' }
+    },
+
+    // Copos: altura e boca em unidades do palco (mesma escala para os 3, então o tamanho fica visível).
+    copo: {
+      '250': { nome: 'copo de 250 ml', chaves: ['250'], altura: 320, boca: 300, fundo: 214 },
+      '300': { nome: 'copo de 300 ml', chaves: ['300'], altura: 380, boca: 324, fundo: 226 },
+      '500': { nome: 'copo de 500 ml', chaves: ['500'], altura: 470, boca: 360, fundo: 244 }
+    }
+  };
+})(typeof window !== 'undefined' ? window : this);
