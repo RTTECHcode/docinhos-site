@@ -109,3 +109,15 @@ Repositório oficial desde 17/11: C:devdocinhos-site (clone do GitHub). A cópia
 | V5 relatório | feito | v5-ajustes | docs/planos/relatorio-v5.md; falta só o Renan: migração v5-whatsapp na produção, merge na main e push |
 
 Retomada (se a sessão cair): ver git log da v5-ajustes e das branches v5-b*; worktrees em /c/dev/wt; prints em %LOCALAPPDATA%/gigi-tools/v5/b*/.
+
+## copo-v2 — Copo ao vivo v2 (canvas)
+
+Base: branch copo-v2 criada da v5-ajustes (preview anterior comitado em 413bcda como ponto de partida; não aprovado pelo Renan). Orquestrador A0; agentes C1 (motor/arte), C2 (regras de quantidade), C3 (QA), C4 (protótipo Rive, branch copo-v2-rive). Worktrees em /c/dev/wt/copo-v2-*.
+
+| Fase | Status | Nota |
+|---|---|---|
+| K0 branch e progresso | feito | copo-v2 criada |
+| K1 protótipo canvas (C1) x Rive (C4) + C2 em paralelo | em andamento | comparação lado a lado para o Renan escolher |
+| K2 animações e integração + Q1-Q5 | aguardando decisão do Renan | |
+| K3 QA (C3) | pendente | |
+| K4 relatório | pendente | |
