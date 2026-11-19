@@ -137,7 +137,11 @@ function priceItems(rawItems, catalog) {
     for (const g of groups.values()) {
       const total = groupTotals.get(g.id) || 0;
       if (total > g.max_choices) fail(`Item ${n}: escolha até ${g.max_choices} em "${g.label}".`);
-      if (total < g.min_choices) fail(`Item ${n}: escolha pelo menos ${g.min_choices} em "${g.label}".`);
+      // Opções pausadas/inativas não chegam em `links`: o mínimo exigido não passa do que ainda existe no grupo
+      // (a loja faz o mesmo cálculo, então um recheio pausado não trava o produto).
+      const available = [...links.values()].filter(c => c.kind === 'additional' && c.group_id === g.id).length;
+      const minNeeded = Math.min(g.min_choices, available);
+      if (total < minNeeded) fail(`Item ${n}: escolha pelo menos ${minNeeded} em "${g.label}".`);
     }
 
     // Preço base do produto pode ser nulo (preço só pelo tamanho).

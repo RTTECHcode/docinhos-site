@@ -105,6 +105,47 @@ test('grupos: exceder o máximo do grupo mínimo-1 (fruta)', () => rejects(
   [{ product_id: 5, extras: [{ id: 50, qty: 1 }, { id: 51, qty: 1 }], qty: 1 }], /escolha até 1 em "Escolha sua fruta"/));
 test('grupos: max_quantity do extra continua valendo dentro do grupo', () => rejects(
   [{ product_id: 5, extras: [{ id: 50, qty: 2 }], qty: 1 }], /permite de 1 a 1/));
+// Regras do "Monte seu copo": brigadeiro 1-2, fruta 0-2, recheio 2-2, topping 0-2.
+const copoCatalog = (pausedRecheios = []) => {
+  const opts = [];
+  const add = (base, group, n) => { for (let i = 0; i < n; i++) opts.push(comp(base + i, `Opção ${group}-${i}`, 0, 'additional', 1, group)); };
+  add(100, 1, 4); add(110, 2, 3); add(120, 3, 4); add(130, 4, 5);
+  return {
+    products: new Map([[6, { id: 6, name: 'Monte seu copo', price_cents: 1800 }]]),
+    complements: new Map([[6, new Map([[1, comp(1, 'Copo 300ml', 300, 'size')], ...opts.filter(o => !pausedRecheios.includes(o.id)).map(o => [o.id, o])])]]),
+    groups: new Map([[6, new Map([
+      [1, { id: 1, label: 'Escolha o brigadeiro', min_choices: 1, max_choices: 2 }],
+      [2, { id: 2, label: 'Escolha sua fruta', min_choices: 0, max_choices: 2 }],
+      [3, { id: 3, label: 'Escolha o recheio', min_choices: 2, max_choices: 2 }],
+      [4, { id: 4, label: 'Escolha o topping', min_choices: 0, max_choices: 2 }]
+    ])]])
+  };
+};
+const copo = (ids, cat) => priceItems([{ product_id: 6, size_id: 1, qty: 1, extras: ids.map(id => ({ id, qty: 1 })) }], cat || copoCatalog());
+const copoRejects = (ids, re, cat) => assert.throws(() => copo(ids, cat), e => e instanceof ValidationError && re.test(e.message));
+test('monte seu copo: pedido válido mínimo (1 brigadeiro + 2 recheios) e máximo (2+2+2+2)', () => {
+  assert.equal(copo([100, 120, 121]).items[0].unit_total_cents, 2100);
+  assert.equal(copo([100, 101, 110, 111, 120, 121, 130, 131]).items[0].unit_total_cents, 2100);
+});
+test('monte seu copo: sem brigadeiro é recusado', () => copoRejects([120, 121], /^Item 1: escolha pelo menos 1 em "Escolha o brigadeiro".$/));
+test('monte seu copo: 3 brigadeiros é recusado', () => copoRejects([100, 101, 102, 120, 121], /^Item 1: escolha até 2 em "Escolha o brigadeiro".$/));
+test('monte seu copo: recheio exige exatamente 2 (0, 1 ou 3 recusados)', () => {
+  copoRejects([100], /^Item 1: escolha pelo menos 2 em "Escolha o recheio".$/);
+  copoRejects([100, 120], /^Item 1: escolha pelo menos 2 em "Escolha o recheio".$/);
+  copoRejects([100, 120, 121, 122], /^Item 1: escolha até 2 em "Escolha o recheio".$/);
+});
+test('monte seu copo: 3 frutas ou 3 toppings recusados; fruta e topping são opcionais', () => {
+  copoRejects([100, 120, 121, 110, 111, 112], /^Item 1: escolha até 2 em "Escolha sua fruta".$/);
+  copoRejects([100, 120, 121, 130, 131, 132], /^Item 1: escolha até 2 em "Escolha o topping".$/);
+  copo([100, 120, 121]);
+});
+test('monte seu copo: recheio pausado não trava o produto (mínimo limitado ao que existe)', () => {
+  const um = copoCatalog([121, 122, 123]); // sobra só 1 recheio
+  copo([100, 120], um);
+  copoRejects([100], /^Item 1: escolha pelo menos 1 em "Escolha o recheio".$/, um);
+  copo([100, 120, 121], copoCatalog([122, 123])); // 2 sobraram: segue exigindo 2
+  copoRejects([100, 120], /pelo menos 2 em "Escolha o recheio"/, copoCatalog([122, 123]));
+});
 test('sem grupo: item solto usa só max_quantity e não conta para grupos', () => {
   const r = priceItems([{ product_id: 5, extras: [{ id: 50, qty: 1 }, { id: 60, qty: 3 }], qty: 1 }], catalog);
   assert.equal(r.items[0].unit_total_cents, 1000 + 150);

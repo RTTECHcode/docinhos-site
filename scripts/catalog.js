@@ -1,6 +1,6 @@
 const products = [
 // [nome, imagem, categoria, preço em centavos, descrição]
-['Monte seu copo','Copão da Felicidade - Monte do Seu Jeito.avif','Copos da felicidade',1800,'Monte do seu jeito: escolha o tamanho, até 2 brigadeiros, 2 frutas, 2 recheios e 2 toppings.'],
+['Monte seu copo','Copão da Felicidade - Monte do Seu Jeito.avif','Copos da felicidade',1800,'Monte do seu jeito: escolha o tamanho, 1 ou 2 brigadeiros, 2 recheios e, se quiser, até 2 frutas e até 2 toppings.'],
 ['Copo da Felicidade - Brownie, Brigadeiro, Ninho e Kinder','Copo da Felicidade - Brownie, Brigadeiro, Ninho e Kinder.avif','Copos da felicidade',2000,'Delicioso Copo da Felicidade com Kinder Bueno: camadas de brigadeiro de ninho, kinder, chocolate e muito amor.'],
 ['Copo da Felicidade - Brownie com Ninho e Brigadeiro','Copo da Felicidade - Brownie com Ninho e Brigadeiro.avif','Copos da felicidade',1800,'Delicioso Copo da Felicidade: brownie macio, ninho cremoso e brigadeiro irresistível em uma só embalagem.'],
 ['Copo da Felicidade - Brownie, Brigadeiro e Maracujá','Copo da Felicidade - Brownie, Brigadeiro e Maracujá.avif','Copos da felicidade',1800,'Delicie-se com nosso Copo da Felicidade: Brownie macio, Brigadeiro cremoso e Brigadeiro de maracujá.'],
@@ -81,12 +81,12 @@ const renames = [
 
 // Produtos que recebem complementos
 const copoSizes = ['Copo 250ml', 'Copo 300ml', 'Copo 500ml'];
-// Grupos de escolha do "Monte seu copo" (ordem = sort_order): cada um com mín 0 e máx 2, opções com max_quantity 1.
+// Grupos de escolha do "Monte seu copo" (ordem = sort_order): mín e máx por grupo (brigadeiro 1-2, fruta 0-2, recheio 2-2, topping 0-2), opções com max_quantity 1.
 const copoGroups = [
-  { key: 'brigadeiro', label: 'Escolha o brigadeiro', options: ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo', 'Brigadeiro de Maracujá'] },
-  { key: 'fruta', label: 'Escolha sua fruta', options: ['Fruta - Banana', 'Fruta - Uva', 'Fruta - Morango'] },
-  { key: 'recheio', label: 'Escolha o recheio', options: ['Recheio de Brownie', 'Recheio de Pedaços de Oreo', 'Recheio de Kitkat', 'Recheio de Bis'] },
-  { key: 'topping', label: 'Escolha o topping', options: ['Topping - Pedaço de Brownie', 'Topping - Nutella', 'Topping - Creme de Ovomaltine', 'Topping - Biscoito Oreo', 'Topping - Ferrero Rocher', 'Topping - Tubes de Morango', 'Topping - Tubes de Avelã', 'Topping - Kinder Bueno'] }
+  { key: 'brigadeiro', min: 1, max: 2, label: 'Escolha o brigadeiro', options: ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo', 'Brigadeiro de Maracujá'] },
+  { key: 'fruta', min: 0, max: 2, label: 'Escolha sua fruta', options: ['Fruta - Banana', 'Fruta - Uva', 'Fruta - Morango'] },
+  { key: 'recheio', min: 2, max: 2, label: 'Escolha o recheio', options: ['Recheio de Brownie', 'Recheio de Pedaços de Oreo', 'Recheio de Kitkat', 'Recheio de Bis'] },
+  { key: 'topping', min: 0, max: 2, label: 'Escolha o topping', options: ['Topping - Pedaço de Brownie', 'Topping - Nutella', 'Topping - Creme de Ovomaltine', 'Topping - Biscoito Oreo', 'Topping - Ferrero Rocher', 'Topping - Tubes de Morango', 'Topping - Tubes de Avelã', 'Topping - Kinder Bueno'] }
 ];
 const acaiExtras = ['Banana','Confetes (tipo M&M)','Creme de Ovomaltine','Granola','Leite Condensado','Leite em Pó','Nutella','Ovomaltine em pó','Paçoca','Uva'];
 
@@ -97,7 +97,7 @@ const productComplements = [];
 for (const [name] of products.filter(p => p[2] === 'Copos da felicidade' && /Monte/.test(p[0]))) {
   for (const c of copoSizes) productComplements.push([name, c, 1, null]);
   copoGroups.forEach((g, idx) => {
-    productGroups.push([name, g.key, g.label, 0, 2, idx]);
+    productGroups.push([name, g.key, g.label, g.min, g.max, idx]);
     for (const o of g.options) productComplements.push([name, o, 1, g.key]);
   });
 }
