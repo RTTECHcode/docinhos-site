@@ -56,23 +56,29 @@
   var FILTRO_OK = (function () { try { return 'filter' in document.createElement('canvas').getContext('2d'); } catch (e) { return false; } })();
 
   // ---------- imagens ----------
+  // Cache por URL, compartilhado entre instâncias: o pré-carregamento (CopoV2.precarregar) e o próximo modal reaproveitam.
+  var CACHE = {};
   function Imagens(base) {
-    var cache = {};
     function carregar(src) {
       if (!src) return Promise.resolve(null);
-      if (cache[src]) return cache[src].p;
+      var url = base + src;
+      if (CACHE[url]) return CACHE[url].p;
       var e = { img: null, sombra: null };
       e.p = new Promise(function (res) {
         var im = new Image();
         im.decoding = 'async';
-        im.onload = function () { e.img = im; res(e); };
+        im.onload = function () {
+          // decodifica fora do primeiro quadro em que a imagem aparece (evita o pico na 1ª vez)
+          var pronto = function () { e.img = im; res(e); };
+          if (im.decode) im.decode().then(pronto, pronto); else pronto();
+        };
         im.onerror = function () { res(e); };
-        im.src = base + src;
+        im.src = url;
       });
-      cache[src] = e;
+      CACHE[url] = e;
       return e.p;
     }
-    function get(src) { var e = src && cache[src]; return e && e.img ? e : null; }
+    function get(src) { var e = src && CACHE[base + src]; return e && e.img ? e : null; }
     // Silhueta desfocada da folha de peças (sombra pronta, desenhada com alpha).
     function sombra(src) {
       var e = get(src); if (!e) return null;
@@ -769,5 +775,40 @@
     };
   }
 
-  root.CopoV2 = { criar: criar, PALCO_W: PALCO_W, PALCO_H: PALCO_H, _montar: montar };
+  // Pré-carregamento leve: uma imagem por vez, com o navegador ocioso; já decodifica e prepara sombra e silhueta das
+  // folhas de peças (o que dava o pico de ~180 ms na 1ª aparição). itens = [{ camada, id }] (null = o mapa todo).
+  // continuar() opcional: devolve false para parar (ex.: modal fechou).
+  function precarregar(mapa, itens, continuar) {
+    mapa = mapa || root.COPO_V2_ASSETS;
+    if (!mapa || typeof Image === 'undefined') return Promise.resolve(0);
+    var imgs = Imagens(mapa.base), fila = [], vistos = {};
+    if (!itens) { itens = []; mapa.camadas.forEach(function (c) { Object.keys(mapa[c] || {}).forEach(function (id) { itens.push({ camada: c, id: id }); }); }); }
+    itens.forEach(function (it) {
+      var d = mapa[it.camada] && mapa[it.camada][it.id]; if (!d) return;
+      [d.lado, d.cima, d.tapete, d.escorre].forEach(function (s) { if (s && !vistos[s]) { vistos[s] = 1; fila.push({ src: s }); } });
+      if (d.pecas && !vistos[d.pecas.src]) { vistos[d.pecas.src] = 1; fila.push({ src: d.pecas.src, folha: d.pecas }); }
+    });
+    var ocioso = root.requestIdleCallback ? function (fn) { root.requestIdleCallback(fn, { timeout: 800 }); } : function (fn) { setTimeout(fn, 30); };
+    var n = 0;
+    return new Promise(function (res) {
+      function proxima() {
+        if (!fila.length || (continuar && !continuar())) { res(n); return; }
+        var it = fila.shift();
+        imgs.carregar(it.src).then(function () {
+          ocioso(function () {
+            try {
+              if (it.folha && imgs.get(it.src)) {
+                imgs.sombra(it.src);
+                for (var i = 0; i < it.folha.cols * it.folha.rows; i++) imgs.pontos(it.folha, i);
+              }
+            } catch (e) { /* só aquecimento */ }
+            n++; proxima();
+          });
+        });
+      }
+      proxima();
+    });
+  }
+
+  root.CopoV2 = { criar: criar, precarregar: precarregar, PALCO_W: PALCO_W, PALCO_H: PALCO_H, _montar: montar };
 })(typeof window !== 'undefined' ? window : this);
