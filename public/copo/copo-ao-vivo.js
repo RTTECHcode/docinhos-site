@@ -46,13 +46,17 @@
   var BASE = '/images/copo/';
 
   // Geometria, em unidades do "miolo" do copo (caixa interna 160 x 292; a borda fica 82 abaixo do topo dessa caixa).
-  var W = 160, H = 292, CHEIO = 204; // CHEIO: altura máxima das camadas (a borda está em 210)
+  var W = 160, H = 292, CHEIO = 206; // CHEIO: o topo da pilha de camadas (a borda está em 210): o copo sempre fica cheio
+  var KMAX = 3.6;                    // quanto uma faixa de brigadeiro/creme pode esticar para o copo ficar cheio
+  var ELASTICO = { brig: 1, creme: 1 }; // só faixas esticam (scaleY); pedaços e peças mantêm o tamanho
+  // Quantas vezes cada camada se repete no copo (bloco 1, bloco 2 e, no brigadeiro, o topo antes do topping).
+  var REPS = { brigadeiro: 3, recheio: 2, fruta: 2, complemento: 2, topping: 1 };
   var ALTURA = { brig: 36, creme: 32, calda: 48 }; // altura do elemento por tipo (o pedaço usa a da camada)
   var CAMADA = {
-    brigadeiro: { passo: 33, alturaPedaco: 34 },
-    recheio: { passo: 26, alturaPedaco: 32 },
-    fruta: { passo: 22, alturaPedaco: 30 },
-    complemento: { passo: 15, alturaPedaco: 24 }
+    brigadeiro: { passo: 30, alturaPedaco: 34 },
+    recheio: { passo: 28, alturaPedaco: 28 },
+    fruta: { passo: 24, alturaPedaco: 24 },
+    complemento: { passo: 20, alturaPedaco: 20 }
   };
   var GENERICO_TIPO = { brig: 'brig-generico', creme: 'creme-generico', pedaco: 'pedaco-generico', calda: 'calda-generica', peca: null };
   var SAIDA_MS = 340;
@@ -217,7 +221,6 @@
       if (!c || c.kind === 'size') return;
       var info = M.lookup(M.classifyItem(c.name, labels[Number(c.groupId)]), c.name);
       artes[info.arte] = 1;
-      if (info.base) artes['creme-generico'] = 1;
     });
     // Uma arte por vez, quando o navegador está ocioso (B-03: as ~20 de uma vez davam uma tarefa longa de ~60 ms com
     // CPU 4x). Começa depois da abertura do modal, para não disputar com ela. Escolher um item carrega a arte na hora.
@@ -284,6 +287,7 @@
     }
   };
 
+  // Cria o item (ainda sem desenho): as camadas dele (repetições) nascem em arrumar(), que sabe quais entram na pilha.
   Copo.prototype.criar = function (k, it) {
     var camada = M.classifyItem(it.name, it.groupLabel);
     var info = M.lookup(camada, it.name);
@@ -291,27 +295,31 @@
     var altura = info.tipo === 'pedaco' ? cfg.alturaPedaco
       : info.tipo === 'peca' ? Math.round(info.tam * W / 100 * 48 / 60) + 4
       : ALTURA[info.tipo] || 32;
-    var outer = div('cv-l cv-t-' + info.tipo);
-    outer.style.setProperty('height', pct(altura / H * 100));
-    var e = { k: k, seq: ++this.seq, nome: String(it.name), camada: camada, info: info, altura: altura, outer: outer, inner: null };
-    this.itens[k] = e;
+    this.itens[k] = { k: k, seq: ++this.seq, nome: String(it.name), camada: camada, info: info, altura: altura, reps: [] };
+  };
+
+  // Uma camada do item (repetição n). O desenho entra quando a arte carregar; a animação começa nesse momento.
+  Copo.prototype.novaRep = function (e, n) {
+    var outer = div('cv-l cv-t-' + e.info.tipo);
+    outer.style.setProperty('height', pct(e.altura / H * 100));
+    outer.style.setProperty('--rd', (n * 0.14).toFixed(2) + 's'); // as repetições caem em sequência
+    var rep = { n: n, e: e, outer: outer, inner: null };
+    e.reps[n] = rep;
     this.dentro.appendChild(outer);
     var self = this;
-    carregarComReserva(info).then(function (r) {
-      if (!r || !self.vivo || self.itens[k] !== e) return;
-      var base = info.base ? carregar('creme-generico') : Promise.resolve(false);
-      return base.then(function (temBase) {
-        if (!self.vivo || self.itens[k] !== e) return;
-        e.inner = self.desenhar(e, r, temBase);
-        outer.appendChild(e.inner);
-      });
+    carregarComReserva(e.info).then(function (r) {
+      if (!r || !self.vivo || e.reps[n] !== rep) return;
+      rep.inner = self.desenhar(e, r, n);
+      outer.appendChild(rep.inner);
     }).catch(function () { /* desenho é opcional */ });
+    return rep;
   };
 
   // Monta o conteúdo de uma camada. A animação de entrada começa quando ele entra no DOM.
-  // Peças e base animam numa <div> em volta do <svg> (B-03): animação em elemento SVG não vai para o compositor e
+  // Peças animam numa <div> em volta do <svg> (B-03): animação em elemento SVG não vai para o compositor e
   // recalculava estilo e repintava a cada quadro; na <div>, transform e opacity rodam fora do thread principal.
-  Copo.prototype.desenhar = function (e, r, temBase) {
+  // Sem creme por baixo dos pedaços: o que aparece no copo é só o que o cliente escolheu.
+  Copo.prototype.desenhar = function (e, r, n) {
     var info = e.info, tipo = info.tipo;
     var inner = div('cv-li cv-a-' + tipo);
     if (r.generico) inner.style.setProperty('color', info.cor || M.PALETA[0]);
@@ -320,29 +328,25 @@
       return inner;
     }
     var vb = M.VIEWBOX[r.arte === GENERICO_TIPO.pedaco || tipo === 'pedaco' ? 'pedaco' : 'peca'];
-    if (tipo === 'pedaco' && temBase) {
-      var b = div('cv-base');
-      b.appendChild(svgUse('creme-generico', M.VIEWBOX.creme, 'cv-s'));
-      b.style.setProperty('color', info.base);
-      inner.appendChild(b);
-    }
     var qtd = Math.max(1, Math.min(6, info.qtd || 4));
     var tam = info.tam || 20;
     var lado = tam * W / 100;                          // largura da peça em unidades
+    if (tipo === 'pedaco') lado = Math.min(lado, e.altura * 0.8); // cabe na faixa: não passa do creme de cima
     var altPeca = tipo === 'peca' ? lado * 48 / 60 : lado;
-    var rand = rng(e.seq * 7 + e.nome.length);
+    var rand = rng(e.seq * 7 + e.nome.length + n * 13); // cada repetição espalha as peças de um jeito
     for (var i = 0; i < qtd; i++) {
       var p = div('cv-pc');
       p.appendChild(svgUse(r.arte, vb, 'cv-s'));
       var cx;
       if (tipo === 'peca') cx = qtd === 1 ? 50 : 32 + 36 * i / (qtd - 1);
       else cx = 20 + 60 * (qtd === 1 ? 0.5 : i / (qtd - 1)) + (rand() - 0.5) * 8;
-      var baixo = tipo === 'peca' ? 0 : (i % 2 ? 0.34 : 0.04) * e.altura + rand() * 3;
+      var baixo = tipo === 'peca' ? 0 : (i % 2 ? 0.2 : 0) * (e.altura - altPeca) + rand() * 1.5;
+      if (tipo !== 'peca') baixo = Math.min(baixo, e.altura - altPeca);
       p.style.setProperty('left', pct(cx - tam / 2));
       p.style.setProperty('width', pct(tam));
       p.style.setProperty('height', pct(altPeca / e.altura * 100));
       p.style.setProperty('bottom', pct(baixo / e.altura * 100));
-      var rot = tipo === 'peca' ? (rand() - 0.5) * 14 : (rand() - 0.5) * 50;
+      var rot = tipo === 'peca' ? (rand() - 0.5) * 14 : (rand() - 0.5) * 30;
       p.style.setProperty('--r', rot.toFixed(1) + 'deg');
       p.style.setProperty('--r0', (rot + (rand() - 0.5) * 90).toFixed(1) + 'deg');
       p.style.setProperty('--d', (i * 0.07).toFixed(2) + 's');
@@ -351,56 +355,112 @@
     return inner;
   };
 
+  Copo.prototype.tirarRep = function (rep) {
+    if (!rep) return;
+    rep.e.reps[rep.n] = null;
+    var outer = rep.outer;
+    if (reduzido() || !rep.inner) { if (outer.parentNode) outer.parentNode.removeChild(outer); return; }
+    outer.classList.add('cv-saindo');
+    rep.inner.classList.add('cv-sai');
+    this.timers.push(setTimeout(function () { if (outer.parentNode) outer.parentNode.removeChild(outer); }, SAIDA_MS));
+  };
+
   Copo.prototype.tirar = function (k) {
     var e = this.itens[k];
     delete this.itens[k];
     if (!e) return;
-    var outer = e.outer;
-    if (reduzido() || !e.inner) { if (outer.parentNode) outer.parentNode.removeChild(outer); return; }
-    outer.classList.add('cv-saindo');
-    e.inner.classList.add('cv-sai');
-    this.timers.push(setTimeout(function () { if (outer.parentNode) outer.parentNode.removeChild(outer); }, SAIDA_MS));
+    for (var n = 0; n < e.reps.length; n++) this.tirarRep(e.reps[n]);
   };
 
-  // Empilha as camadas: brigadeiro, recheio, fruta, complemento (ordem de escolha dentro de cada uma); topping por cima.
+  // Monta a pilha do copo, de baixo para cima (receita da loja):
+  //   bloco = brigadeiros, recheios (brownie sempre primeiro), complementos, frutas;
+  //   copo = bloco, bloco de novo, brigadeiros outra vez (topo) e o topping por cima.
+  // Com topping em calda (Nutella, creme de Ovomaltine) não há brigadeiro no topo: só a calda e as peças do topping.
+  // Se o cliente escolheu poucos itens, as faixas esticam e se repetem: o copo sempre fica cheio até perto da borda.
   Copo.prototype.arrumar = function () {
-    var ordem = M.LAYER_ORDER;
-    var lista = [], tops = [];
-    for (var k in this.itens) (this.itens[k].camada === 'topping' ? tops : lista).push(this.itens[k]);
-    lista.sort(function (a, b) { return ordem.indexOf(a.camada) - ordem.indexOf(b.camada) || a.seq - b.seq; });
-    tops.sort(function (a, b) { return (a.info.tipo === 'peca') - (b.info.tipo === 'peca') || a.seq - b.seq; });
+    var lista = [], tops = [], k;
+    for (k in this.itens) (this.itens[k].camada === 'topping' ? tops : lista).push(this.itens[k]);
+    var porSeq = function (a, b) { return a.seq - b.seq; };
+    var doTipo = function (c) { return lista.filter(function (e) { return e.camada === c; }).sort(porSeq); };
+    var brigs = doTipo('brigadeiro'), frutas = doTipo('fruta'), comps = doTipo('complemento');
+    var rech = doTipo('recheio').sort(function (a, b) {
+      return (b.info.arte === 'brownie-cubo') - (a.info.arte === 'brownie-cubo') || a.seq - b.seq; // brownie primeiro
+    });
+    var temCalda = tops.some(function (t) { return t.info.tipo === 'calda'; });
 
-    var y = 0, bases = [];
-    for (var i = 0; i < lista.length; i++) {
-      bases.push(y);
-      y += (CAMADA[lista[i].camada] || CAMADA.complemento).passo;
+    var slots = [];
+    [0, 1].forEach(function (n) {
+      [brigs, rech, comps, frutas].forEach(function (g) { g.forEach(function (e) { slots.push({ e: e, n: n }); }); });
+    });
+    if (!temCalda) brigs.forEach(function (e) { slots.push({ e: e, n: 2 }); });
+
+    // camadas que entram e saem (ex.: a calda tira o brigadeiro do topo)
+    var pedidas = {};
+    slots.forEach(function (s) { pedidas[s.e.k + ':' + s.n] = 1; });
+    var self = this;
+    lista.forEach(function (e) {
+      for (var n = 0; n < (REPS[e.camada] || 1); n++) {
+        var tem = !!e.reps[n], quer = !!pedidas[e.k + ':' + n];
+        if (quer && !tem) self.novaRep(e, n);
+        else if (!quer && tem) self.tirarRep(e.reps[n]);
+      }
+    });
+    tops.forEach(function (e) { if (!e.reps[0]) self.novaRep(e, 0); });
+
+    // Quanto a pilha pede e quanto sobra até o topo do copo. O último contribui com a altura (ele sobressai do passo).
+    var N = slots.length, S = 0, Se = 0, i;
+    var passoDe = function (s) { return (CAMADA[s.e.camada] || CAMADA.complemento).passo; };
+    var elasticoDe = function (s) { return !!ELASTICO[s.e.info.tipo]; };
+    for (i = 0; i < N; i++) {
+      var c = i < N - 1 ? passoDe(slots[i]) : slots[i].e.altura;
+      S += c;
+      if (elasticoDe(slots[i])) Se += c;
     }
-    var ultimo = lista[lista.length - 1];
-    var sobra = ultimo ? ultimo.altura - (CAMADA[ultimo.camada] || CAMADA.complemento).passo : 0;
-    var f = 1;
-    if (y + sobra > CHEIO && y > 0) f = (CHEIO - sobra) / y; // copo cheio: as camadas se apertam um pouco
-    var topo = ultimo ? bases[bases.length - 1] * f + ultimo.altura : 0;
-    var z = 1;
-    for (i = 0; i < lista.length; i++) this.por(lista[i], bases[i] * f, z++);
+    var esc = 1, f = 1, vao = 0;
+    if (N) {
+      if (S > CHEIO) f = CHEIO / S;                       // muita coisa: as camadas se apertam
+      else {
+        var sobra = CHEIO - S;
+        if (Se > 0) {
+          esc = 1 + sobra / Se;
+          if (esc > KMAX) { sobra -= Se * (KMAX - 1); esc = KMAX; vao = Math.min(sobra / Math.max(1, N - 1), 18); }
+        } else vao = Math.min(sobra / Math.max(1, N - 1), 10); // só pedaços: um respiro entre as camadas
+      }
+    }
 
-    var caldas = 0, pecas = tops.filter(function (t) { return t.info.tipo === 'peca'; });
+    var y = 0, z = 1, topo = 0;
+    for (i = 0; i < N; i++) {
+      var s = slots[i], rep = s.e.reps[s.n];
+      var kk = elasticoDe(s) ? esc * f : 1;
+      if (rep) this.por(rep, y, (s.e.info.tipo === 'pedaco' ? 100 : 0) + z++, kk, s.e.info.tipo === 'pedaco' ? f : 1);
+      topo = y + s.e.altura * kk;
+      y += passoDe(s) * kk * f + vao;
+    }
+
+    var caldas = 0, pecas = tops.filter(function (t) { return t.info.tipo === 'peca'; }).sort(function (a, b) { return a.seq - b.seq; });
+    tops.sort(function (a, b) { return (a.info.tipo === 'peca') - (b.info.tipo === 'peca') || a.seq - b.seq; });
     for (i = 0; i < tops.length; i++) {
       var t = tops[i];
       if (t.info.tipo === 'peca') {
-        var n = pecas.indexOf(t);
-        t.desvio = pecas.length > 1 ? (n / (pecas.length - 1) - 0.5) * 44 : 0; // lado a lado
-        this.por(t, Math.max(0, topo - 8 + caldas * 5) + n * 3, z++);
+        var m = pecas.indexOf(t);
+        t.desvio = pecas.length > 1 ? (m / (pecas.length - 1) - 0.5) * 44 : 0; // lado a lado
+        this.por(t.reps[0], Math.max(0, topo - 14 + caldas * 5) + m * 3, z++, 1);
       } else {
-        this.por(t, Math.max(0, topo + 6 + caldas * 7 - t.altura), z++);
+        this.por(t.reps[0], Math.max(0, topo + 6 + caldas * 7 - t.altura), z++, 1);
         caldas++;
       }
     }
   };
 
-  Copo.prototype.por = function (e, base, z) {
+  // Posição da camada: sobe `base` unidades e, nas faixas elásticas, estica na vertical a partir da base (só transform).
+  Copo.prototype.por = function (rep, base, z, esc, uni) {
+    var e = rep.e;
     var ty = -(base / e.altura) * 100;
-    e.outer.style.setProperty('transform', 'translate3d(' + (e.desvio || 0) + '%,' + (Math.round(ty * 100) / 100) + '%,0)');
-    e.outer.style.setProperty('z-index', String(z));
+    var tr = 'translate3d(' + (e.desvio || 0) + '%,' + (Math.round(ty * 100) / 100) + '%,0)';
+    if (uni && uni < 0.999) tr += ' scale(' + (Math.round(uni * 1000) / 1000) + ')'; // muito cheio: pedaços encolhem juntos
+    else if (esc && Math.abs(esc - 1) > 0.001) tr += ' scaleY(' + (Math.round(esc * 1000) / 1000) + ')';
+    rep.outer.style.setProperty('transform', tr);
+    rep.outer.style.setProperty('z-index', String(z));
   };
 
   Copo.prototype.escrever = function () {

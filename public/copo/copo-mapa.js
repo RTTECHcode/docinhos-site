@@ -14,13 +14,13 @@
  * Tipos de ilustração (o tipo define o viewBox que o arquivo SVG precisa ter; o teste confere):
  *  - 'brig'   faixa de brigadeiro 160x36 (creme + bolinhas), ocupa a largura do copo;
  *  - 'creme'  faixa cremosa 160x32;
- *  - 'pedaco' peça 40x40 repetida `qtd` vezes, caindo uma a uma; `base` (cor) desenha um creme por baixo;
+ *  - 'pedaco' peça 40x40 repetida `qtd` vezes, caindo uma a uma (sem creme por baixo: o creme só aparece se o cliente escolher);
  *  - 'calda'  topping que escorre, 160x48;
  *  - 'peca'   peça de topping 60x48 espetada por cima (`qtd` 1 ou 2).
  *
  * Regras para os SVG (o módulo copia só isto; o resto é ignorado): elementos g, path, circle, ellipse, rect, line,
  * polygon, polyline; atributos de geometria, fill/stroke/opacity e transform. Sem <text>, sem id, sem gradiente,
- * sem nome de marca. "currentColor" recebe a cor do item (usado nos genéricos e nas bases).
+ * sem nome de marca. "currentColor" recebe a cor do item (usado nos genéricos).
  */
 (function (root) {
   'use strict';
@@ -82,8 +82,6 @@
   }
 
   // ---------- Mapa: camada -> regras { chaves, arte, tipo, ... } ----------
-  // Cremes usados como base sob pedaços.
-  var BASE_NINHO = '#f3e0a0', BASE_BRANCA = '#f4eee4';
   var MAPA = {
     brigadeiro: [
       { chaves: ['ninho', 'leite em po', 'leite ninho', 'branco', 'coco', 'beijinho'], arte: 'brig-branco', tipo: 'brig' },
@@ -94,10 +92,10 @@
       { chaves: ['chocolate', 'tradicional', 'preto', 'meio amargo', 'granulado', 'brigadeiro'], arte: 'brig-chocolate', tipo: 'brig' }
     ],
     recheio: [
-      { chaves: ['brownie'], arte: 'brownie-cubo', tipo: 'pedaco', qtd: 5, tam: 26, base: BASE_NINHO },
-      { chaves: ['oreo', 'biscoito', 'cookies', 'negresco'], arte: 'biscoito-preto-pedaco', tipo: 'pedaco', qtd: 5, tam: 22, base: BASE_BRANCA },
-      { chaves: ['kitkat', 'kit kat', 'wafer'], arte: 'wafer-chocolate', tipo: 'pedaco', qtd: 4, tam: 24, base: BASE_NINHO },
-      { chaves: ['bis'], arte: 'wafer-mini', tipo: 'pedaco', qtd: 5, tam: 20, base: BASE_NINHO },
+      { chaves: ['brownie'], arte: 'brownie-cubo', tipo: 'pedaco', qtd: 5, tam: 26 },
+      { chaves: ['oreo', 'biscoito', 'cookies', 'negresco'], arte: 'biscoito-preto-pedaco', tipo: 'pedaco', qtd: 5, tam: 22 },
+      { chaves: ['kitkat', 'kit kat', 'wafer'], arte: 'wafer-chocolate', tipo: 'pedaco', qtd: 4, tam: 24 },
+      { chaves: ['bis'], arte: 'wafer-mini', tipo: 'pedaco', qtd: 5, tam: 20 },
       { chaves: ['nutella', 'avela'], arte: 'creme-avela', tipo: 'creme' },
       { chaves: ['maracuja'], arte: 'creme-maracuja', tipo: 'creme' },
       { chaves: ['ovomaltine', 'malte', 'maltado'], arte: 'creme-maltado', tipo: 'creme' },
@@ -107,9 +105,9 @@
       { chaves: ['ninho', 'leite em po', 'leite', 'creme', 'branco', 'baunilha'], arte: 'creme-claro', tipo: 'creme' }
     ],
     fruta: [
-      { chaves: ['morango', 'morangos'], arte: 'morango-metade', tipo: 'pedaco', qtd: 4, tam: 24, base: BASE_NINHO },
-      { chaves: ['banana', 'bananas'], arte: 'banana-rodela', tipo: 'pedaco', qtd: 4, tam: 24, base: BASE_NINHO },
-      { chaves: ['uva', 'uvas'], arte: 'uva-metade', tipo: 'pedaco', qtd: 4, tam: 22, base: BASE_NINHO }
+      { chaves: ['morango', 'morangos'], arte: 'morango-metade', tipo: 'pedaco', qtd: 4, tam: 24 },
+      { chaves: ['banana', 'bananas'], arte: 'banana-rodela', tipo: 'pedaco', qtd: 4, tam: 24 },
+      { chaves: ['uva', 'uvas'], arte: 'uva-metade', tipo: 'pedaco', qtd: 4, tam: 22 }
     ],
     complemento: [
       { chaves: ['kinder bueno', 'kinder', 'bueno'], arte: 'barra-avela', tipo: 'pedaco', qtd: 4, tam: 20 },
@@ -148,7 +146,7 @@
   var GENERICO = {
     brigadeiro: { arte: 'brig-generico', tipo: 'brig' },
     recheio: { arte: 'creme-generico', tipo: 'creme' },
-    fruta: { arte: 'fruta-generica', tipo: 'pedaco', qtd: 4, tam: 22, base: BASE_NINHO },
+    fruta: { arte: 'fruta-generica', tipo: 'pedaco', qtd: 4, tam: 22 },
     complemento: { arte: 'pedaco-generico', tipo: 'pedaco', qtd: 4, tam: 17 },
     topping: { arte: 'calda-generica', tipo: 'calda' }
   };
@@ -169,7 +167,7 @@
   }
   function copia(o) { var r = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) r[k] = o[k]; return r; }
 
-  // Ilustração de um item: { camada, arte, tipo, qtd?, tam?, base?, cor?, generico }.
+  // Ilustração de um item: { camada, arte, tipo, qtd?, tam?, cor?, generico }.
   function lookup(layer, name) {
     var camada = MAPA[layer] || GENERICO[layer] ? layer : 'complemento';
     var n = normalize(stripPrefix(name)) || normalize(name);

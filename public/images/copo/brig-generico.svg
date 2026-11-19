@@ -1,16 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
-<!-- Brigadeiro genérico: cor vem de currentColor (definida pelo módulo). -->
-<path d="M0 18 C8.9 15.4 17.8 21.2 26.7 17.9 C35.6 19.6 44.4 16.1 53.3 18.3 C62.2 16.4 71.1 20.4 80 18.4 C88.9 22.3 97.8 15.2 106.7 18.2 C115.6 14.1 124.4 20.2 133.3 17.9 C142.2 20.8 151.1 13.6 160 18.1 V36 H0 Z" fill="currentColor"/>
-<path d="M0 27 Q16 24 32 27 Q48 30 64 27 Q80 24 96 27 Q112 30 128 27 Q144 24 160 27" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".3"/>
-<circle cx="28" cy="15" r="12" fill="currentColor"/>
-<path d="M16 15A12 12 0 0 0 40 15A12 6.6 0 0 1 16 15Z" fill="#000" opacity=".18"/>
-<ellipse cx="23.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 23.4 10)" fill="#fff" opacity=".35"/>
-<circle cx="80" cy="13" r="13" fill="currentColor"/>
-<path d="M67 13A13 13 0 0 0 93 13A13 7.2 0 0 1 67 13Z" fill="#000" opacity=".18"/>
-<ellipse cx="75.1" cy="7.5" rx="3.9" ry="2.2" transform="rotate(-32 75.1 7.5)" fill="#fff" opacity=".35"/>
-<circle cx="132" cy="15" r="12" fill="currentColor"/>
-<path d="M120 15A12 12 0 0 0 144 15A12 6.6 0 0 1 120 15Z" fill="#000" opacity=".18"/>
-<ellipse cx="127.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 127.4 10)" fill="#fff" opacity=".35"/>
-
-<path d="M0 30H160V36H0Z" fill="#000" opacity=".08"/>
+<!-- Brigadeiro genérico: faixa lisa, cor vem de currentColor (definida pelo módulo). -->
+<path d="M0 15 C13 9 27 20 42 14 C57 8 71 19 86 14 C101 9 115 20 131 14 C145 10 153 15 160 13 V36 H0 Z" fill="currentColor"/>
+<path d="M0 25 Q20 21 40 25 T80 25 T120 25 T160 25 V36 H0 Z" fill="#000" opacity=".2"/>
+<path d="M8 15 C22 11 32 15 46 12 M92 15 C106 11 118 15 132 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/>
 </svg>

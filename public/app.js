@@ -421,6 +421,9 @@ function openProduct(id, opener) {
   // v5: o copo ao vivo é só desenho; se não montar (ou falhar depois), o modal segue como antes (o CSS esconde #pm-copo vazio).
   const copoHost = comCopo ? document.querySelector('#pm-copo') : null;
   if (copoHost) copoVivo = CopoAoVivo.mount(copoHost, activeProduct);
+  // v5: no computador o copo fica numa coluna ao lado das opções (maior); se não montou, o painel volta ao normal
+  const painelProduto = document.querySelector('#product-modal .modal-panel');
+  if (painelProduto) painelProduto.classList.toggle('pm-lado', !!copoVivo);
   updatePmTotal();
   openModal('#product-modal', { opener });
 }
@@ -998,6 +1001,16 @@ cepInput.addEventListener('input', () => {
   lookupCep();
 });
 addressFieldEl.addEventListener('input', invalidateQuote);
+// frete automático: assim que CEP, rua e número estão preenchidos, calcula sozinho (espera a pessoa parar de digitar)
+let autoQuoteTimer = null;
+function autoQuote() {
+  clearTimeout(autoQuoteTimer);
+  autoQuoteTimer = setTimeout(() => {
+    if (isPickup()) return;
+    if (digitsOf(cepInput.value).length === 8 && field('address').value.trim().length >= 3 && field('address_number').value.trim() && (!quote || quote.key !== quoteKey())) runQuote();
+  }, 700);
+}
+addressFieldEl.addEventListener('input', e => { if (e.target.name !== 'complement') autoQuote(); });
 // ao terminar de preencher (sai do campo), calcula sozinho se estiver tudo pronto
 addressFieldEl.addEventListener('change', e => {
   if (e.target.name === 'complement') return;
@@ -1017,7 +1030,15 @@ function fillSummary(el, v) {
   };
   row('Subtotal', brl(v.subtotal));
   // v5: o frete só entra no resumo depois da cotação (ou na resposta do servidor); retirada grátis não mostra linha
-  if (v.fee != null && !v.pickup) row('Frete', brl(v.fee));
+  if (v.fee != null && !v.pickup) {
+    row('Frete', brl(v.fee));
+    if (v.canRecalc) { // botãozinho discreto ao lado do frete: recalcula (corrige qualquer cotação velha)
+      const r = el.lastChild.firstChild, rb = document.createElement('button');
+      rb.type = 'button'; rb.className = 'fee-recalc'; rb.textContent = '↻'; rb.title = 'Recalcular frete'; rb.setAttribute('aria-label', 'Recalcular frete');
+      rb.addEventListener('click', () => runQuote());
+      r.append(' ', rb);
+    }
+  }
   for (const r of v.rewards || []) row(`Prêmio do Clube: ${r.qty}x ${rewardName(r)}`, `grátis (${ptsText(r.points)})`, 'sum-reward');
   if (v.discount > 0) row(v.couponCode ? `Cupom ${v.couponCode}` : 'Desconto', '− ' + brl(v.discount), 'sum-discount');
   row('Total', brl(v.total), 'sum-total');
@@ -1035,7 +1056,7 @@ function renderSummary() {
   const sub = currentSubtotal();
   const fee = currentFee();
   const discount = currentDiscount();
-  fillSummary(document.querySelector('#payment-summary'), { subtotal: sub, fee, pickup: isPickup(), discount, total: sub + (fee || 0) - discount, couponCode: discount > 0 ? coupon.code : null, rewards: chosenRewardList() });
+  fillSummary(document.querySelector('#payment-summary'), { subtotal: sub, fee, pickup: isPickup(), canRecalc: true, discount, total: sub + (fee || 0) - discount, couponCode: discount > 0 ? coupon.code : null, rewards: chosenRewardList() });
 }
 
 /* v4 N3: Clube da Gigi. Os pontos viram prêmios (doces) escolhidos no checkout; o desconto em reais (use_points) acabou.

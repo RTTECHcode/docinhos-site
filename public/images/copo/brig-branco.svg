@@ -1,16 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
-<!-- Brigadeiro de leite em pó: branco/creme, polvilhado. -->
-<path d="M0 18 C8.9 15.3 17.8 22.3 26.7 17.4 C35.6 19.9 44.4 14.1 53.3 18.3 C62.2 14.2 71.1 20.9 80 18.9 C88.9 20.8 97.8 15.5 106.7 18.5 C115.6 14.7 124.4 20.7 133.3 17.2 C142.2 20.2 151.1 15.9 160 18.9 V36 H0 Z" fill="#f5e8cc"/>
-<path d="M0 27 Q16 24 32 27 Q48 30 64 27 Q80 24 96 27 Q112 30 128 27 Q144 24 160 27" fill="none" stroke="#fbf3e1" stroke-width="4" stroke-opacity=".7"/>
-<circle cx="28" cy="15" r="12" fill="#fbf4e6"/>
-<path d="M16 15A12 12 0 0 0 40 15A12 6.6 0 0 1 16 15Z" fill="#e2cfa8" opacity=".55"/>
-<ellipse cx="23.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 23.4 10)" fill="#fff" opacity=".35"/>
-<circle cx="80" cy="13" r="13" fill="#fbf4e6"/>
-<path d="M67 13A13 13 0 0 0 93 13A13 7.2 0 0 1 67 13Z" fill="#e2cfa8" opacity=".55"/>
-<ellipse cx="75.1" cy="7.5" rx="3.9" ry="2.2" transform="rotate(-32 75.1 7.5)" fill="#fff" opacity=".35"/>
-<circle cx="132" cy="15" r="12" fill="#fbf4e6"/>
-<path d="M120 15A12 12 0 0 0 144 15A12 6.6 0 0 1 120 15Z" fill="#e2cfa8" opacity=".55"/>
-<ellipse cx="127.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 127.4 10)" fill="#fff" opacity=".35"/>
-
-<path d="M33.6 23h.01M24.4 14.8h.01M30 22.7h.01M29.4 17.5h.01M26.8 23.1h.01M21.4 12.6h.01M30.8 14.9h.01M23.1 18h.01M28.8 15h.01M25.4 16.6h.01M29 24.8h.01M29.5 6.2h.01M19.3 18.6h.01M36.9 12.9h.01M75.6 5.9h.01M75.9 18.8h.01M72.2 13.1h.01M71.4 9.1h.01M75.5 5.4h.01M78.6 2.7h.01M86.2 3.9h.01M72.9 15.9h.01M90.5 10.1h.01M78.1 15.4h.01M74.3 21.7h.01M77.5 3.8h.01M89.4 10.3h.01M81.4 18.2h.01M133 11.9h.01M139.9 10.4h.01M126.3 8.5h.01M125.4 13.5h.01M137.3 9.5h.01M135.7 11.2h.01M129.4 8.8h.01M128.5 17.7h.01M127.8 12.4h.01M139.4 9.5h.01M127.6 22.2h.01M134.5 12.6h.01M128.5 24.2h.01M135.7 15h.01" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+<!-- Brigadeiro de leite em pó: creme amarelado liso. -->
+<path d="M0 14 C15 20 28 9 44 15 C60 20 72 9 88 14 C104 19 116 9 132 15 C146 19 154 12 160 15 V36 H0 Z" fill="#ecd283"/>
+<path d="M0 25 Q20 21 40 25 T80 25 T120 25 T160 25 V36 H0 Z" fill="#d2b55f" opacity=".45"/>
+<path d="M8 15 C22 11 32 15 46 12 M92 15 C106 11 118 15 132 12" fill="none" stroke="#f8e9b4" stroke-width="3" stroke-linecap="round" opacity=".55"/>
 </svg>

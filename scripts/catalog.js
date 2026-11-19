@@ -48,6 +48,7 @@ const complements = [
   { name: 'Brigadeiro de Ninho', price_cents: 0, kind: 'additional' },
   { name: 'Brigadeiro de Kinder', price_cents: 199, kind: 'additional' },
   { name: 'Brigadeiro de Oreo', price_cents: 100, kind: 'additional' }, // CONFIRMAR PREÇO
+  { name: 'Brigadeiro de Maracujá', price_cents: 100, kind: 'additional' }, // CONFIRMAR PREÇO
   { name: 'Fruta - Banana', price_cents: 0, kind: 'additional' },
   { name: 'Fruta - Uva', price_cents: 0, kind: 'additional' },
   { name: 'Fruta - Morango', price_cents: 0, kind: 'additional' },
@@ -82,7 +83,7 @@ const renames = [
 const copoSizes = ['Copo 250ml', 'Copo 300ml', 'Copo 500ml'];
 // Grupos de escolha do "Monte seu copo" (ordem = sort_order): cada um com mín 0 e máx 2, opções com max_quantity 1.
 const copoGroups = [
-  { key: 'brigadeiro', label: 'Escolha o brigadeiro', options: ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo'] },
+  { key: 'brigadeiro', label: 'Escolha o brigadeiro', options: ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo', 'Brigadeiro de Maracujá'] },
   { key: 'fruta', label: 'Escolha sua fruta', options: ['Fruta - Banana', 'Fruta - Uva', 'Fruta - Morango'] },
   { key: 'recheio', label: 'Escolha o recheio', options: ['Recheio de Brownie', 'Recheio de Pedaços de Oreo', 'Recheio de Kitkat', 'Recheio de Bis'] },
   { key: 'topping', label: 'Escolha o topping', options: ['Topping - Pedaço de Brownie', 'Topping - Nutella', 'Topping - Creme de Ovomaltine', 'Topping - Biscoito Oreo', 'Topping - Ferrero Rocher', 'Topping - Tubes de Morango', 'Topping - Tubes de Avelã', 'Topping - Kinder Bueno'] }

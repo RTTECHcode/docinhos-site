@@ -50,17 +50,17 @@
   left: 0;
   bottom: 0;
   width: 100%;
+  transform-origin: 50% 100%; /* faixas de brigadeiro/creme esticam para cima a partir da base (scaleY) */
   transition: transform .45s cubic-bezier(.3, .9, .4, 1);
 }
 .cv-li { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .cv-s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
 .cv-pc { position: absolute; transform: rotate(var(--r, 0deg)); } /* <div> com o <svg> (.cv-s) dentro */
-.cv-base { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 
-.cv-a-brig, .cv-a-creme { animation: cv-cai .62s cubic-bezier(.45, 0, .6, 1) both; }
+/* --rd: atraso da repetição (a camada de baixo cai primeiro, as outras vêm em sequência) */
+.cv-a-brig, .cv-a-creme { animation: cv-cai .62s cubic-bezier(.45, 0, .6, 1) both; animation-delay: var(--rd, 0s); }
 .cv-a-calda { transform-origin: 50% 0; animation: cv-escorre .75s cubic-bezier(.3, .6, .4, 1) both; }
-.cv-a-pedaco .cv-pc, .cv-a-peca .cv-pc { animation: cv-cai-pc .58s cubic-bezier(.5, 0, .6, 1) both; animation-delay: var(--d, 0s); }
-.cv-base { animation: cv-surge .4s ease-out both; }
+.cv-a-pedaco .cv-pc, .cv-a-peca .cv-pc { animation: cv-cai-pc .58s cubic-bezier(.5, 0, .6, 1) both; animation-delay: calc(var(--rd, 0s) + var(--d, 0s)); }
 .cv-l.cv-saindo .cv-li.cv-sai { animation: cv-sai .32s ease-in forwards; }
 
 @keyframes cv-cai {
@@ -80,7 +80,6 @@
   0% { transform: scaleY(.05); opacity: .3; }
   100% { transform: scaleY(1); opacity: 1; }
 }
-@keyframes cv-surge { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cv-sai {
   to { transform: translate3d(0, -40%, 0) scale(.92); opacity: 0; }
 }
@@ -101,5 +100,5 @@
 /* Sem animação: as camadas só aparecem e somem. */
 @media (prefers-reduced-motion: reduce) {
   .cv .cv-cup, .cv .cv-l { transition: none; }
-  .cv .cv-li, .cv .cv-pc, .cv .cv-base, .cv .cv-l.cv-saindo .cv-li.cv-sai { animation: none; }
+  .cv .cv-li, .cv .cv-pc, .cv .cv-l.cv-saindo .cv-li.cv-sai { animation: none; }
 }

@@ -1,16 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
-<!-- Brigadeiro rosa (bicho de pé / morango) com cristais de açúcar. -->
-<path d="M0 18 C8.9 14.7 17.8 19.6 26.7 18.3 C35.6 22.2 44.4 14 53.3 17.5 C62.2 16.3 71.1 21.6 80 17.4 C88.9 19.9 97.8 15.4 106.7 17.1 C115.6 15.9 124.4 21.3 133.3 18.5 C142.2 19.9 151.1 14.5 160 18.4 V36 H0 Z" fill="#f29dba"/>
-<path d="M0 27 Q16 24 32 27 Q48 30 64 27 Q80 24 96 27 Q112 30 128 27 Q144 24 160 27" fill="none" stroke="#f8bfd2" stroke-width="4" stroke-opacity=".7"/>
-<circle cx="28" cy="15" r="12" fill="#f7a9c5"/>
-<path d="M16 15A12 12 0 0 0 40 15A12 6.6 0 0 1 16 15Z" fill="#dd7799" opacity=".55"/>
-<ellipse cx="23.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 23.4 10)" fill="#fff" opacity=".35"/>
-<circle cx="80" cy="13" r="13" fill="#f7a9c5"/>
-<path d="M67 13A13 13 0 0 0 93 13A13 7.2 0 0 1 67 13Z" fill="#dd7799" opacity=".55"/>
-<ellipse cx="75.1" cy="7.5" rx="3.9" ry="2.2" transform="rotate(-32 75.1 7.5)" fill="#fff" opacity=".35"/>
-<circle cx="132" cy="15" r="12" fill="#f7a9c5"/>
-<path d="M120 15A12 12 0 0 0 144 15A12 6.6 0 0 1 120 15Z" fill="#dd7799" opacity=".55"/>
-<ellipse cx="127.4" cy="10" rx="3.6" ry="2" transform="rotate(-32 127.4 10)" fill="#fff" opacity=".35"/>
-
-<path d="M35.3 12.9h.01M20.4 10.3h.01M25.4 6.6h.01M25.4 13.1h.01M35.7 17.2h.01M29.2 22.7h.01M28 19.8h.01M22.1 9.5h.01M29.9 10.4h.01M29.9 13.7h.01M25.6 8.9h.01M30.2 7h.01M29.1 11.9h.01M34.3 11.5h.01M30.9 9h.01M34.1 8.2h.01M78.5 2.6h.01M83 9.3h.01M79.2 8.7h.01M87.6 20.6h.01M82.5 12.3h.01M85 15.6h.01M89.6 9.3h.01M85.6 11.4h.01M80.6 14.8h.01M71.9 14.6h.01M84 17.9h.01M74.8 13.6h.01M82.2 13.8h.01M87.3 17.9h.01M70.3 15h.01M78.9 5.2h.01M130.1 9h.01M124.4 8.5h.01M133.3 5.1h.01M130.1 7.3h.01M133.4 11h.01M140 18.5h.01M128 9.7h.01M125.9 13.2h.01M128.4 15.1h.01M134.6 16.2h.01M128.4 19.7h.01M134.5 22.8h.01M133.6 16.7h.01M141.3 15.1h.01M133.5 13.4h.01M132.7 9.3h.01" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-opacity=".9"/>
+<!-- Brigadeiro rosa: faixa lisa. -->
+<path d="M0 16 C11 11 25 18 40 13 C55 9 73 20 87 15 C100 11 118 19 133 13 C147 10 154 15 160 14 V36 H0 Z" fill="#f29dba"/>
+<path d="M0 25 Q20 21 40 25 T80 25 T120 25 T160 25 V36 H0 Z" fill="#d97497" opacity=".45"/>
+<path d="M8 15 C22 11 32 15 46 12 M92 15 C106 11 118 15 132 12" fill="none" stroke="#f9c3d6" stroke-width="3" stroke-linecap="round" opacity=".55"/>
 </svg>

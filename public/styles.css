@@ -1100,3 +1100,23 @@ button.store-badge[hidden] { display: none; }
 .pm-copo .cv-ml { margin-top: 0; font-size: .74rem; }
 .pm-photo.cv-foto-oculta { display: none; } /* o copo-ao-vivo.js põe a classe enquanto o desenho está montado (sem :has, B-03) */
 @media (min-width: 640px) { .pm-copo .cv { --cv-w: 110px; } .pm-copo .cv-txt { font-size: .84rem; } }
+
+/* v5 (ajuste): no computador o copo ao vivo fica numa coluna ao lado das opções, maior, grudado enquanto as opções rolam.
+   No celular continua compacto no topo (regras acima). A classe .pm-lado vai no painel (app.js, openProduct). */
+@media (min-width: 900px) {
+  .modal-panel.pm-lado { max-width: 920px; }
+  .pm-lado #product-modal-body { display: grid; grid-template-columns: 330px minmax(0, 1fr); column-gap: 34px; align-items: start; }
+  .pm-lado #product-modal-body > * { grid-column: 2; min-width: 0; }
+  .pm-lado #product-modal-body > .pm-copo {
+    grid-column: 1; grid-row: 1 / span 40; align-self: start;
+    position: sticky; top: 0; z-index: 1;
+    margin: 0; padding: 0; background: none; box-shadow: none;
+  }
+  .pm-lado #product-modal-body > .pm-foot { grid-column: 1 / -1; }
+  .pm-lado .pm-copo .cv { --cv-w: 290px; flex-direction: column; align-items: center; gap: 10px; }
+  .pm-lado .pm-copo .cv-vis { margin: 0 auto; }
+  .pm-lado .pm-copo .cv-txt { text-align: center; font-size: .9rem; line-height: 1.45; }
+  .pm-lado .pm-copo .cv-ml { font-size: .9rem; margin-top: 6px; }
+}
+
+.fee-recalc { margin-left: 6px; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink-soft); font-size: .8rem; line-height: 1; cursor: pointer; }
