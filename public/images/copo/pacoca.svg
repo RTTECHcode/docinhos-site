@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<!-- Pedaço de doce de amendoim esfarelando (sem marca). -->
-<path d="M7 13L19 9L33 12L32 26L21 31L8 27Z" fill="#d9b27c"/>
-<path d="M7 13L19 9L33 12L21 16Z" fill="#e8c995"/>
-<path d="M21 16V31" stroke="#c39a62" stroke-width="1"/>
-<path d="M12 18h.01M15 23h.01M11 24h.01M26 19h.01M29 23h.01M24 26h.01M18 12h.01M25 12h.01" fill="none" stroke="#b5874f" stroke-width="2" stroke-linecap="round"/>
-<path d="M33 26l2 1.5l-1.5 1.5zM8 27l-2 2l2 .5z" fill="#d9b27c"/>
-</svg>

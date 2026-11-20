@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<!-- Cubinho de brownie (três faces, textura de massa). -->
-<path d="M5 14L20 8L35 13L20 19Z" fill="#7a4428"/>
-<path d="M5 14L20 19L20 34L5 29Z" fill="#4a2516"/>
-<path d="M20 19L35 13L35 28L20 34Z" fill="#3b1a12"/>
-<path d="M5 14L20 8L35 13" fill="none" stroke="#8f5534" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M11 14h.01M17 12h.01M24 13h.01M19 16h.01M28 13h.01M14 16h.01" fill="none" stroke="#5a2e1b" stroke-width="1.8" stroke-linecap="round"/>
-<path d="M9 21h.01M14 25h.01M10 27h.01M16 30h.01M24 23h.01M29 20h.01M27 27h.01M31 25h.01" fill="none" stroke="#2a1009" stroke-width="1.8" stroke-linecap="round"/>
-</svg>

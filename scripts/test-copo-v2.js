@@ -1,0 +1,195 @@
+// Testes sem banco do "Copo ao vivo v2": mapa de imagens, adaptador do modal (copo-modal.js), camadas do motor
+// (copo-v2.js) e a ligação com a loja (index.html, app.js). Substitui o test-v5-copo (preview antigo em SVG).
+// node scripts/test-copo-v2.js
+'use strict';
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+let pass = 0, fail = 0;
+async function t(name, fn) {
+  try { await fn(); pass++; console.log('  ok  ', name); }
+  catch (e) { fail++; console.log('  FALHA', name, '\n       ', e && e.message); }
+}
+
+const ROOT = path.resolve(__dirname, '..');
+const MAPA = require('../public/copo/copo-assets-map.js').COPO_V2_ASSETS;
+const M = require('../public/copo/copo-modal.js');
+const V2 = require('../public/copo/copo-v2.js').CopoV2;
+const catalog = require('./catalog.js');
+const IMG = path.join(ROOT, 'public', MAPA.base);
+const LIMITE = 60 * 1024; // cada imagem do copo: WebP de até 60 KB
+
+function arquivosDoMapa() {
+  const out = new Set();
+  for (const camada of MAPA.camadas) {
+    for (const d of Object.values(MAPA[camada])) {
+      for (const k of ['lado', 'cima', 'tapete', 'escorre']) if (d[k]) out.add(d[k]);
+      if (d.pecas) out.add(d.pecas.src);
+    }
+  }
+  return out;
+}
+function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); }
+
+(async () => {
+  await t('mapa: camadas, base e copos 250/300/500', () => {
+    assert.deepEqual(MAPA.camadas, ['brigadeiro', 'recheio', 'fruta', 'topping']);
+    assert.equal(MAPA.base, '/images/copo-v2/');
+    assert.deepEqual(Object.keys(MAPA.copo).sort(), ['250', '300', '500']);
+    for (const camada of MAPA.camadas) {
+      for (const [id, d] of Object.entries(MAPA[camada])) {
+        assert.ok(d.nome && Array.isArray(d.chaves) && d.chaves.length, `${camada}/${id}: nome e chaves`);
+        assert.match(d.cor, /^#[0-9a-f]{6}$/i, `${camada}/${id}: cor`);
+        if (d.pecas) assert.ok(d.pecas.cols > 0 && d.pecas.rows > 0, `${camada}/${id}: grade da folha`);
+        if (d.pose) assert.ok(['apoiado', 'espetado'].includes(d.pose), `${camada}/${id}: pose`);
+      }
+    }
+  });
+
+  await t('imagens: todo arquivo do mapa existe, é WebP e tem até 60 KB; nada sobrando na pasta', () => {
+    const usados = arquivosDoMapa();
+    assert.ok(usados.size >= 30, 'poucos arquivos no mapa: ' + usados.size);
+    for (const f of usados) {
+      const p = path.join(IMG, f);
+      assert.ok(fs.existsSync(p), 'falta ' + f);
+      const buf = fs.readFileSync(p);
+      assert.equal(buf.slice(0, 4).toString(), 'RIFF', f + ' não é WebP');
+      assert.equal(buf.slice(8, 12).toString(), 'WEBP', f + ' não é WebP');
+      assert.ok(buf.length <= LIMITE, `${f}: ${Math.round(buf.length / 1024)} KB (máx. 60)`);
+    }
+    const naPasta = fs.readdirSync(IMG);
+    for (const f of naPasta) assert.ok(usados.has(f), 'órfão (não está no mapa): ' + f);
+    assert.ok(!naPasta.some(f => /-referencia\b/.test(f)), 'foto de referência não vai para o site');
+  });
+
+  await t('classifyGroup / classifyItem / sortGroups: rótulos reais e variações', () => {
+    const casos = {
+      'Escolha o brigadeiro': 'brigadeiro', 'Escolha sua fruta': 'fruta', 'Escolha o recheio': 'recheio',
+      'Escolha o topping': 'topping', 'Escolha seus complementos': 'complemento', 'Escolha o tamanho': 'copo',
+      'BRIGADEIROS': 'brigadeiro', 'Frutas': 'fruta', 'Recheios': 'recheio', 'Coberturas': 'topping', 'Calda': 'topping'
+    };
+    for (const [label, esperado] of Object.entries(casos)) assert.equal(M.classifyGroup(label), esperado, label);
+    for (const x of ['', null, undefined, 'Bebidas']) assert.equal(M.classifyGroup(x), null, String(x));
+    assert.equal(M.classifyItem('Fruta - Uva', ''), 'fruta');
+    assert.equal(M.classifyItem('Topping - Nutella', null), 'topping');
+    assert.equal(M.classifyItem('Nutella', 'Escolha o topping'), 'topping', 'o grupo manda');
+    const g = l => ({ label: l });
+    const ordem = M.sortGroups([g('Escolha o brigadeiro'), g('Escolha sua fruta'), g('Escolha o recheio'), g('Escolha o topping'), g('Outra coisa')]).map(x => x.label);
+    assert.deepEqual(ordem, ['Escolha o brigadeiro', 'Escolha o recheio', 'Escolha sua fruta', 'Outra coisa', 'Escolha o topping']);
+    assert.deepEqual(M.sortGroups(null), []);
+  });
+
+  await t('catálogo real: todo item do "Monte seu copo" acha sua imagem (idDe) e tem miniatura (fotoDe)', () => {
+    const grupos = catalog.productGroups.filter(gr => /Monte/.test(gr[0]) && /copo/i.test(gr[0]) && gr[1] !== 'complementos');
+    assert.ok(grupos.length >= 4);
+    const rotulo = Object.fromEntries(grupos.map(gr => [gr[1], gr[2]]));
+    const itens = catalog.productComplements.filter(c => c[0] === grupos[0][0] && c[3]);
+    assert.ok(itens.length >= 15);
+    for (const [, nome, , chave] of itens) {
+      const camada = M.classifyItem(nome, rotulo[chave]);
+      assert.equal(camada, chave, nome);
+      assert.ok(M.idDe(camada, nome), 'sem imagem: ' + nome);
+      const foto = M.fotoDe(camada, nome);
+      assert.ok(foto && foto.src.startsWith(MAPA.base), 'sem miniatura: ' + nome);
+    }
+    assert.equal(M.idDe('topping', 'Topping - Kinder Bueno'), 'kinderBueno');
+    assert.equal(M.idDe('brigadeiro', 'Brigadeiro de Kinder'), 'kinder', 'a chave mais longa vence só quando casa');
+    assert.equal(M.idDe('topping', 'Topping - Tubes de Avelã'), 'tubesAvela');
+    assert.equal(M.idDe('recheio', 'Recheio de Biscoito'), null, '"Biscoito" não vira "Bis"');
+  });
+
+  await t('tamanhoDe: o copo mais perto pelos ml; sem número usa 300', () => {
+    assert.equal(M.tamanhoDe('Copo 250ml'), '250');
+    assert.equal(M.tamanhoDe('Copo 300ml'), '300');
+    assert.equal(M.tamanhoDe('Copo 500 ml'), '500');
+    assert.equal(M.tamanhoDe('Copo 400ml'), '300');
+    assert.equal(M.tamanhoDe('Copo 1 L'), '500');
+    assert.equal(M.tamanhoDe('Copo grande'), '300');
+    assert.equal(M.tamanhoDe(null), '300');
+  });
+
+  await t('estadoDe: segue a ordem de escolha e ignora tamanho e item sem imagem', () => {
+    const product = {
+      groups: [{ id: 1, label: 'Escolha o brigadeiro' }, { id: 2, label: 'Escolha o topping' }],
+      complements: [
+        { id: 10, kind: 'size', name: 'Copo 500ml' },
+        { id: 11, groupId: 1, name: 'Brigadeiro de Chocolate' }, { id: 12, groupId: 1, name: 'Brigadeiro de Ninho' },
+        { id: 21, groupId: 2, name: 'Topping - Nutella' }, { id: 22, groupId: 2, name: 'Topping - Coisa Nova' }
+      ]
+    };
+    assert.equal(M.eligible(product), true);
+    assert.equal(M.eligible({ groups: [{ id: 1, label: 'Escolha o sabor' }] }), false);
+    const sel = { size: product.complements[0], extras: { 12: 1, 11: 1, 21: 1, 22: 1 } };
+    const e = M.estadoDe(product, sel, { 12: 1, 11: 2, 21: 3, 22: 4 });
+    assert.deepEqual(e, { tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: [], fruta: [], topping: ['nutella'] });
+  });
+
+  await t('motor: camadas de baixo para cima (brigadeiro, recheio com brownie embaixo, frutas numa faixa só) e toppings', () => {
+    const m = V2._montar(MAPA, { tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: ['kitkat', 'brownie'], fruta: ['uva', 'morango'], topping: ['nutella', 'kinderBueno'] });
+    assert.deepEqual(m.faixas.map(f => f.chave), ['brig:ninho', 'brig:chocolate', 'rech:brownie', 'rech:kitkat', 'fruta:uva+morango']);
+    for (let i = 1; i < m.faixas.length; i++) assert.ok(m.faixas[i].bot <= m.faixas[i - 1].top + 0.5, 'faixa ' + i + ' acima da anterior');
+    assert.deepEqual(m.toppings.map(x => x.id), ['nutella', 'kinderBueno']);
+    assert.ok(m.topo.pecas.length > 0, 'peças no topo');
+    const p = V2._montar(MAPA, { tamanho: '250', brigadeiro: ['chocolate'] });
+    assert.ok(p.cp.altura < m.cp.altura, '250 ml menor que 500 ml');
+    assert.equal(V2._montar(MAPA, { tamanho: '300' }).faixas.length, 0, 'copo vazio');
+  });
+
+  await t('CSP: módulos sem innerHTML/eval/estilo inline', () => {
+    const js = ['copo-assets-map.js', 'copo-v2.js', 'copo-modal.js'].map(f => semComentarios(fs.readFileSync(path.join(ROOT, 'public/copo', f), 'utf8'))).join('\n');
+    const proibido = js.match(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|setAttribute\(\s*'style'|\.style\./);
+    assert.equal(proibido, null, 'uso proibido: ' + (proibido && proibido[0]));
+    assert.deepEqual(fs.readdirSync(path.join(ROOT, 'public/copo')).sort(), ['copo-assets-map.js', 'copo-modal.js', 'copo-v2.js'], 'só os 3 módulos em public/copo');
+  });
+
+  await t('preview antigo removido (V10): sem SVG, sem copo-ao-vivo, sem protótipo público', () => {
+    assert.equal(fs.existsSync(path.join(ROOT, 'public/images/copo')), false, 'public/images/copo');
+    for (const f of ['public/copo-preview.html', 'public/copo-preview.js', 'public/copo-v2-proto.html']) assert.equal(fs.existsSync(path.join(ROOT, f)), false, f);
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
+    assert.doesNotMatch(html + app, /copo-ao-vivo|copo-mapa|CopoAoVivo|CopoMapa/);
+    assert.doesNotMatch(css, /\.cv-|cv-foto-oculta/);
+  });
+
+  await t('loja: index.html carrega mapa, motor e adaptador antes do app.js; app.js liga o copo só no "Monte seu copo"', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    const pos = s => html.indexOf(s);
+    const a = pos('src="/copo/copo-assets-map.js"'), b = pos('src="/copo/copo-v2.js"'), c = pos('src="/copo/copo-modal.js"'), d = pos('src="/app.js"');
+    assert.ok(a > 0 && a < b && b < c && c < d, 'ordem: mapa, motor, adaptador, app.js');
+    const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+    assert.match(app, /const comCopo = !!\(window\.CopoModal && CopoModal\.eligible\(activeProduct\)\);/);
+    assert.match(app, /if \(comCopo\) pmGroups = CopoModal\.sortGroups\(pmGroups\);/);
+    assert.match(app, /copoVivo = CopoModal\.mount\(copoHost, activeProduct, \{ aoFalhar: semCopo \}\)/);
+    assert.match(app, /copoVivo\.update\(sel\)/);
+    assert.match(app, /modalHooks\['#product-modal'\]/);
+    // o desenho nunca entra no preço nem no carrinho
+    const total = app.slice(app.indexOf('function pmTotalCents'), app.indexOf('function updatePmTotal'));
+    const carrinho = app.slice(app.indexOf('function addToCart'), app.indexOf('function addToCart') + 1500);
+    assert.doesNotMatch(total + carrinho, /copo|Copo/);
+    const modal = app.slice(app.indexOf('function openProduct'), app.indexOf('function refreshGroup')).replace(/\/\/.*$/gm, '');
+    assert.doesNotMatch(modal, /sem custo|grátis/i, 'sem "sem custo"/"grátis" por item no modal do produto');
+  });
+
+  await t('Q3: textos das etapas e "Adicionar" com aria-disabled até cumprir os mínimos', () => {
+    const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+    const linha = app.split('\n').find(l => l.includes('<p class="hint">${g.min'));
+    assert.ok(linha, 'linha da dica das etapas');
+    const dica = new Function('g', 'return `' + linha.trim().replace(/^<p class="hint">/, '').replace(/<\/p>$/, '') + '`;');
+    assert.equal(dica({ min: 2, max: 2 }), 'Escolha 2');
+    assert.equal(dica({ min: 1, max: 2 }), 'Escolha 1 ou 2');
+    assert.equal(dica({ min: 1, max: 3 }), 'Escolha de 1 a 3');
+    assert.equal(dica({ min: 0, max: 2 }), 'Até 2, opcional');
+    const upd = app.slice(app.indexOf('function updatePmTotal'), app.indexOf("modalHooks['#product-modal']"));
+    assert.match(upd, /pmGroups\.some\(g => groupCount\(g\) < g\.min\)/);
+    assert.match(upd, /add\.setAttribute\('aria-disabled', String\(falta\)\)/);
+    const rg = app.slice(app.indexOf('function refreshGroup'), app.indexOf('function pmTotalCents'));
+    assert.match(rg, /updatePmTotal\(\);/, 'refreshGroup atualiza o botão');
+    const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
+    assert.match(css, /#pm-add\[aria-disabled="true"\]/);
+  });
+
+  console.log(`\n${pass} ok, ${fail} falha(s)`);
+  process.exit(fail ? 1 : 0);
+})();
