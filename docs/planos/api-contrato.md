@@ -622,3 +622,26 @@ Resposta: `{ settings: { ...campos acima, limits: { scheduling_min_lead_min: [0,
 - Validado no servidor a cada resposta: só `https://instagram.com/...` ou `https://www.instagram.com/...`, com caminho, sem usuário, senha ou porta, até 300 caracteres. Ausente, vazio ou fora disso: `null` (o front esconde o botão).
 - Não é dado de sessão: o cache curto do `/api/menu` (`s-maxage=60`, do A4) pode valer para ele; uma troca no painel aparece em até 1 min.
 - O pós-pagamento (`post_payment.instagram_url` em `/api/order-status`) não mudou.
+
+### 10.17 Ordem por arrastar no painel (copo-v2, C5)
+
+**Banco:** `product_complements.sort_order` (inteiro, padrão 0) é a única coluna nova; `categories.sort_order`, `products.sort_order` e `product_groups.sort_order` já existiam. Migração `scripts/migracoes/migrate-2026-11-20-copo-v2-ordem.js` (aditiva e idempotente, `schema.sql` espelhado): cria a coluna e grava, para cada produto que ainda não tem ordem, a posição que o vínculo já tinha na loja (tipo, nome), então nada muda de lugar até alguém arrastar. **Rodar na produção ANTES do deploy** (como as migrações da v4 e da v5): `catalog` (painel) e `reorder` leem/gravam a coluna. O `GET /api/menu` tem desvio: se a coluna não existir (erro 42703) ele volta à ordem antiga em vez de falhar.
+
+**Ordem na loja (`GET /api/menu`):** categorias por `sort_order, id`; produtos por `sort_order, nome` dentro da categoria; grupos de cada produto por `sort_order, id`; complementos de cada produto por `tipo, sort_order, nome` (como antes, o `tipo` vem primeiro; dentro de cada grupo a ordem é a do painel). O seed (`scripts/seed.js`) só grava `sort_order` ao CRIAR categoria, produto, grupo ou vínculo: rodar o seed de novo não sobrescreve o que foi arrastado no painel.
+
+**`catalog`** (admin) agora devolve `sort_order` em cada vínculo (`links[]`) e ordena `links` por `product_id, sort_order, complement_id`.
+
+**`reorder`** POST (admin e staff, como as outras ações do cardápio) `{ type, ids, ...pai }` retorna `{ ok, type, order: [ids] }`. `ids` é a lista COMPLETA do mesmo pai na nova ordem (1 a 200 ids inteiros positivos, sem repetir). O servidor grava `sort_order = posição (0, 1, 2...)` num único `UPDATE` atômico e registra `admin_audit` `ordem_alterada`.
+
+| `type` | Pai e campos extras | `ids` são ids de |
+|---|---|---|
+| `categories` | nenhum (todas as categorias) | categoria |
+| `products` | `category_id` | produto da categoria |
+| `groups` | `product_id` | grupo do produto |
+| `links` | `product_id`, `scope`: `sizes` (tamanhos), `group` (com `group_id`) ou `ungrouped` (adicionais sem grupo) | complemento (a chave do vínculo é produto + complemento) |
+
+Erros 400 (mensagens em português): `Envie a lista de itens na nova ordem.`, `Lista grande demais (máximo 200 itens).`, `Item da lista inválido.`, `A lista tem item repetido.`, `A lista tem item que não pertence a <pai>. Atualize a página e tente de novo.`, `A lista de <pai> mudou (item novo ou apagado em outro aparelho). Atualize a página e tente de novo.`, `Tipo inválido.`, `Seção inválido.`, `Grupo inválido.`. 404: `Categoria não encontrada.`, `Produto não encontrado.`, `Grupo não pertence a este produto.`. Lista parcial é recusada de propósito (evita embaralhar quando outro aparelho criou ou apagou itens).
+
+Também mudou: `link_save` põe vínculo NOVO no fim da lista do produto (e vínculo que troca de grupo também vai para o fim); `group_save` sem `sort_order` põe o grupo novo no fim.
+
+**Painel:** alça de pontinhos em cada categoria, produto (dentro da categoria; some durante a busca), grupo e complemento (agrupados por grupo no editor do produto). Arrastar pela alça (toque, mouse ou caneta), setas do teclado na alça, ou um toque na alça para abrir "Subir" e "Descer". Atualização otimista: se `reorder` falhar, a lista volta ao estado anterior e o erro aparece no aviso.

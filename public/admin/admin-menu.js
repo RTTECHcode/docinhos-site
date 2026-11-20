@@ -13,10 +13,27 @@
   let toggling = 0, epoch = 0; // evita que um catálogo buscado antes de um toggle sobrescreva o estado novo
   const current = (catalog, p) => catalog.products.find(x => x.id === p.id) || p;
 
-  function productRow(p0, catalog, reload) {
+  // Ordem por arrastar: grava no servidor (rota reorder). Enquanto grava, o refresh do catálogo não sobrescreve o estado local.
+  async function saveOrder(body) {
+    toggling++;
+    try {
+      const ok = !!(await DG.run(() => DG.api('reorder', { body }), 'Ordem salva.'));
+      if (ok) epoch++;
+      return ok;
+    } finally { toggling--; }
+  }
+  // Atualiza o modelo local (otimista, e também para voltar atrás se o servidor recusar): sort_order = posição na lista.
+  const byOrder = (a, b) => a.sort_order - b.sort_order || String(a.name).localeCompare(String(b.name), 'pt-BR');
+  function applyOrder(list, ids) {
+    ids.forEach((id, i) => { const x = list.find(r => r.id === id); if (x) x.sort_order = i; });
+    list.sort(byOrder);
+  }
+
+  function productRow(p0, catalog, reload, handle) {
     const p = current(catalog, p0);
     const thumb = p.image_path ? el('img', { class: 'thumb', src: p.image_path, alt: '', loading: 'lazy' }) : el('div', { class: 'thumb empty', text: initials(p.name), 'aria-hidden': 'true' });
-    return el('div', { class: 'card' }, el('div', { class: 'row' },
+    return el('div', { class: 'card', 'data-sort-id': p.id }, el('div', { class: 'row' },
+      handle ? DG.dragHandle(p.name) : null,
       el('button', { class: 'item-btn grow row', type: 'button', on: { click: () => DG.openProduct(current(catalog, p), catalog, null, reload) } },
         thumb,
         el('span', { class: 'grow' }, el('strong', { class: 'wrap', text: p.name }), el('p', { class: 'muted small', text: DG.money(p.price_cents) + (p.active ? '' : ' - pausado') }))),
@@ -42,11 +59,20 @@
       })));
       const items = catalog.products.filter(p => (!st.catFilter || String(p.category_id) === st.catFilter) && (!term || p.name.toLowerCase().includes(term)));
       const out = [];
+      let anySortable = false;
       for (const c of catalog.categories) {
         const inCat = items.filter(p => p.category_id === c.id);
         if (!inCat.length) continue;
-        out.push(el('h3', { class: 'section-title', text: c.name + (c.active ? '' : ' (pausada)') }), ...inCat.map(p => productRow(p, catalog, afterEdit)));
+        // Alça só com a lista inteira da categoria na tela (sem busca): a ordem é de todos os produtos da categoria.
+        const sortable = !term && inCat.length > 1;
+        const rows = el('div', { class: 'sort-list' }, ...inCat.map(p => productRow(p, catalog, afterEdit, sortable)));
+        if (sortable) {
+          anySortable = true;
+          DG.sortable(rows, { apply: ids => applyOrder(catalog.products, ids), save: ids => saveOrder({ type: 'products', category_id: c.id, ids }) });
+        }
+        out.push(el('h3', { class: 'section-title', text: c.name + (c.active ? '' : ' (pausada)') }), rows);
       }
+      if (anySortable) out.unshift(el('p', { class: 'muted small sort-hint', text: 'Para mudar a ordem, arraste a alça de pontinhos de cada produto (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }));
       list.replaceChildren(...(out.length ? out : [DG.empty('Nenhum produto encontrado.')]));
     };
     search.addEventListener('input', () => { st.search = search.value; paint(); });
@@ -85,7 +111,7 @@
   function editCategory(c, reload, catalog) {
     DG.sheet(c ? 'Editar categoria' : 'Nova categoria', (body, close) => {
       const name = el('input', { type: 'text', maxlength: 60, value: c ? c.name : '' });
-      const order = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: String(c ? c.sort_order : 0) });
+      const order = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: String(c ? c.sort_order : Math.max(-1, ...catalog.categories.map(x => x.sort_order)) + 1) });
       const state = { active: c ? c.active : true, icon: c && iconOf(catalog, c.icon) ? c.icon : null };
       body.append(
         el('label', { class: 'field' }, el('span', { text: 'Nome' }), name),
@@ -101,14 +127,19 @@
   }
 
   function categoriesView(box, catalog, reload) {
-    box.replaceChildren(...catalog.categories.map(c => {
+    const many = catalog.categories.length > 1;
+    const rows = el('div', { class: 'sort-list' }, ...catalog.categories.map(c => {
       const count = catalog.products.filter(p => p.category_id === c.id).length;
-      return el('div', { class: 'card' }, el('div', { class: 'row' },
+      return el('div', { class: 'card', 'data-sort-id': c.id }, el('div', { class: 'row' },
+        many ? DG.dragHandle(c.name) : null,
         iconImg(iconOf(catalog, c.icon), 32),
         el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editCategory(c, reload, catalog) } },
-          el('strong', { class: 'wrap', text: c.name }), el('p', { class: 'muted small', text: count + ' produto(s) - ordem ' + c.sort_order + (c.active ? '' : ' - pausada') })),
+          el('strong', { class: 'wrap', text: c.name }), el('p', { class: 'muted small', text: count + ' produto(s)' + (c.active ? '' : ' - pausada') })),
         DG.switchEl(c.active, 'Categoria ' + c.name + ' visível', async next => !!(await DG.run(() => DG.api('category_save', { body: { id: c.id, active: next } }))) && ((c.active = next), true))));
-    }), el('button', { class: 'btn primary block', type: 'button', text: 'Nova categoria', on: { click: () => editCategory(null, reload, catalog) } }));
+    }));
+    if (many) DG.sortable(rows, { apply: ids => applyOrder(catalog.categories, ids), save: ids => saveOrder({ type: 'categories', ids }) });
+    box.replaceChildren(many ? el('p', { class: 'muted small sort-hint', text: 'Para mudar a ordem, arraste a alça de pontinhos de cada categoria (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }) : null,
+      rows, el('button', { class: 'btn primary block', type: 'button', text: 'Nova categoria', on: { click: () => editCategory(null, reload, catalog) } }));
   }
 
   function editComplement(c, reload) {

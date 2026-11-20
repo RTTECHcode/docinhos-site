@@ -537,7 +537,7 @@ A.catalog = { m: 'GET', fn: async () => {
     q(`select c.id, c.name, c.price_cents, c.kind, c.active,
               (select count(*) from product_complements pc where pc.complement_id = c.id)::int as uses
          from complements c order by uses desc, c.name`),
-    q('select product_id, complement_id, max_quantity, group_id, paused from product_complements'),
+    q('select product_id, complement_id, max_quantity, group_id, paused, sort_order from product_complements order by product_id, sort_order, complement_id'),
     q('select id, product_id, key, label, min_choices, max_choices, sort_order from product_groups order by product_id, sort_order, id'),
     getPinned(), getSettings()
   ]);
@@ -650,8 +650,11 @@ A.link_save = { m: 'POST', fn: async ({ body, user }) => {
   let groupId = body.group_id === undefined || body.group_id === null ? null : vId(body.group_id, 'Grupo');
   if (comp.kind === 'size') groupId = null;
   if (groupId !== null) own(await q('select id from product_groups where id = $1 and product_id = $2', [groupId, productId]), 'Grupo não pertence a este produto.');
-  await q(`insert into product_complements (product_id, complement_id, max_quantity, group_id, paused) values ($1, $2, $3, $4, $5)
-           on conflict (product_id, complement_id) do update set max_quantity = excluded.max_quantity, group_id = excluded.group_id, paused = excluded.paused`,
+  // Ordem (arrastar no painel): vínculo novo vai para o fim da lista do produto; se mudar de grupo, também vai para o fim.
+  await q(`insert into product_complements (product_id, complement_id, max_quantity, group_id, paused, sort_order)
+           values ($1, $2, $3, $4, $5, (select coalesce(max(sort_order) + 1, 0) from product_complements where product_id = $1))
+           on conflict (product_id, complement_id) do update set max_quantity = excluded.max_quantity, group_id = excluded.group_id, paused = excluded.paused,
+             sort_order = case when product_complements.group_id is distinct from excluded.group_id then excluded.sort_order else product_complements.sort_order end`,
   [productId, complementId, maxQty, groupId, paused]);
   await audit(user.username, 'vinculo_salvo', `produto #${productId} + ${comp.name}`);
   return { ok: true };
@@ -678,7 +681,8 @@ A.group_save = { m: 'POST', fn: async ({ body, user }) => {
     const productId = vId(body.product_id, 'Produto');
     own(await q('select id from products where id = $1', [productId]), 'Produto não encontrado.');
     if (!out.key || !out.label || out.max_choices === undefined) bad('Preencha título, chave e máximo.');
-    const g = { product_id: productId, min_choices: 0, sort_order: 0, ...out };
+    const next = (await q('select coalesce(max(sort_order) + 1, 0)::int as n from product_groups where product_id = $1', [productId]))[0].n;
+    const g = { product_id: productId, min_choices: 0, sort_order: next, ...out };
     if (g.min_choices > g.max_choices) bad('O mínimo não pode ser maior que o máximo.');
     row = (await buildInsert('product_groups', g))[0];
   } else {
@@ -697,6 +701,69 @@ A.group_delete = { m: 'POST', fn: async ({ body, user }) => {
   const row = own(await q('delete from product_groups where id = $1 returning id, label', [id]), 'Grupo não encontrado.');
   await audit(user.username, 'grupo_excluido', `#${row.id} ${row.label}`);
   return { ok: true };
+} };
+
+// ---------- Ordem por arrastar (painel): categorias, produtos de uma categoria, grupos e complementos de um produto ----------
+// Valida a lista de ids enviada contra os ids atuais do mesmo pai (função pura, testada em scripts/test-v5-ordem.js).
+// A lista tem de ser a do PAI INTEIRO, só com ids dele, sem repetir: assim ninguém mexe em item de outro produto/categoria e uma
+// lista desatualizada (item criado ou apagado em outro aparelho) é recusada em vez de embaralhar a ordem.
+const REORDER_MAX = 200;
+function validateReorder(rawIds, currentIds, label) {
+  if (!Array.isArray(rawIds) || !rawIds.length) bad('Envie a lista de itens na nova ordem.');
+  if (rawIds.length > REORDER_MAX) bad(`Lista grande demais (máximo ${REORDER_MAX} itens).`);
+  const ids = rawIds.map(v => vId(v, 'Item da lista'));
+  if (new Set(ids).size !== ids.length) bad('A lista tem item repetido.');
+  const cur = new Set(currentIds);
+  if (ids.some(id => !cur.has(id))) bad(`A lista tem item que não pertence a ${label}. Atualize a página e tente de novo.`);
+  if (ids.length !== cur.size) bad(`A lista de ${label} mudou (item novo ou apagado em outro aparelho). Atualize a página e tente de novo.`);
+  return ids;
+}
+const REORDER_TYPES = ['categories', 'products', 'groups', 'links'];
+const REORDER_SCOPES = ['sizes', 'ungrouped', 'group'];
+// Um único UPDATE com unnest: a troca de ordem é atômica (tudo ou nada).
+const setOrder = (table, idCol, ids, extraWhere = '', extraParams = []) => q(
+  `update ${table} t set sort_order = o.pos from unnest($1::int[], $2::int[]) as o(id, pos) where t.${idCol} = o.id${extraWhere}`,
+  [ids, ids.map((_, i) => i), ...extraParams]);
+
+A.reorder = { m: 'POST', fn: async ({ body, user }) => {
+  const type = vEnum(body.type, REORDER_TYPES, 'Tipo');
+  let ids, detail;
+  if (type === 'categories') {
+    ids = validateReorder(body.ids, (await q('select id from categories')).map(r => r.id), 'categorias');
+    await setOrder('categories', 'id', ids);
+    detail = 'categorias';
+  } else if (type === 'products') {
+    const categoryId = vId(body.category_id, 'Categoria');
+    const cat = own(await q('select id, name from categories where id = $1', [categoryId]), 'Categoria não encontrada.');
+    ids = validateReorder(body.ids, (await q('select id from products where category_id = $1', [categoryId])).map(r => r.id), 'esta categoria');
+    await setOrder('products', 'id', ids, ' and t.category_id = $3', [categoryId]);
+    detail = `produtos de ${cat.name}`;
+  } else if (type === 'groups') {
+    const productId = vId(body.product_id, 'Produto');
+    const prod = own(await q('select id, name from products where id = $1', [productId]), 'Produto não encontrado.');
+    ids = validateReorder(body.ids, (await q('select id from product_groups where product_id = $1', [productId])).map(r => r.id), 'este produto');
+    await setOrder('product_groups', 'id', ids, ' and t.product_id = $3', [productId]);
+    detail = `grupos de ${prod.name}`;
+  } else {
+    // Complementos de UM produto, dentro de UM grupo (scope 'group' + group_id), dos tamanhos ('sizes') ou dos sem grupo ('ungrouped').
+    // Os ids são ids de COMPLEMENTO (a chave do vínculo é produto + complemento).
+    const productId = vId(body.product_id, 'Produto');
+    const scope = vEnum(body.scope, REORDER_SCOPES, 'Seção');
+    const prod = own(await q('select id, name from products where id = $1', [productId]), 'Produto não encontrado.');
+    let where, params = [productId], label;
+    if (scope === 'group') {
+      const groupId = vId(body.group_id, 'Grupo');
+      own(await q('select id from product_groups where id = $1 and product_id = $2', [groupId, productId]), 'Grupo não pertence a este produto.');
+      where = 'pc.group_id = $2'; params = [productId, groupId]; label = 'este grupo';
+    } else if (scope === 'sizes') { where = "c.kind = 'size'"; label = 'os tamanhos'; }
+    else { where = "c.kind <> 'size' and pc.group_id is null"; label = 'os complementos sem grupo'; }
+    ids = validateReorder(body.ids, (await q(
+      `select pc.complement_id as id from product_complements pc join complements c on c.id = pc.complement_id where pc.product_id = $1 and ${where}`, params)).map(r => r.id), label);
+    await setOrder('product_complements', 'complement_id', ids, ' and t.product_id = $3', [productId]);
+    detail = `complementos de ${prod.name} (${scope === 'group' ? 'grupo #' + body.group_id : scope === 'sizes' ? 'tamanhos' : 'sem grupo'})`;
+  }
+  await audit(user.username, 'ordem_alterada', detail);
+  return { ok: true, type, order: ids };
 } };
 
 // ---------- Pausa rápida, favoritos e loja ----------
@@ -1700,6 +1767,6 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports._internal = { maskIp, ADMIN_ONLY_AUDIT,
   hashPassword, verifyPassword, evaluateLock, parseCommand, norm, detectImage, decodeImage, sameOrigin, isJsonType,
-  vId, vInt, vStr, vBool, vCents, vEnum, vUsername, vPassword, vKey, HttpError, MSG_ACTIVE_NEEDS_PRICE, FILTER_STATUSES, DEFAULT_SETTINGS, SESSION_COOKIE, expandTerms, textMatches, searchByTerms,
+  vId, vInt, vStr, vBool, vCents, vEnum, vUsername, vPassword, vKey, HttpError, validateReorder, REORDER_MAX, MSG_ACTIVE_NEEDS_PRICE, FILTER_STATUSES, DEFAULT_SETTINGS, SESSION_COOKIE, expandTerms, textMatches, searchByTerms,
   USER_DAY_MAX, USER_SPREAD_MAX, weakBlocked, MIN_PASSWORD_PROD, A
 };
