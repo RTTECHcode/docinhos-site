@@ -1145,6 +1145,9 @@ button.store-badge[hidden] { display: none; }
   .pm-lado .pm-foot { padding-top: 10px; }
 }
 
+/* K3 (M3): o "x" do produto acompanha a rolagem (antes era absoluto e sumia ao rolar; já era assim na main).
+   Fica no mesmo lugar de antes: 14 px do topo e 12 px da direita do painel. */
+#product-modal .modal-close { position: sticky; top: -16px; display: block; margin: -16px -6px -28px auto; }
 
 /* V7: no "Monte seu copo" cada opção mostra a foto do ingrediente (as mesmas imagens do desenho) com o nome embaixo. */
 .chips-foto { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
