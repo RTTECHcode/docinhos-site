@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
-<!-- Brigadeiro de chocolate ao leite com avelã: faixa lisa. -->
-<path d="M0 13 C14 18 30 10 45 15 C59 19 70 10 85 13 C100 17 117 10 130 15 C145 18 152 11 160 14 V36 H0 Z" fill="#b37446"/>
-<path d="M0 25 Q20 21 40 25 T80 25 T120 25 T160 25 V36 H0 Z" fill="#8a5230" opacity=".45"/>
-<path d="M8 15 C22 11 32 15 46 12 M92 15 C106 11 118 15 132 12" fill="none" stroke="#d29a69" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-</svg>

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
-<!-- Brigadeiro genérico: faixa lisa, cor vem de currentColor (definida pelo módulo). -->
-<path d="M0 15 C13 9 27 20 42 14 C57 8 71 19 86 14 C101 9 115 20 131 14 C145 10 153 15 160 13 V36 H0 Z" fill="currentColor"/>
-<path d="M0 25 Q20 21 40 25 T80 25 T120 25 T160 25 V36 H0 Z" fill="#000" opacity=".2"/>
-<path d="M8 15 C22 11 32 15 46 12 M92 15 C106 11 118 15 132 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/>
-</svg>

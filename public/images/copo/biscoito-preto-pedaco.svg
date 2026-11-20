@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<!-- Pedaço quebrado de biscoito escuro recheado (sem marca). -->
-<path d="M5 27A16 15 0 0 1 33 9L29 14L32 18L27 21L30 25L24 27L25 31Z" fill="#2b1f1d"/>
-<path d="M33 9L29 14L32 18L27 21L30 25L24 27L25 31" fill="none" stroke="#f2ece2" stroke-width="2.6" stroke-linejoin="round"/>
-<path d="M9 24A12 11 0 0 1 26 12" fill="none" stroke="#3f302d" stroke-width="1.5"/>
-<path d="M12 19h.01M16 15h.01M21 13h.01M15 22h.01M20 19h.01M19 25h.01" fill="none" stroke="#45342f" stroke-width="2" stroke-linecap="round"/>
-</svg>

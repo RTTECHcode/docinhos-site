@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
-<!-- Brigadeiro de biscoito: creme marrom-acinzentado liso. -->
-<path d="M0 15 C12 10 26 19 41 14 C56 10 72 18 88 15 C103 11 114 18 129 13 C144 9 154 16 160 14 V36 H0 Z" fill="#9a8272"/>
-<path d="M0 25 Q20 21 40 25 T80 25 T120 25 T160 25 V36 H0 Z" fill="#6f594c" opacity=".45"/>
-<path d="M8 15 C22 11 32 15 46 12 M92 15 C106 11 118 15 132 12" fill="none" stroke="#bfa898" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-</svg>

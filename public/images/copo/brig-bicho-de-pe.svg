@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
-<!-- Brigadeiro rosa: faixa lisa. -->
-<path d="M0 16 C11 11 25 18 40 13 C55 9 73 20 87 15 C100 11 118 19 133 13 C147 10 154 15 160 14 V36 H0 Z" fill="#f29dba"/>
-<path d="M0 25 Q20 21 40 25 T80 25 T120 25 T160 25 V36 H0 Z" fill="#d97497" opacity=".45"/>
-<path d="M8 15 C22 11 32 15 46 12 M92 15 C106 11 118 15 132 12" fill="none" stroke="#f9c3d6" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-</svg>

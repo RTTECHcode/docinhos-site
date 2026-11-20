@@ -414,36 +414,56 @@
     ctx.restore();
   }
 
-  // Uva verde: metade (corte) ou inteira.
+  // Uva verde: metade cortada no comprido ou inteira. Oval alongado (não bola), ponta do cabinho e casca fina,
+  // para não ser confundida com bolinha ou rodela de limão.
+  function grapeOval(ctx, rx, ry) { // oval levemente mais largo embaixo (formato de uva)
+    ctx.beginPath();
+    ctx.moveTo(0, -ry);
+    ctx.bezierCurveTo(rx * 0.62, -ry, rx * 1.02, -ry * 0.42, rx, ry * 0.12);
+    ctx.bezierCurveTo(rx * 0.98, ry * 0.68, rx * 0.56, ry, 0, ry);
+    ctx.bezierCurveTo(-rx * 0.56, ry, -rx * 0.98, ry * 0.68, -rx, ry * 0.12);
+    ctx.bezierCurveTo(-rx * 1.02, -ry * 0.42, -rx * 0.62, -ry, 0, -ry);
+    ctx.closePath();
+  }
   function grapeHalf(ctx, r, s) {
-    var rx = s * 0.48, ry = s * (0.4 + r() * 0.06);
+    var rx = s * (0.3 + r() * 0.03), ry = s * 0.46;
     ctx.save();
-    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7);
-    ctx.fillStyle = '#8fb33a'; ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.9, ry * 0.88, 0, 0, 7);
-    var g = ctx.createRadialGradient(0, 0, s * 0.03, 0, 0, rx);
-    g.addColorStop(0, '#f2f8c8'); g.addColorStop(0.45, '#d5e888'); g.addColorStop(1, '#a9c94e');
-    ctx.fillStyle = g; ctx.fill();
-    // linha central e polpa translúcida
-    ctx.strokeStyle = 'rgba(255,255,230,0.6)'; ctx.lineWidth = Math.max(1, s * 0.02);
-    ctx.beginPath(); ctx.moveTo(-rx * 0.45, 0); ctx.lineTo(rx * 0.45, 0); ctx.stroke();
-    for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * rx * 0.15, Math.sin(a) * ry * 0.15); ctx.lineTo(Math.cos(a) * rx * 0.75, Math.sin(a) * ry * 0.75); ctx.strokeStyle = 'rgba(255,255,220,0.25)'; ctx.stroke(); }
-    gloss(ctx, -rx * 0.3, -ry * 0.35, rx * 0.35, ry * 0.18, -0.3, 0.7);
+    // casca (aparece como meia-lua embaixo: a metade tem volume)
+    ctx.save(); ctx.translate(0, s * 0.035); grapeOval(ctx, rx * 1.02, ry);
+    ctx.fillStyle = '#6f9428'; ctx.fill(); ctx.restore();
+    grapeOval(ctx, rx, ry);
+    ctx.fillStyle = '#8db236'; ctx.fill();
+    // polpa translúcida
+    ctx.save(); grapeOval(ctx, rx * 0.88, ry * 0.92); ctx.clip();
+    var g = ctx.createRadialGradient(0, -ry * 0.05, s * 0.02, 0, 0, ry);
+    g.addColorStop(0, '#f6fbdc'); g.addColorStop(0.4, '#e2f0a4'); g.addColorStop(0.8, '#c4dc6e'); g.addColorStop(1, '#adc957');
+    ctx.fillStyle = g; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+    // feixe central do cabinho até o meio e fibras finas no comprido
+    ctx.strokeStyle = 'rgba(255,255,236,0.75)'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -ry * 0.85); ctx.quadraticCurveTo(rx * 0.06, -ry * 0.3, 0, ry * 0.25); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,226,0.3)'; ctx.lineWidth = Math.max(1, s * 0.012);
+    for (var k = -2; k <= 2; k++) { if (!k) continue; ctx.beginPath(); ctx.moveTo(0, -ry * 0.8); ctx.quadraticCurveTo(k * rx * 0.42, -ry * 0.1, k * rx * 0.16, ry * 0.75); ctx.stroke(); }
+    ctx.restore();
+    gloss(ctx, -rx * 0.35, -ry * 0.3, rx * 0.22, ry * 0.3, 0.2, 0.55);
     ctx.restore();
   }
   function grapeWhole(ctx, r, s) {
-    var rx = s * 0.42, ry = s * 0.48;
+    var rx = s * 0.33, ry = s * 0.47;
     ctx.save();
-    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7);
-    var g = ctx.createRadialGradient(-rx * 0.35, -ry * 0.35, s * 0.03, 0, 0, ry * 1.05);
-    g.addColorStop(0, '#f1f8cf'); g.addColorStop(0.45, '#cfe48c'); g.addColorStop(0.85, '#9dbd52'); g.addColorStop(1, '#7c9c37');
+    grapeOval(ctx, rx, ry);
+    var g = ctx.createRadialGradient(-rx * 0.3, -ry * 0.3, s * 0.02, 0, ry * 0.1, ry * 1.1);
+    g.addColorStop(0, '#f4fad6'); g.addColorStop(0.35, '#d3e78f'); g.addColorStop(0.75, '#9fbf4c'); g.addColorStop(1, '#6f9128');
     ctx.fillStyle = g; ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7); ctx.clip();
-    ctx.strokeStyle = 'rgba(255,255,230,0.22)'; ctx.lineWidth = Math.max(1, s * 0.012);
-    for (var k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse(0, 0, rx * (0.25 + k * 0.15), ry * 0.98, 0, -1.2, 1.2); ctx.stroke(); }
+    // brilho de translucidez embaixo (luz atravessando a uva)
+    ctx.save(); grapeOval(ctx, rx, ry); ctx.clip();
+    gloss(ctx, rx * 0.15, ry * 0.55, rx * 0.6, ry * 0.25, 0, 0.28);
+    ctx.strokeStyle = 'rgba(250,255,225,0.2)'; ctx.lineWidth = Math.max(1, s * 0.01);
+    for (var k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(k * rx * 0.1, -ry * 0.9); ctx.quadraticCurveTo(k * rx * 0.75, 0, k * rx * 0.2, ry * 0.95); ctx.stroke(); }
     ctx.restore();
-    gloss(ctx, -rx * 0.35, -ry * 0.45, rx * 0.3, ry * 0.15, -0.5, 0.85);
-    gloss(ctx, rx * 0.3, ry * 0.45, rx * 0.25, ry * 0.08, -0.3, 0.25);
+    // ponta do cabinho
+    ctx.fillStyle = '#7a6a2c'; ctx.beginPath(); ctx.ellipse(0, -ry * 0.97, s * 0.035, s * 0.022, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5b4f1e'; ctx.beginPath(); ctx.ellipse(0, -ry * 0.99, s * 0.015, s * 0.01, 0, 0, 7); ctx.fill();
+    gloss(ctx, -rx * 0.38, -ry * 0.38, rx * 0.2, ry * 0.32, 0.25, 0.9);
     ctx.restore();
   }
 
@@ -512,28 +532,56 @@
     gloss(ctx, -R * 0.38, -R * 0.42, R * 0.28, R * 0.16, -0.6, 0.5);
     ctx.restore();
   }
+  // Kinder Bueno visto de frente (a face de cima da barra): gomos de wafer arredondados com listras de chocolate
+  // na diagonal. Desenhado deitado; no copo o motor gira (giro do mapa) e ele fica em pé, gomos empilhados,
+  // com a ponta mordida (creme de avelã aparecendo) para cima. Antes era o perfil da barra, que em pé virava um "S".
   function kinderBueno(ctx, r, s, segs) {
-    var n = segs === 1 ? 1 : 2, w = s * (n === 1 ? 0.42 : 0.8), h = s * 0.24;
+    var n = segs === 1 ? 1 : 2, gw = s * 0.4, h = s * 0.27, gap = s * 0.025, w = n * gw + (n - 1) * gap;
     ctx.save();
-    var p = new Path2D();
-    p.moveTo(-w / 2, h * 0.5); p.lineTo(-w / 2, -h * 0.1);
-    for (var k = 0; k < n; k++) { var x0 = -w / 2 + k * w / n, x1 = x0 + w / n; p.bezierCurveTo(x0, -h * 0.78, x1, -h * 0.78, x1, -h * 0.1); }
-    p.lineTo(w / 2, h * 0.5); p.closePath();
-    var g = ctx.createLinearGradient(0, -h * 0.7, 0, h * 0.5);
-    g.addColorStop(0, '#f8ead0'); g.addColorStop(0.55, '#e3c493'); g.addColorStop(1, '#b98a52');
-    ctx.fillStyle = g; ctx.fill(p);
-    ctx.save(); ctx.clip(p);
-    ctx.strokeStyle = 'rgba(170,125,70,0.25)'; ctx.lineWidth = 1;
-    for (var x = -w / 2; x < w / 2; x += s * 0.035) { ctx.beginPath(); ctx.moveTo(x, -h); ctx.lineTo(x, h); ctx.stroke(); }
-    ctx.strokeStyle = 'rgba(72,38,18,0.92)'; ctx.lineCap = 'round';
-    for (k = -10; k < 22; k++) { ctx.lineWidth = s * (0.011 + r() * 0.006); var xs = -w / 2 + k * s * 0.05; ctx.beginPath(); ctx.moveTo(xs, h * 0.4); ctx.quadraticCurveTo(xs + h * 0.3, 0, xs + h * 0.75, -h * 0.8); ctx.stroke(); }
-    var bg = ctx.createLinearGradient(0, h * 0.15, 0, h * 0.5); bg.addColorStop(0, '#5a321a'); bg.addColorStop(1, '#3a1d0c');
-    ctx.fillStyle = bg; ctx.fillRect(-w, h * 0.2, w * 2, h);
+    var gomo = function (x0) { var p = new Path2D(); roundRectPath(p, x0, -h / 2, gw, h, h * 0.42); return p; };
+    var gomos = [];
+    for (var k = 0; k < n; k++) gomos.push(gomo(-w / 2 + k * (gw + gap)));
+    // emenda de chocolate entre os gomos e base escura (sombra da barra)
+    ctx.fillStyle = '#4a2612'; roundRect(ctx, -w / 2 + gw * 0.2, -h * 0.44, w - gw * 0.4, h * 0.88, h * 0.2); ctx.fill();
+    ctx.save(); ctx.translate(0, h * 0.06); gomos.forEach(function (p) { ctx.fillStyle = '#5a3018'; ctx.fill(p); }); ctx.restore();
+    gomos.forEach(function (p, i) {
+      var gx = -w / 2 + i * (gw + gap);
+      ctx.save(); ctx.clip(p);
+      // wafer cilíndrico: claro no meio, tostado nas bordas
+      var g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+      g.addColorStop(0, '#b77f45'); g.addColorStop(0.3, '#ecd1a0'); g.addColorStop(0.5, '#f7e6c4'); g.addColorStop(0.75, '#dcb57d'); g.addColorStop(1, '#a8703a');
+      ctx.fillStyle = g; ctx.fillRect(-w, -h, w * 2, h * 2);
+      // quadriculado do wafer
+      ctx.strokeStyle = 'rgba(160,110,55,0.28)'; ctx.lineWidth = Math.max(1, s * 0.006);
+      for (var x = -w / 2; x < w / 2; x += s * 0.03) { ctx.beginPath(); ctx.moveTo(x, -h); ctx.lineTo(x, h); ctx.stroke(); }
+      for (var y = -h / 2; y < h / 2; y += s * 0.03) { ctx.beginPath(); ctx.moveTo(-w, y); ctx.lineTo(w, y); ctx.stroke(); }
+      // listras de chocolate ao leite na diagonal
+      ctx.strokeStyle = '#5b2f14'; ctx.lineCap = 'round';
+      for (var j = -6; j < 26; j++) {
+        var xs = -w / 2 + j * s * 0.052 + (r() - 0.5) * s * 0.008;
+        ctx.lineWidth = s * (0.014 + r() * 0.006);
+        ctx.beginPath(); ctx.moveTo(xs - h * 0.55, h * 0.6); ctx.lineTo(xs + h * 0.55, -h * 0.6); ctx.stroke();
+      }
+      // volume: sombra nas pontas do gomo
+      var v = ctx.createLinearGradient(gx, 0, gx + gw, 0);
+      v.addColorStop(0, 'rgba(60,30,10,0.35)'); v.addColorStop(0.18, 'rgba(60,30,10,0)'); v.addColorStop(0.82, 'rgba(60,30,10,0)'); v.addColorStop(1, 'rgba(60,30,10,0.35)');
+      ctx.fillStyle = v; ctx.fillRect(-w, -h, w * 2, h * 2);
+      ctx.restore();
+      gloss(ctx, gx + gw * 0.45, -h * 0.2, gw * 0.32, h * 0.08, 0, 0.6);
+    });
+    // ponta mordida (direita, vira o topo quando em pé): creme de avelã
+    var xr = w / 2;
+    ctx.save(); ctx.clip(gomos[n - 1]);
+    ctx.fillStyle = '#f2e3c4'; ctx.beginPath(); ctx.ellipse(xr, 0, gw * 0.16, h * 0.46, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#b07a46'; ctx.beginPath(); ctx.ellipse(xr, 0, gw * 0.1, h * 0.3, 0, 0, 7); ctx.fill();
     ctx.restore();
-    ctx.fillStyle = '#e9cf9f'; ctx.beginPath(); ctx.ellipse(w / 2 - s * 0.01, h * 0.12, s * 0.035, h * 0.42, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#c08a52'; ctx.beginPath(); ctx.ellipse(w / 2 - s * 0.01, h * 0.1, s * 0.022, h * 0.26, 0, 0, 7); ctx.fill();
-    gloss(ctx, -w * 0.15, -h * 0.35, w * 0.25, h * 0.1, 0, 0.55);
     ctx.restore();
+  }
+  function roundRectPath(p, x, y, w, h, rr) {
+    p.moveTo(x + rr, y); p.lineTo(x + w - rr, y); p.quadraticCurveTo(x + w, y, x + w, y + rr);
+    p.lineTo(x + w, y + h - rr); p.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    p.lineTo(x + rr, y + h); p.quadraticCurveTo(x, y + h, x, y + h - rr);
+    p.lineTo(x, y + rr); p.quadraticCurveTo(x, y, x + rr, y); p.closePath();
   }
   function oreoCookie(ctx, r, s, mode) {
     var R = s * 0.42;

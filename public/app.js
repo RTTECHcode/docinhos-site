@@ -23,7 +23,7 @@ const MODAL_MS = 300; // um pouco acima da transição de 280ms do CSS
 let menu = [];
 let activeProduct = null;
 let sel = { size: null, extras: {} };
-let copoVivo = null; // v5: desenho do "Monte seu copo" no modal do produto (public/copo/copo-ao-vivo.js); null = sem desenho
+let copoVivo = null; // copo ao vivo v2: desenho do "Monte seu copo" no modal do produto (public/copo/copo-modal.js); null = sem desenho
 let pmGroups = []; // grupos de escolha do produto aberto: { id, label, min, max, opts[] }
 
 const brl = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -363,8 +363,8 @@ function openProduct(id, opener) {
   }).filter(g => g.opts.length);
   // v5: no "Monte seu copo" (tem grupo de brigadeiro) as etapas seguem as camadas do copo, de baixo para cima:
   // brigadeiro, recheio, fruta, complementos, topping (recheio sempre antes da fruta). Outros produtos: ordem do painel.
-  const comCopo = !!(window.CopoAoVivo && CopoAoVivo.eligible(activeProduct));
-  if (comCopo) pmGroups = CopoAoVivo.sortGroups(pmGroups);
+  const comCopo = !!(window.CopoModal && CopoModal.eligible(activeProduct));
+  if (comCopo) pmGroups = CopoModal.sortGroups(pmGroups);
   const grouped = new Set(pmGroups.flatMap(g => g.opts.map(o => o.id)));
   const loose = extras.filter(c => !grouped.has(c.id));
 
@@ -389,14 +389,18 @@ function openProduct(id, opener) {
     ${pmGroups.map(g => `
       <div class="comp-group choice-group" data-gid="${g.id}" role="group" aria-labelledby="gt-${g.id}">
         <div class="group-head"><h4 id="gt-${g.id}">${esc(g.label)}</h4><span class="group-count" data-gcount aria-live="polite">0/${g.max}</span></div>
-        <p class="hint">${g.min ? `Escolha ${g.min === g.max ? g.max : `de ${g.min} a ${g.max}`}` : `Escolha até ${g.max}`}</p>
+        <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) : `Até ${g.max}, opcional`}</p>
         <p class="group-error" data-gerr role="alert" hidden></p>
-        <div class="chips">
-          ${g.opts.map(o => `
-            <label class="chip${o.unavailable ? ' is-unavailable' : ''}">
+        <div class="chips${comCopo ? ' chips-foto' : ''}">
+          ${g.opts.map(o => {
+            // copo ao vivo v2 (V7): no "Monte seu copo" cada opção mostra a foto do ingrediente com o nome embaixo
+            const foto = comCopo ? CopoModal.fotoDe(CopoModal.classifyItem(o.name, g.label), o.name) : null;
+            return `
+            <label class="chip${o.unavailable ? ' is-unavailable' : ''}${foto ? ' chip-com-foto' : ''}">
               <input type="checkbox" data-opt="${o.id}" data-opt-group="${g.id}" aria-disabled="${o.unavailable ? 'true' : 'false'}" ${o.unavailable ? 'disabled' : ''}>
-              <span class="chip-text"><span class="chip-name">${esc(stripPrefix(o.name))}</span>${o.unavailable ? '<span class="unavail-tag">Indisponível</span>' : priceTag(o)}</span>
-            </label>`).join('')}
+              <span class="chip-text">${foto ? `<span class="chip-foto${foto.folha ? ` chip-folha-${foto.folha}` : ''}"><img src="${esc(foto.src)}" alt="" width="64" height="64" loading="lazy" decoding="async"></span>` : ''}<span class="chip-name">${esc(stripPrefix(o.name))}</span>${o.unavailable ? '<span class="unavail-tag">Indisponível</span>' : priceTag(o)}</span>
+            </label>`;
+          }).join('')}
         </div>
       </div>`).join('')}
     ${loose.length ? `
@@ -418,11 +422,20 @@ function openProduct(id, opener) {
     ${paused ? '<p class="pm-paused-note" id="pm-paused-note">Volto logo! Este doce não pode ser pedido no momento, mas volta em breve. Você pode escolher outro no cardápio.</p>' : ''}
     <button type="button" class="button primary full" id="pm-add" ${paused ? 'disabled aria-describedby="pm-paused-note"' : sizes.length && !firstSize ? 'disabled' : ''}>${paused ? 'Indisponível no momento' : 'Adicionar'}</button>
     </div>`;
-  // v5: o copo ao vivo é só desenho; se não montar (ou falhar depois), o modal segue como antes (o CSS esconde #pm-copo vazio).
+  // Copo ao vivo v2: é só desenho; se não montar (ou falhar depois), a foto do produto volta e o modal segue como antes (V8).
   const copoHost = comCopo ? document.querySelector('#pm-copo') : null;
-  if (copoHost) copoVivo = CopoAoVivo.mount(copoHost, activeProduct);
-  // v5: no computador o copo fica numa coluna ao lado das opções (maior); se não montou, o painel volta ao normal
   const painelProduto = document.querySelector('#product-modal .modal-panel');
+  const fotoProduto = document.querySelector('#product-modal-body .pm-photo');
+  const semCopo = () => {
+    copoVivo = null;
+    if (painelProduto) painelProduto.classList.remove('pm-lado');
+    if (fotoProduto) fotoProduto.hidden = false;
+    if (copoHost) copoHost.remove();
+  };
+  if (copoHost) copoVivo = CopoModal.mount(copoHost, activeProduct, { aoFalhar: semCopo });
+  if (!copoVivo && copoHost) copoHost.remove();
+  if (fotoProduto) fotoProduto.hidden = !!copoVivo; // o copo toma o lugar da foto
+  // no computador o copo fica numa coluna à esquerda das opções (maior); se não montou, o painel volta ao normal
   if (painelProduto) painelProduto.classList.toggle('pm-lado', !!copoVivo);
   updatePmTotal();
   openModal('#product-modal', { opener });
@@ -445,6 +458,7 @@ function refreshGroup(g) {
   err.hidden = true;
   err.textContent = '';
   root.querySelectorAll('[data-opt]').forEach(i => i.setAttribute('aria-disabled', String(full && !i.checked)));
+  updatePmTotal(); // Q3: o botão Adicionar acompanha os mínimos de cada etapa
 }
 
 function pmTotalCents() {
@@ -460,11 +474,16 @@ function updatePmTotal() {
   const el = document.querySelector('#pm-total');
   if (el && activeProduct) el.textContent = brl(pmTotalCents());
   const add = document.querySelector('#pm-add');
-  if (add && activeProduct && !activeProduct.paused) add.textContent = `Adicionar – ${brl(pmTotalCents())}`;
-  // v5: o copo ao vivo acompanha tamanho e escolhas (o módulo guarda a ordem de escolha e anima o desmarcar)
-  if (copoVivo && activeProduct) copoVivo.update(CopoAoVivo.fromSelection(activeProduct, sel));
+  if (add && activeProduct && !activeProduct.paused) {
+    add.textContent = `Adicionar – ${brl(pmTotalCents())}`;
+    // Q3: fica com cara de desabilitado até cumprir os mínimos (aria-disabled, não disabled: o clique ainda mostra o aviso)
+    const falta = pmGroups.some(g => groupCount(g) < g.min) || ((activeProduct.complements || []).some(c => c.kind === 'size') && !sel.size);
+    add.setAttribute('aria-disabled', String(falta));
+  }
+  // copo ao vivo v2: acompanha tamanho e escolhas (o módulo guarda a ordem de escolha e anima entrar e sair)
+  if (copoVivo && activeProduct) copoVivo.update(sel);
 }
-// v5: ao fechar o produto, o copo sai depois da animação de fechar (destroy tira o desenho do DOM e libera os timers).
+// Ao fechar o produto, o copo sai depois da animação de fechar (destroy tira o desenho do DOM e para a animação).
 modalHooks['#product-modal'] = {
   open() {},
   close() {
@@ -493,8 +512,7 @@ document.addEventListener('click', e => {
     // opt.checked já é o NOVO estado; groupCount ainda não conta esta opção
     if (opt.checked && groupCount(g) >= g.max) { e.preventDefault(); return; } // limite do grupo
     if (opt.checked) sel.extras[Number(opt.dataset.opt)] = 1; else delete sel.extras[Number(opt.dataset.opt)];
-    refreshGroup(g);
-    updatePmTotal();
+    refreshGroup(g); // já chama updatePmTotal()
     return;
   }
   const plus = e.target.closest('[data-plus]');

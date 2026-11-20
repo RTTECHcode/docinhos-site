@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<!-- Granola: flocos de aveia e uva-passa. -->
-<ellipse cx="12" cy="18" rx="6" ry="3.4" transform="rotate(-25 12 18)" fill="#d8b07a"/>
-<ellipse cx="24" cy="15" rx="6" ry="3.2" transform="rotate(30 24 15)" fill="#c89a5e"/>
-<ellipse cx="19" cy="25" rx="6.5" ry="3.4" transform="rotate(10 19 25)" fill="#b8844b"/>
-<ellipse cx="30" cy="25" rx="4.5" ry="3" fill="#5a2a3a"/>
-<path d="M10 17l4 -2M22 14l4 2M16 25h6" stroke="#f0d6a8" stroke-width="1" stroke-linecap="round"/>
-</svg>

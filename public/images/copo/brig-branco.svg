@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36">
-<!-- Brigadeiro de leite em pó: creme amarelado liso. -->
-<path d="M0 14 C15 20 28 9 44 15 C60 20 72 9 88 14 C104 19 116 9 132 15 C146 19 154 12 160 15 V36 H0 Z" fill="#ecd283"/>
-<path d="M0 25 Q20 21 40 25 T80 25 T120 25 T160 25 V36 H0 Z" fill="#d2b55f" opacity=".45"/>
-<path d="M8 15 C22 11 32 15 46 12 M92 15 C106 11 118 15 132 12" fill="none" stroke="#f8e9b4" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-</svg>

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<!-- Confeitos coloridos de chocolate. -->
-<ellipse cx="13" cy="16" rx="8" ry="6" fill="#e0405a"/><ellipse cx="11" cy="14" rx="3" ry="1.6" fill="#fff" opacity=".45"/>
-<ellipse cx="27" cy="14" rx="8" ry="6" transform="rotate(20 27 14)" fill="#f2b33d"/><ellipse cx="25" cy="12" rx="3" ry="1.6" fill="#fff" opacity=".45"/>
-<ellipse cx="20" cy="28" rx="8" ry="6" transform="rotate(-12 20 28)" fill="#3f8fd8"/><ellipse cx="18" cy="26" rx="3" ry="1.6" fill="#fff" opacity=".45"/>
-</svg>

@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<!-- Uva verde cortada ao meio. -->
-<ellipse cx="20" cy="21" rx="13" ry="15" transform="rotate(-15 20 21)" fill="#93c04a"/>
-<ellipse cx="20" cy="21" rx="9" ry="11" transform="rotate(-15 20 21)" fill="#cfe68f"/>
-<path d="M18 17q2 4 0 8M23 17q-2 4 0 8" fill="none" stroke="#a9cc62" stroke-width="1.4" stroke-linecap="round"/>
-<ellipse cx="14" cy="12" rx="3" ry="1.6" transform="rotate(-30 14 12)" fill="#fff" opacity=".5"/>
-</svg>

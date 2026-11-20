@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<!-- Morango cortado ao meio. -->
-<path d="M20 36C8 30 4 18 8 11C11 6 17 6 20 9C23 6 29 6 32 11C36 18 32 30 20 36Z" fill="#d62c43"/>
-<path d="M20 31C12 27 10 19 12 14C14 11 17 11 20 13C23 11 26 11 28 14C30 19 28 27 20 31Z" fill="#f27a8b"/>
-<path d="M20 13C18 18 18 24 20 29C22 24 22 18 20 13Z" fill="#ffd3da"/>
-<path d="M10 15h.01M9 21h.01M12 27h.01M30 15h.01M31 21h.01M28 27h.01M16 32h.01M24 32h.01" fill="none" stroke="#ffe29a" stroke-width="1.6" stroke-linecap="round"/>
-</svg>
