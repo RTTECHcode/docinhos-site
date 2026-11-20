@@ -1114,19 +1114,30 @@ button.store-badge[hidden] { display: none; }
 @media (hover: hover) { .cp-salvar:hover { background: var(--brand-soft); } }
 @media (max-width: 379px) { .cp-salvar { font-size: .72rem; padding-inline: 10px; } }
 
-@media (min-width: 900px) {
-  .modal-panel.pm-lado { max-width: 940px; }
-  .pm-lado #product-modal-body { display: grid; grid-template-columns: 400px minmax(0, 1fr); column-gap: 34px; align-items: start; }
+/* Duas colunas (copo à esquerda, opções e rodapé à direita): computador e celular deitado (K3, A0).
+   O rodapé fica só na coluna das opções, então o copo usa a altura toda do painel e nunca fica atrás dele (A2).
+   A altura do copo acompanha a altura da janela (escala por altura). */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .modal-panel.pm-lado { max-width: 1000px; max-height: 94vh; max-height: 94dvh; }
+  .pm-lado #product-modal-body { --cp-col: 480px; display: grid; grid-template-columns: var(--cp-col) minmax(0, 1fr); column-gap: 30px; align-items: start; }
   .pm-lado #product-modal-body > * { grid-column: 2; min-width: 0; }
   .pm-lado #product-modal-body > .pm-copo {
     grid-column: 1; grid-row: 1 / span 40; align-self: start;
     position: sticky; top: 0; z-index: 1;
     margin: 0; padding: 0; background: none; box-shadow: none;
   }
-  .pm-lado #product-modal-body > .pm-foot { grid-column: 1 / -1; }
-  .pm-lado .cp-palco { height: max(480px, min(64vh, 580px)); max-height: none; }
+  /* painel (94% da janela) menos o respiro de cima e de baixo */
+  .pm-lado .cp-palco { height: clamp(240px, calc(94vh - 64px), 760px); height: clamp(240px, calc(94dvh - 64px), 760px); min-height: 0; max-height: none; }
   .pm-lado .cp-salvar { font-size: .84rem; }
 }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .pm-lado #product-modal-body { --cp-col: min(40vw, 340px); column-gap: 18px; }
+  .pm-lado .cp-palco { height: calc(94dvh - 60px); min-height: 0; }
+  .pm-lado .cp-salvar { font-size: .74rem; }
+  .pm-lado .pm-foot .pm-total-row { display: none; }
+  .pm-lado .pm-foot { padding-top: 10px; }
+}
+
 
 /* V7: no "Monte seu copo" cada opção mostra a foto do ingrediente (as mesmas imagens do desenho) com o nome embaixo. */
 .chips-foto { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
