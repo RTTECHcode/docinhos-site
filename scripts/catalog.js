@@ -81,6 +81,7 @@ const renames = [
 // Produtos que recebem complementos
 const copoSizes = ['Copo 250ml', 'Copo 300ml', 'Copo 500ml'];
 // Grupos de escolha do "Monte seu copo" (ordem = sort_order): cada um com mín 0 e máx 2, opções com max_quantity 1.
+// A ordem das opções dentro de cada grupo é a ordem desta lista (brigadeiros, frutas, recheios, toppings).
 const copoGroups = [
   { key: 'brigadeiro', label: 'Escolha o brigadeiro', options: ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo'] },
   { key: 'fruta', label: 'Escolha sua fruta', options: ['Fruta - Banana', 'Fruta - Uva', 'Fruta - Morango'] },
@@ -91,18 +92,22 @@ const acaiExtras = ['Banana','Confetes (tipo M&M)','Creme de Ovomaltine','Granol
 
 // [produto, chave, rótulo, mín, máx, ordem]
 const productGroups = [];
-// [produto, complemento, max_quantity, chave do grupo | null]
+// [produto, complemento, max_quantity, chave do grupo | null, ordem]
+// A ordem (5º item) é a posição do complemento no produto: tamanhos primeiro, depois cada grupo na ordem das listas acima.
+// É a ordem que a loja mostra. O seed só usa esse valor ao CRIAR o vínculo: o que a Gigi arrastar no painel não é sobrescrito.
 const productComplements = [];
 for (const [name] of products.filter(p => p[2] === 'Copos da felicidade' && /Monte/.test(p[0]))) {
-  for (const c of copoSizes) productComplements.push([name, c, 1, null]);
+  let pos = 0;
+  for (const c of copoSizes) productComplements.push([name, c, 1, null, pos++]);
   copoGroups.forEach((g, idx) => {
     productGroups.push([name, g.key, g.label, 0, 2, idx]);
-    for (const o of g.options) productComplements.push([name, o, 1, g.key]);
+    for (const o of g.options) productComplements.push([name, o, 1, g.key, pos++]);
   });
 }
 for (const [name] of products.filter(p => p[2] === 'Açaí' && /Monte/.test(p[0]))) {
+  let pos = 0;
   productGroups.push([name, 'complementos', 'Escolha seus complementos', 0, /300ml/.test(name) ? 3 : 5, 0]);
-  for (const c of acaiExtras) productComplements.push([name, c, 1, 'complementos']);
+  for (const c of acaiExtras) productComplements.push([name, c, 1, 'complementos', pos++]);
 }
 
 module.exports = { products, complements, productComplements, productGroups, renames };

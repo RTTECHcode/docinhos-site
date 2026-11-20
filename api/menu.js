@@ -16,14 +16,27 @@ module.exports = async (req, res) => {
       select c.id category_id, c.name category_name, c.sort_order category_order, c.icon category_icon,
              p.id, p.name, p.description, p.price_cents, p.image_path, p.sort_order, p.paused
       from categories c join products p on p.category_id = c.id
-      where c.active and p.active order by c.sort_order, p.sort_order, p.name
+      where c.active and p.active order by c.sort_order, c.id, p.sort_order, p.name
     `;
-    const links = await sql`
-      select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, pc.paused
-      from product_complements pc
-      join complements c on c.id = pc.complement_id and c.active
-      order by c.kind, c.name
-    `;
+    // Ordem dos complementos: tipo, ordem definida no painel (arrastar), nome. A coluna sort_order vem da migração
+    // migrate-2026-11-20-copo-v2-ordem.js. Se ela ainda não existe (deploy antes da migração), cai na ordem antiga em vez de derrubar a loja.
+    let links;
+    try {
+      links = await sql`
+        select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, pc.paused
+        from product_complements pc
+        join complements c on c.id = pc.complement_id and c.active
+        order by c.kind, pc.sort_order, c.name
+      `;
+    } catch (error) {
+      if (!error || error.code !== '42703') throw error; // 42703 = coluna inexistente
+      links = await sql`
+        select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, pc.paused
+        from product_complements pc
+        join complements c on c.id = pc.complement_id and c.active
+        order by c.kind, c.name
+      `;
+    }
     // Configurações da loja (painel /admin). Valores padrão se a chave ainda não existir.
     const settingRows = await sql`select key, value from settings where key in ('store_address', 'delivery_fee_cents', 'store_paused', 'store_paused_message', 'instagram_url')`;
     const st = {};

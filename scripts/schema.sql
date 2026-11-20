@@ -449,3 +449,7 @@ alter table orders add column if not exists address_city text;
 -- v5: ícone ilustrado da categoria (chave da lista em api/_lib/category-icons.js, arquivo public/images/icones/CHAVE.svg).
 -- Nulo = categoria sem ícone.
 alter table categories add column if not exists icon text;
+
+-- v5 (copo-v2): ordem dos complementos dentro de cada produto, definida no painel (arrastar). Loja ordena por tipo, ordem, nome.
+-- Migração: scripts/migracoes/migrate-2026-11-20-copo-v2-ordem.js (preenche a ordem atual por tipo e nome).
+alter table product_complements add column if not exists sort_order integer not null default 0;
