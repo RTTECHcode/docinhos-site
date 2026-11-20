@@ -395,7 +395,25 @@
 
   // ---------- FRUTAS ----------
   // Morango cortado ao meio (de comprido): casca vermelha, polpa clara com veios, miolo branco.
-  function strawberryHalf(ctx, r, s) {
+  // Folhinhas verdes (cálice) no topo do morango: o que mais diferencia morango de semente de romã no copo pequeno.
+  function strawberryLeaves(ctx, r, s, y, abre) {
+    ctx.save(); ctx.translate(0, y);
+    var n = 6;
+    for (var k = 0; k < n; k++) {
+      var a = -Math.PI / 2 + (k / (n - 1) - 0.5) * (abre || 2.6) + (r() - 0.5) * 0.25, L = s * (0.2 + r() * 0.08), lw = s * 0.07;
+      ctx.save(); ctx.rotate(a + Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(lw, -L * 0.45, 0, -L); ctx.quadraticCurveTo(-lw, -L * 0.45, 0, 0); ctx.closePath();
+      var g = ctx.createLinearGradient(0, 0, 0, -L); g.addColorStop(0, '#2f7a22'); g.addColorStop(1, '#5fb83c');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = 'rgba(190,240,150,0.55)'; ctx.lineWidth = Math.max(1, s * 0.01);
+      ctx.beginPath(); ctx.moveTo(0, -L * 0.1); ctx.lineTo(0, -L * 0.8); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#3d8a2a'; ctx.beginPath(); ctx.ellipse(0, -s * 0.02, s * 0.06, s * 0.035, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function strawberryHalf(ctx, r, s, folhas) {
     var w = s * (0.78 + r() * 0.12), h = s;
     ctx.save();
     function shape(k) {
@@ -431,25 +449,44 @@
     ctx.restore();
     // brilho de suco
     gloss(ctx, -w * 0.15, -h * 0.18, w * 0.16, h * 0.08, -0.4, 0.3);
+    if (folhas) strawberryLeaves(ctx, r, s, -h * 0.47);
     ctx.restore();
   }
-  // Pedaço de morango com casca e sementes (lado de fora).
-  function strawberryChunk(ctx, r, s) {
+  // Quarto de morango (vista de lado): formato de cone do morango, metade com a casca cheia de sementes amarelas
+  // e metade com a face cortada clara. Substitui o pedaço poligonal, que parecia semente de romã.
+  function strawberryWedge(ctx, r, s, folhas) {
+    var w = s * 0.62, h = s * 0.9;
     ctx.save();
-    shardPath(ctx, r, s * 0.5, 9, 0.12);
-    var g = ctx.createRadialGradient(-s * 0.15, -s * 0.15, s * 0.05, 0, 0, s * 0.6);
-    g.addColorStop(0, '#f2394a'); g.addColorStop(0.6, '#c8162a'); g.addColorStop(1, '#8e0b19');
-    ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
-    // face cortada (um lado mais claro)
-    ctx.fillStyle = 'rgba(255,170,175,0.55)'; ctx.beginPath(); ctx.moveTo(s * 0.05, -s * 0.6); ctx.lineTo(s * 0.6, -s * 0.2); ctx.lineTo(s * 0.6, s * 0.6); ctx.lineTo(s * 0.15, s * 0.6); ctx.closePath(); ctx.fill();
-    // sementes
-    for (var k = 0; k < 14; k++) {
-      var x = -s * 0.42 + r() * s * 0.5, y = -s * 0.42 + r() * s * 0.84;
-      ctx.fillStyle = 'rgba(120,10,20,0.6)'; ctx.beginPath(); ctx.ellipse(x, y + 1, s * 0.03, s * 0.022, 0.6, 0, 7); ctx.fill();
-      ctx.fillStyle = '#f3d36b'; ctx.beginPath(); ctx.ellipse(x, y, s * 0.018, s * 0.012, 0.6, 0, 7); ctx.fill();
+    function shape() {
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.5);
+      ctx.bezierCurveTo(-w * 0.6, h * 0.15, -w * 0.62, -h * 0.42, -w * 0.15, -h * 0.5);
+      ctx.lineTo(w * 0.15, -h * 0.5);
+      ctx.bezierCurveTo(w * 0.62, -h * 0.42, w * 0.6, h * 0.15, 0, h * 0.5);
+      ctx.closePath();
+    }
+    shape();
+    var g = ctx.createRadialGradient(-w * 0.2, -h * 0.15, s * 0.04, 0, 0, s * 0.6);
+    g.addColorStop(0, '#f23a4a'); g.addColorStop(0.6, '#cc1529'); g.addColorStop(1, '#8e0b19');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip();
+    // face cortada à direita
+    ctx.beginPath(); ctx.moveTo(w * 0.04, -h * 0.55); ctx.quadraticCurveTo(-w * 0.04, 0, w * 0.02, h * 0.55); ctx.lineTo(w, h * 0.55); ctx.lineTo(w, -h * 0.55); ctx.closePath();
+    var pg = ctx.createLinearGradient(0, 0, w * 0.5, 0);
+    pg.addColorStop(0, '#fbd6d4'); pg.addColorStop(0.45, '#f3878f'); pg.addColorStop(1, '#de3446');
+    ctx.fillStyle = pg; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,240,236,0.55)'; ctx.lineWidth = Math.max(1, s * 0.014); ctx.lineCap = 'round';
+    for (var k = 0; k < 4; k++) { var yy = -h * 0.3 + k * h * 0.2; ctx.beginPath(); ctx.moveTo(w * 0.06, yy); ctx.quadraticCurveTo(w * 0.2, yy + h * 0.04, w * 0.4, yy + h * 0.1); ctx.stroke(); }
+    // sementes na casca (em fileiras, com covinha)
+    for (var j = 0; j < 7; j++) for (var i = 0; i < 3; i++) {
+      var x = -w * 0.42 + i * w * 0.15 + (j % 2) * w * 0.07, y = -h * 0.38 + j * h * 0.12;
+      if (x > -w * 0.02) continue;
+      ctx.fillStyle = 'rgba(110,8,18,0.55)'; ctx.beginPath(); ctx.ellipse(x, y + 1, s * 0.028, s * 0.02, 0.4, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f5d76a'; ctx.beginPath(); ctx.ellipse(x, y, s * 0.017, s * 0.011, 0.4, 0, 7); ctx.fill();
     }
     ctx.restore();
-    gloss(ctx, -s * 0.15, -s * 0.2, s * 0.16, s * 0.08, -0.5, 0.6);
+    gloss(ctx, -w * 0.25, -h * 0.2, w * 0.12, h * 0.1, -0.3, 0.55);
+    if (folhas) strawberryLeaves(ctx, r, s * 0.8, -h * 0.48, 2.2);
     ctx.restore();
   }
   // Fatia transversal (redonda): anel vermelho, centro claro em estrela.
@@ -485,13 +522,13 @@
     ctx.save();
     // casca (aparece como meia-lua embaixo: a metade tem volume)
     ctx.save(); ctx.translate(0, s * 0.035); grapeOval(ctx, rx * 1.02, ry);
-    ctx.fillStyle = '#6f9428'; ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#4f9a24'; ctx.fill(); ctx.restore();
     grapeOval(ctx, rx, ry);
-    ctx.fillStyle = '#8db236'; ctx.fill();
+    ctx.fillStyle = '#76bd34'; ctx.fill();
     // polpa translúcida
     ctx.save(); grapeOval(ctx, rx * 0.88, ry * 0.92); ctx.clip();
     var g = ctx.createRadialGradient(0, -ry * 0.05, s * 0.02, 0, 0, ry);
-    g.addColorStop(0, '#f6fbdc'); g.addColorStop(0.4, '#e2f0a4'); g.addColorStop(0.8, '#c4dc6e'); g.addColorStop(1, '#adc957');
+    g.addColorStop(0, '#f3fde0'); g.addColorStop(0.4, '#d5f59e'); g.addColorStop(0.8, '#a9e05e'); g.addColorStop(1, '#8ccf44');
     ctx.fillStyle = g; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
     // feixe central do cabinho até o meio e fibras finas no comprido
     ctx.strokeStyle = 'rgba(255,255,236,0.75)'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineCap = 'round';
@@ -507,7 +544,7 @@
     ctx.save();
     grapeOval(ctx, rx, ry);
     var g = ctx.createRadialGradient(-rx * 0.3, -ry * 0.3, s * 0.02, 0, ry * 0.1, ry * 1.1);
-    g.addColorStop(0, '#f4fad6'); g.addColorStop(0.35, '#d3e78f'); g.addColorStop(0.75, '#9fbf4c'); g.addColorStop(1, '#6f9128');
+    g.addColorStop(0, '#f1fdd6'); g.addColorStop(0.35, '#c4ee86'); g.addColorStop(0.75, '#84c93f'); g.addColorStop(1, '#4f9423');
     ctx.fillStyle = g; ctx.fill();
     // brilho de translucidez embaixo (luz atravessando a uva)
     ctx.save(); grapeOval(ctx, rx, ry); ctx.clip();
@@ -794,15 +831,16 @@
 
   add('morango-tapete', 'tapete', T, T, function (ctx, W, H, r) {
     frutaTapete(ctx, W, H, r, '#7d0b16', '#c2202f', 52, 66, 104, function (c, rr, s, kind) {
-      if (kind < 0.45) strawberryHalf(c, rr, s); else if (kind < 0.75) strawberryChunk(c, rr, s * 0.85); else strawberrySlice(c, rr, s * 0.9);
+      if (kind < 0.5) strawberryHalf(c, rr, s, kind < 0.22); else if (kind < 0.85) strawberryWedge(c, rr, s, kind < 0.62); else strawberrySlice(c, rr, s * 0.9);
     });
   });
   addSheet('morango-pecas', 5, 2, 128, function (ctx, r, s, i) {
     ctx.rotate((r() - 0.5) * 0.9);
-    if (i % 3 === 0) strawberryHalf(ctx, r, s * 0.9); else if (i % 3 === 1) strawberryChunk(ctx, r, s * 0.75); else strawberrySlice(ctx, r, s * 0.8);
+    var tipo = i % 5;
+    if (tipo === 0 || tipo === 2) strawberryHalf(ctx, r, s * 0.84, tipo === 0); else if (tipo !== 4) strawberryWedge(ctx, r, s * 0.84, tipo === 1); else strawberrySlice(ctx, r, s * 0.8);
   });
   add('uva-tapete', 'tapete', T, T, function (ctx, W, H, r) {
-    frutaTapete(ctx, W, H, r, '#6f8a2c', '#a2bd5a', 52, 60, 88, function (c, rr, s, kind) { if (kind < 0.7) grapeHalf(c, rr, s); else grapeWhole(c, rr, s * 0.9); });
+    frutaTapete(ctx, W, H, r, '#4f8f24', '#8fcf4f', 52, 60, 88, function (c, rr, s, kind) { if (kind < 0.7) grapeHalf(c, rr, s); else grapeWhole(c, rr, s * 0.9); });
   });
   addSheet('uva-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1.2); if (i % 3 === 1) grapeWhole(ctx, r, s * 0.72); else grapeHalf(ctx, r, s * 0.84); });
   add('banana-tapete', 'tapete', T, T, function (ctx, W, H, r) {
