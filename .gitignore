@@ -11,5 +11,9 @@ skills-lock.json
 .env.*
 !.env.example
 
+# fotos originais do copo ao vivo (pesadas; o que vai para o site são os WebP gerados em public/images/copo-v2/)
+assets-copo/*
+!assets-copo/.gitkeep
+
 # graphify (mapa do código, gerado localmente)
 graphify-out/
