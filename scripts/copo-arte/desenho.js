@@ -327,20 +327,93 @@
     ctx.restore();
   }
   var KITKAT = { base: '#6b391b', claro: '#8c5330', escuro: '#3e1d0b', wafer: '#d9ae74', recheio: '#9a6738', camadas: 4, sulco: true };
-  var BIS = { base: '#7c4a28', claro: '#a26a40', escuro: '#4a2812', wafer: '#e2bf8a', recheio: '#a87a4a', camadas: 3, sulco: false };
+  // Bis: chocolate ao leite (mais claro e avermelhado que o KitKat), wafer bem claro.
+  var BIS = { base: '#8e5733', claro: '#bb8253', escuro: '#5c3319', wafer: '#efd6a6', recheio: '#b88651' };
 
-  function waferTapete(ctx, W, H, r, pal, wmin, wmax, ratio) {
+  function waferTapete(ctx, W, H, r, pal, wmin, wmax, ratio, peca, pCorte) {
+    peca = peca || waferChunk;
     noiseFill(ctx, W, H, r, pal.escuro, pal.base, 6, 4, 1.3);
     speckles(ctx, r, W / 2, H / 2, W, 500, [pal.wafer, pal.escuro, pal.claro], 1, 3);
     for (var i = 0; i < 62; i++) {
-      var x = r() * W, y = r() * H, w = wmin + r() * (wmax - wmin), h = w / ratio * (0.8 + r() * 0.4), rot = (r() - 0.5) * 1.4 + (r() < 0.3 ? Math.PI / 2 : 0), seed = r() * 1e9, cut = r() < 0.45 ? (r() < 0.5 ? 1 : -1) : 0;
-      wrap(W, H, x, y, w, function (X, Y) { ctx.save(); ctx.translate(X, Y); ctx.rotate(rot); waferChunk(ctx, rng(seed), w, h, pal, cut); ctx.restore(); });
+      var x = r() * W, y = r() * H, w = wmin + r() * (wmax - wmin), h = w / ratio * (0.8 + r() * 0.4), rot = (r() - 0.5) * 1.4 + (r() < 0.3 ? Math.PI / 2 : 0), seed = r() * 1e9;
+      // (o KitKat não sorteia o "2", para a arte dele sair igual à anterior)
+      var cut = r() < (pCorte || 0.45) ? (peca !== waferChunk && r() < 0.2 ? 2 : (r() < 0.5 ? 1 : -1)) : 0;
+      wrap(W, H, x, y, w, function (X, Y) { ctx.save(); ctx.translate(X, Y); ctx.rotate(rot); peca(ctx, rng(seed), w, h, pal, cut); ctx.restore(); });
     }
+  }
+
+  // Bis (sem marca), para não confundir com o KitKat: bloquinho curto (quase quadrado) de chocolate ao leite,
+  // tampa em waffle (grade de quadradinhos em relevo com uma bolinha funda no meio) e, quando quebrado, o wafer
+  // aparece como favo de quadradinhos claros. O KitKat continua barra longa e lisa, com sulco e wafer em camadas.
+  // cut: 0 inteiro, 1 quebrado à direita, -1 à esquerda, 2 dos dois lados.
+  function bisChunk(ctx, r, w, h, pal, cut) {
+    ctx.save();
+    roughRect(ctx, r, w, h, Math.min(w, h) * 0.05, true);
+    var g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+    g.addColorStop(0, pal.claro); g.addColorStop(0.5, pal.base); g.addColorStop(1, pal.escuro);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip();
+    // waffle da tampa
+    var m = Math.min(w, h) * 0.11, passo = h * 0.27;
+    var cols = Math.max(3, Math.round((w - 2 * m) / passo)), rows = Math.max(2, Math.round((h - 2 * m) / passo));
+    var cw = (w - 2 * m) / cols, ch = (h - 2 * m) / rows, gap = Math.max(1.2, Math.min(cw, ch) * 0.2), rr = gap * 0.6;
+    var topo = rgb(shade(hex(pal.base), 0.1)), luz = 'rgba(255,228,196,0.4)';
+    for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) {
+      var x = -w / 2 + m + i * cw + gap / 2, y = -h / 2 + m + j * ch + gap / 2, qw = cw - gap, qh = ch - gap;
+      ctx.fillStyle = 'rgba(38,16,4,0.5)'; roundRect(ctx, x + gap * 0.45, y + gap * 0.45, qw, qh, rr); ctx.fill();
+      ctx.fillStyle = topo; roundRect(ctx, x, y, qw, qh, rr); ctx.fill();
+      ctx.fillStyle = luz; roundRect(ctx, x, y, qw, qh * 0.32, rr); ctx.fill();
+      ctx.fillStyle = 'rgba(46,20,6,0.45)'; ctx.beginPath(); ctx.arc(x + qw / 2 + gap * 0.12, y + qh / 2 + gap * 0.12, Math.min(qw, qh) * 0.2, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,228,196,0.25)'; ctx.beginPath(); ctx.arc(x + qw / 2 - gap * 0.1, y + qh / 2 - gap * 0.1, Math.min(qw, qh) * 0.1, 0, 7); ctx.fill();
+    }
+    // pontas quebradas: favo de wafer
+    var lados = cut === 2 ? [1, -1] : (cut ? [cut] : []);
+    lados.forEach(function (lado) {
+      var bw = w * (0.24 + r() * 0.12), x0 = lado > 0 ? w / 2 - bw : -w / 2, borda = lado > 0 ? x0 : x0 + bw;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(borda + (r() - 0.5) * bw * 0.3, -h / 2 - 2);
+      for (var k = 1; k < 6; k++) ctx.lineTo(borda + (r() - 0.5) * bw * 0.5, -h / 2 + h * k / 6);
+      ctx.lineTo(borda + (r() - 0.5) * bw * 0.3, h / 2 + 2);
+      ctx.lineTo(lado > 0 ? w / 2 + 2 : -w / 2 - 2, h / 2 + 2); ctx.lineTo(lado > 0 ? w / 2 + 2 : -w / 2 - 2, -h / 2 - 2);
+      ctx.closePath();
+      ctx.fillStyle = pal.wafer; ctx.fill(); ctx.clip();
+      var p = Math.max(3, h * 0.15), lw = Math.max(1, p * 0.22);
+      ctx.fillStyle = pal.recheio;
+      for (var gx = x0 - p; gx < x0 + bw + p; gx += p) ctx.fillRect(gx, -h / 2, lw, h);
+      for (var gy = -h / 2 + p * 0.5; gy < h / 2; gy += p) ctx.fillRect(x0 - p, gy, bw + 2 * p, lw);
+      ctx.fillStyle = 'rgba(255,248,226,0.35)';
+      for (gx = x0 - p; gx < x0 + bw + p; gx += p) for (gy = -h / 2 + p * 0.5; gy < h / 2; gy += p) ctx.fillRect(gx + lw, gy + lw, p * 0.3, p * 0.3);
+      var sg = ctx.createLinearGradient(borda, 0, lado > 0 ? w / 2 : -w / 2, 0);
+      sg.addColorStop(0, 'rgba(70,36,12,0.4)'); sg.addColorStop(0.5, 'rgba(70,36,12,0)'); ctx.fillStyle = sg; ctx.fillRect(-w, -h, w * 2, h * 2);
+      ctx.restore();
+    });
+    ctx.restore();
+    gloss(ctx, -w * 0.12, -h * 0.3, w * 0.3, h * 0.1, 0, 0.3);
+    ctx.restore();
   }
 
   // ---------- FRUTAS ----------
   // Morango cortado ao meio (de comprido): casca vermelha, polpa clara com veios, miolo branco.
-  function strawberryHalf(ctx, r, s) {
+  // Folhinhas verdes (cálice) no topo do morango: o que mais diferencia morango de semente de romã no copo pequeno.
+  function strawberryLeaves(ctx, r, s, y, abre) {
+    ctx.save(); ctx.translate(0, y);
+    var n = 6;
+    for (var k = 0; k < n; k++) {
+      var a = -Math.PI / 2 + (k / (n - 1) - 0.5) * (abre || 2.6) + (r() - 0.5) * 0.25, L = s * (0.2 + r() * 0.08), lw = s * 0.07;
+      ctx.save(); ctx.rotate(a + Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(lw, -L * 0.45, 0, -L); ctx.quadraticCurveTo(-lw, -L * 0.45, 0, 0); ctx.closePath();
+      var g = ctx.createLinearGradient(0, 0, 0, -L); g.addColorStop(0, '#2f7a22'); g.addColorStop(1, '#5fb83c');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = 'rgba(190,240,150,0.55)'; ctx.lineWidth = Math.max(1, s * 0.01);
+      ctx.beginPath(); ctx.moveTo(0, -L * 0.1); ctx.lineTo(0, -L * 0.8); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#3d8a2a'; ctx.beginPath(); ctx.ellipse(0, -s * 0.02, s * 0.06, s * 0.035, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function strawberryHalf(ctx, r, s, folhas) {
     var w = s * (0.78 + r() * 0.12), h = s;
     ctx.save();
     function shape(k) {
@@ -376,25 +449,44 @@
     ctx.restore();
     // brilho de suco
     gloss(ctx, -w * 0.15, -h * 0.18, w * 0.16, h * 0.08, -0.4, 0.3);
+    if (folhas) strawberryLeaves(ctx, r, s, -h * 0.47);
     ctx.restore();
   }
-  // Pedaço de morango com casca e sementes (lado de fora).
-  function strawberryChunk(ctx, r, s) {
+  // Quarto de morango (vista de lado): formato de cone do morango, metade com a casca cheia de sementes amarelas
+  // e metade com a face cortada clara. Substitui o pedaço poligonal, que parecia semente de romã.
+  function strawberryWedge(ctx, r, s, folhas) {
+    var w = s * 0.62, h = s * 0.9;
     ctx.save();
-    shardPath(ctx, r, s * 0.5, 9, 0.12);
-    var g = ctx.createRadialGradient(-s * 0.15, -s * 0.15, s * 0.05, 0, 0, s * 0.6);
-    g.addColorStop(0, '#f2394a'); g.addColorStop(0.6, '#c8162a'); g.addColorStop(1, '#8e0b19');
-    ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
-    // face cortada (um lado mais claro)
-    ctx.fillStyle = 'rgba(255,170,175,0.55)'; ctx.beginPath(); ctx.moveTo(s * 0.05, -s * 0.6); ctx.lineTo(s * 0.6, -s * 0.2); ctx.lineTo(s * 0.6, s * 0.6); ctx.lineTo(s * 0.15, s * 0.6); ctx.closePath(); ctx.fill();
-    // sementes
-    for (var k = 0; k < 14; k++) {
-      var x = -s * 0.42 + r() * s * 0.5, y = -s * 0.42 + r() * s * 0.84;
-      ctx.fillStyle = 'rgba(120,10,20,0.6)'; ctx.beginPath(); ctx.ellipse(x, y + 1, s * 0.03, s * 0.022, 0.6, 0, 7); ctx.fill();
-      ctx.fillStyle = '#f3d36b'; ctx.beginPath(); ctx.ellipse(x, y, s * 0.018, s * 0.012, 0.6, 0, 7); ctx.fill();
+    function shape() {
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.5);
+      ctx.bezierCurveTo(-w * 0.6, h * 0.15, -w * 0.62, -h * 0.42, -w * 0.15, -h * 0.5);
+      ctx.lineTo(w * 0.15, -h * 0.5);
+      ctx.bezierCurveTo(w * 0.62, -h * 0.42, w * 0.6, h * 0.15, 0, h * 0.5);
+      ctx.closePath();
+    }
+    shape();
+    var g = ctx.createRadialGradient(-w * 0.2, -h * 0.15, s * 0.04, 0, 0, s * 0.6);
+    g.addColorStop(0, '#f23a4a'); g.addColorStop(0.6, '#cc1529'); g.addColorStop(1, '#8e0b19');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip();
+    // face cortada à direita
+    ctx.beginPath(); ctx.moveTo(w * 0.04, -h * 0.55); ctx.quadraticCurveTo(-w * 0.04, 0, w * 0.02, h * 0.55); ctx.lineTo(w, h * 0.55); ctx.lineTo(w, -h * 0.55); ctx.closePath();
+    var pg = ctx.createLinearGradient(0, 0, w * 0.5, 0);
+    pg.addColorStop(0, '#fbd6d4'); pg.addColorStop(0.45, '#f3878f'); pg.addColorStop(1, '#de3446');
+    ctx.fillStyle = pg; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,240,236,0.55)'; ctx.lineWidth = Math.max(1, s * 0.014); ctx.lineCap = 'round';
+    for (var k = 0; k < 4; k++) { var yy = -h * 0.3 + k * h * 0.2; ctx.beginPath(); ctx.moveTo(w * 0.06, yy); ctx.quadraticCurveTo(w * 0.2, yy + h * 0.04, w * 0.4, yy + h * 0.1); ctx.stroke(); }
+    // sementes na casca (em fileiras, com covinha)
+    for (var j = 0; j < 7; j++) for (var i = 0; i < 3; i++) {
+      var x = -w * 0.42 + i * w * 0.15 + (j % 2) * w * 0.07, y = -h * 0.38 + j * h * 0.12;
+      if (x > -w * 0.02) continue;
+      ctx.fillStyle = 'rgba(110,8,18,0.55)'; ctx.beginPath(); ctx.ellipse(x, y + 1, s * 0.028, s * 0.02, 0.4, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f5d76a'; ctx.beginPath(); ctx.ellipse(x, y, s * 0.017, s * 0.011, 0.4, 0, 7); ctx.fill();
     }
     ctx.restore();
-    gloss(ctx, -s * 0.15, -s * 0.2, s * 0.16, s * 0.08, -0.5, 0.6);
+    gloss(ctx, -w * 0.25, -h * 0.2, w * 0.12, h * 0.1, -0.3, 0.55);
+    if (folhas) strawberryLeaves(ctx, r, s * 0.8, -h * 0.48, 2.2);
     ctx.restore();
   }
   // Fatia transversal (redonda): anel vermelho, centro claro em estrela.
@@ -430,13 +522,13 @@
     ctx.save();
     // casca (aparece como meia-lua embaixo: a metade tem volume)
     ctx.save(); ctx.translate(0, s * 0.035); grapeOval(ctx, rx * 1.02, ry);
-    ctx.fillStyle = '#6f9428'; ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#4f9a24'; ctx.fill(); ctx.restore();
     grapeOval(ctx, rx, ry);
-    ctx.fillStyle = '#8db236'; ctx.fill();
+    ctx.fillStyle = '#76bd34'; ctx.fill();
     // polpa translúcida
     ctx.save(); grapeOval(ctx, rx * 0.88, ry * 0.92); ctx.clip();
     var g = ctx.createRadialGradient(0, -ry * 0.05, s * 0.02, 0, 0, ry);
-    g.addColorStop(0, '#f6fbdc'); g.addColorStop(0.4, '#e2f0a4'); g.addColorStop(0.8, '#c4dc6e'); g.addColorStop(1, '#adc957');
+    g.addColorStop(0, '#f3fde0'); g.addColorStop(0.4, '#d5f59e'); g.addColorStop(0.8, '#a9e05e'); g.addColorStop(1, '#8ccf44');
     ctx.fillStyle = g; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
     // feixe central do cabinho até o meio e fibras finas no comprido
     ctx.strokeStyle = 'rgba(255,255,236,0.75)'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineCap = 'round';
@@ -452,7 +544,7 @@
     ctx.save();
     grapeOval(ctx, rx, ry);
     var g = ctx.createRadialGradient(-rx * 0.3, -ry * 0.3, s * 0.02, 0, ry * 0.1, ry * 1.1);
-    g.addColorStop(0, '#f4fad6'); g.addColorStop(0.35, '#d3e78f'); g.addColorStop(0.75, '#9fbf4c'); g.addColorStop(1, '#6f9128');
+    g.addColorStop(0, '#f1fdd6'); g.addColorStop(0.35, '#c4ee86'); g.addColorStop(0.75, '#84c93f'); g.addColorStop(1, '#4f9423');
     ctx.fillStyle = g; ctx.fill();
     // brilho de translucidez embaixo (luz atravessando a uva)
     ctx.save(); grapeOval(ctx, rx, ry); ctx.clip();
@@ -734,20 +826,21 @@
   addSheet('oreo-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate(r() * 7); oreoShard(ctx, r, s * (0.7 + r() * 0.2), i % 2 === 0); });
   add('kitkat-tapete', 'tapete', T, T, function (ctx, W, H, r) { waferTapete(ctx, W, H, r, KITKAT, 60, 110, 2.6); });
   addSheet('kitkat-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 0.8); waferChunk(ctx, r, s * (0.75 + r() * 0.2), s * 0.32, KITKAT, i % 3 === 2 ? 0 : (i % 2 ? 1 : -1)); });
-  add('bis-tapete', 'tapete', T, T, function (ctx, W, H, r) { waferTapete(ctx, W, H, r, BIS, 44, 72, 1.3); });
-  addSheet('bis-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1); waferChunk(ctx, r, s * (0.5 + r() * 0.15), s * 0.4, BIS, i % 2 ? 1 : -1); });
+  add('bis-tapete', 'tapete', T, T, function (ctx, W, H, r) { waferTapete(ctx, W, H, r, BIS, 40, 62, 1.3, bisChunk, 0.55); });
+  addSheet('bis-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1); bisChunk(ctx, r, s * (0.5 + r() * 0.12), s * 0.4, BIS, [1, 0, -1, 2, 1][i % 5]); });
 
   add('morango-tapete', 'tapete', T, T, function (ctx, W, H, r) {
     frutaTapete(ctx, W, H, r, '#7d0b16', '#c2202f', 52, 66, 104, function (c, rr, s, kind) {
-      if (kind < 0.45) strawberryHalf(c, rr, s); else if (kind < 0.75) strawberryChunk(c, rr, s * 0.85); else strawberrySlice(c, rr, s * 0.9);
+      if (kind < 0.5) strawberryHalf(c, rr, s, kind < 0.22); else if (kind < 0.85) strawberryWedge(c, rr, s, kind < 0.62); else strawberrySlice(c, rr, s * 0.9);
     });
   });
   addSheet('morango-pecas', 5, 2, 128, function (ctx, r, s, i) {
     ctx.rotate((r() - 0.5) * 0.9);
-    if (i % 3 === 0) strawberryHalf(ctx, r, s * 0.9); else if (i % 3 === 1) strawberryChunk(ctx, r, s * 0.75); else strawberrySlice(ctx, r, s * 0.8);
+    var tipo = i % 5;
+    if (tipo === 0 || tipo === 2) strawberryHalf(ctx, r, s * 0.84, tipo === 0); else if (tipo !== 4) strawberryWedge(ctx, r, s * 0.84, tipo === 1); else strawberrySlice(ctx, r, s * 0.8);
   });
   add('uva-tapete', 'tapete', T, T, function (ctx, W, H, r) {
-    frutaTapete(ctx, W, H, r, '#6f8a2c', '#a2bd5a', 52, 60, 88, function (c, rr, s, kind) { if (kind < 0.7) grapeHalf(c, rr, s); else grapeWhole(c, rr, s * 0.9); });
+    frutaTapete(ctx, W, H, r, '#4f8f24', '#8fcf4f', 52, 60, 88, function (c, rr, s, kind) { if (kind < 0.7) grapeHalf(c, rr, s); else grapeWhole(c, rr, s * 0.9); });
   });
   addSheet('uva-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1.2); if (i % 3 === 1) grapeWhole(ctx, r, s * 0.72); else grapeHalf(ctx, r, s * 0.84); });
   add('banana-tapete', 'tapete', T, T, function (ctx, W, H, r) {

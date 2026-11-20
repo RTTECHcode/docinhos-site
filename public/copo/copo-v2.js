@@ -234,7 +234,8 @@
         : n === 4 ? [[-0.5, -0.32], [0.48, -0.42], [-0.18, 0.3], [0.36, 0.28]]
           : [[-0.55, -0.2], [0.05, -0.5], [0.55, -0.25], [-0.25, 0.35], [0.32, 0.38]];
       slots.slice(0, n).forEach(function (sl, i) {
-        var it = pecasT[i % pecasT.length], d = it.def, s = (d.tam || 90) * (0.9 + r() * 0.15) * (0.9 + sl[1] * 0.15);
+        // copo menor, topping proporcional (e cabe no enquadramento do copo: ver enquadre)
+        var it = pecasT[i % pecasT.length], d = it.def, s = (d.tam || 90) * (0.9 + r() * 0.15) * (0.9 + sl[1] * 0.15) * Math.min(1, m.cp.boca / 360);
         var espetado = d.pose === 'espetado';
         var monte = caldas.length ? (1 - Math.min(1, Math.hypot(sl[0] / 0.7, sl[1]))) * ry * 0.9 + 3 : 0;
         var x = g.cx + sl[0] * rx, ys = L + sl[1] * ry * 1.7 - monte;
@@ -518,6 +519,22 @@
   }
 
   // ---------- motor ----------
+  // Enquadramento (K3, M1): a parte do palco que aparece no canvas. Em vez do palco inteiro (o copo de 250 ml ficava
+  // com metade da altura vazia), mostra o copo com folga só para os toppings em cima e a sombra embaixo. Para o
+  // tamanho continuar perceptível, o enquadramento de um copo menor nunca fica abaixo de 75% do maior.
+  var RESERVA_TOPO = 100, RESERVA_BASE = 22, FOLGA_LADO = 30, MIN_REL = 0.75;
+  function enquadre(mapa, cp) {
+    var copos = (mapa && mapa.copo) || {}, maxH = 0, maxW = 0;
+    Object.keys(copos).forEach(function (k) {
+      maxH = Math.max(maxH, copos[k].altura + RESERVA_TOPO + RESERVA_BASE);
+      maxW = Math.max(maxW, copos[k].boca + FOLGA_LADO * 2);
+    });
+    if (!cp) return { x0: 0, y0: 0, w: PALCO_W, h: PALCO_H };
+    var h = Math.max(cp.altura + RESERVA_TOPO + RESERVA_BASE, maxH * MIN_REL);
+    var w = Math.max(cp.boca + FOLGA_LADO * 2, maxW * MIN_REL);
+    return { x0: PALCO_W / 2 - w / 2, y0: BASE_Y + RESERVA_BASE - h, w: w, h: h };
+  }
+
   function criar(cv, opcoes) {
     opcoes = opcoes || {};
     var mapa = opcoes.mapa || root.COPO_V2_ASSETS;
@@ -530,15 +547,16 @@
     var vista = null, atual = null, cacheVidro = {}, sprites = {}, anim = null, raf = 0, versao = 0;
     var medidor = null;
 
-    function medir() {
+    function medir(cp) {
       // até 2x: em tela 3x a diferença quase não aparece (texturas de foto) e cada troca custa ~40% menos
       var dpr = Math.min(root.devicePixelRatio || 1, opcoes.dprMax || 2);
       var r = cv.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
-      var s = Math.min(w / PALCO_W, h / PALCO_H);
+      var q = enquadre(mapa, cp || (atual && atual.cp));
+      var s = Math.min(w / q.w, h / q.h);
       var W = Math.round(w * dpr), H = Math.round(h * dpr);
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      var v = { k: s * dpr, ox: (w - PALCO_W * s) / 2 * dpr, oy: (h - PALCO_H * s) / 2 * dpr, W: W, H: H };
-      var mudou = !vista || v.k !== vista.k || v.W !== vista.W || v.H !== vista.H;
+      var v = { k: s * dpr, ox: ((w - q.w * s) / 2 - q.x0 * s) * dpr, oy: ((h - q.h * s) / 2 - q.y0 * s) * dpr, W: W, H: H };
+      var mudou = !vista || v.k !== vista.k || v.W !== vista.W || v.H !== vista.H || v.ox !== vista.ox || v.oy !== vista.oy;
       vista = v;
       if (mudou) { cacheVidro = {}; sprites = {}; }
       return v;
@@ -715,7 +733,7 @@
         if (minha !== versao) return;
         assentarToppings(novo, imgs);
         if (raf) { root.cancelAnimationFrame(raf); raf = 0; }
-        medir();
+        medir(novo.cp);
         var velho = atual; // animação interrompida: a nova começa do estado final da anterior
         anim = null;
         var spVelhos = sprites;
@@ -761,8 +779,10 @@
       var bg = x.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, '#ffe3ec'); bg.addColorStop(1, '#ffc7d8');
       x.fillStyle = bg; x.fillRect(0, 0, W, H);
-      var k = Math.min(W * 0.95 / PALCO_W, (H - 260) / PALCO_H);
-      var v = { k: k, ox: (W - PALCO_W * k) / 2, oy: 150 + (H - 260 - PALCO_H * k) / 2, W: W, H: H };
+      // B1: copo grande entre a logo (topo, até 190 px) e o @ (rodapé, a partir de ~1250 px)
+      var q = enquadre(mapa, m.cp), Y0 = 200, Y1 = H - 110;
+      var k = Math.min(W * 0.92 / q.w, (Y1 - Y0) / q.h);
+      var v = { k: k, ox: (W - q.w * k) / 2 - q.x0 * k, oy: Y0 + (Y1 - Y0 - q.h * k) / 2 - q.y0 * k, W: W, H: H };
       x.setTransform(v.k, 0, 0, v.k, v.ox, v.oy);
       D.vidroTras(x, m.g);
       x.save(); pathInterior(x, m.g, m.g.yR - 300); x.clip();
