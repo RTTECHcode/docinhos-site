@@ -3,7 +3,7 @@
    - A alça (DG.dragHandle) tem touch-action: none, então arrastar por ela não rola a página; o resto do cartão rola normalmente.
    - Alternativas sem arrastar: teclado (setas, Home/End na alça) e botões "Subir" / "Descer" (um toque na alça abre).
    - Atualização otimista: o item já aparece no lugar novo; se o servidor recusar, a lista volta ao estado anterior.
-   - Dado do servidor só entra na tela por textContent (nada de innerHTML). */
+   - Dado do servidor só entra na tela por textContent (sem HTML montado em texto). */
 (function () {
   const DG = window.DG;
   const { el } = DG;
@@ -167,9 +167,9 @@
       drag = null;
       cancelAnimationFrame(d.raf);
       try { handle.releasePointerCapture(d.pointerId); } catch { /* já solto */ }
-      handle.removeEventListener('pointermove', onMove);
-      handle.removeEventListener('pointerup', onUp);
-      handle.removeEventListener('pointercancel', onCancel);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onCancel);
       document.removeEventListener('keydown', onEsc, true);
       if (!d.active) { if (ok) toggleMoves(d.item, handle); return; } // toque sem arrastar
       d.item.style.transform = '';
@@ -205,9 +205,10 @@
       const r = item.getBoundingClientRect();
       drag = { item, handle, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, y: e.clientY, grab: e.clientY - r.top, active: false, raf: 0, scroller: scrollerOf(list), startOrder: ids() };
       try { handle.setPointerCapture(e.pointerId); } catch { /* sem captura */ }
-      handle.addEventListener('pointermove', onMove);
-      handle.addEventListener('pointerup', onUp);
-      handle.addEventListener('pointercancel', onCancel);
+      // No documento, não na alça: ao mudar o item de lugar no DOM o navegador solta a captura do ponteiro e a alça deixaria de receber os eventos.
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onCancel);
       document.addEventListener('keydown', onEsc, true);
     });
     // Teclado na alça: setas movem, Home/End vão ao começo/fim. Enter/Espaço (click) abrem Subir/Descer.
