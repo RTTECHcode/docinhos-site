@@ -79,29 +79,38 @@
       return e.p;
     }
     function get(src) { var e = src && CACHE[base + src]; return e && e.img ? e : null; }
-    // Silhueta desfocada da folha de peças (sombra pronta, desenhada com alpha).
+    // Silhueta desfocada da folha de peças (sombra pronta, desenhada com alpha). Feita em meia resolução: é borrada
+    // de qualquer jeito, e assim custa 1/4 (e.sombraF = escala da sombra em relação à folha).
     function sombra(src) {
       var e = get(src); if (!e) return null;
       if (!e.sombra) {
-        var c = canvas(e.img.width, e.img.height), x = c.getContext('2d');
-        if (FILTRO_OK) x.filter = 'blur(5px)';
-        x.drawImage(e.img, 0, 0);
+        var f = 0.5, c = canvas(e.img.width * f, e.img.height * f), x = c.getContext('2d');
+        if (FILTRO_OK) x.filter = 'blur(2.5px)';
+        x.drawImage(e.img, 0, 0, c.width, c.height);
         x.filter = 'none'; x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a0a04'; x.fillRect(0, 0, c.width, c.height);
-        e.sombra = c;
+        e.sombra = c; e.sombraF = c.width / e.img.width;
       }
       return e.sombra;
     }
-    // Pontos opacos de uma célula da folha (grade 24x24, coordenadas -0.5..0.5), para achar a silhueta da peça.
+    // Pontos opacos de cada célula da folha (grade 24x24, coordenadas -0.5..0.5), para achar a silhueta da peça.
+    // Lê a folha inteira de uma vez, num canvas de leitura (willReadFrequently: sem ida e volta à GPU por célula).
     function pontos(ref, idx) {
       var e = ref && get(ref.src); if (!e) return null;
       var n = ref.cols * ref.rows, i = idx % n;
-      e.pts = e.pts || {};
-      if (e.pts[i]) return e.pts[i];
-      var R = 24, c = canvas(R, R), x = c.getContext('2d'), cw = e.img.width / ref.cols, ch = e.img.height / ref.rows, d, out = [];
-      x.drawImage(e.img, (i % ref.cols) * cw, ((i / ref.cols) | 0) * ch, cw, ch, 0, 0, R, R);
-      try { d = x.getImageData(0, 0, R, R).data; } catch (er) { return (e.pts[i] = []); }
-      for (var yy = 0; yy < R; yy++) for (var xx = 0; xx < R; xx++) if (d[(yy * R + xx) * 4 + 3] > 100) out.push([(xx + 0.5) / R - 0.5, (yy + 0.5) / R - 0.5]);
-      return (e.pts[i] = out);
+      if (e.pts) return e.pts[i] || [];
+      var R = 24, W = R * ref.cols, H = R * ref.rows, c = canvas(W, H), x, d;
+      e.pts = [];
+      try {
+        x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(e.img, 0, 0, W, H);
+        d = x.getImageData(0, 0, W, H).data;
+      } catch (er) { return []; }
+      for (var k = 0; k < n; k++) {
+        var cx0 = (k % ref.cols) * R, cy0 = ((k / ref.cols) | 0) * R, out = [];
+        for (var yy = 0; yy < R; yy++) for (var xx = 0; xx < R; xx++) if (d[((cy0 + yy) * W + cx0 + xx) * 4 + 3] > 100) out.push([(xx + 0.5) / R - 0.5, (yy + 0.5) / R - 0.5]);
+        e.pts[k] = out;
+      }
+      return e.pts[i];
     }
     return { carregar: carregar, get: get, sombra: sombra, pontos: pontos };
   }
@@ -279,7 +288,8 @@
       var s = p.s;
       if (sombra) {
         var sh = imgs.sombra(p.src.src);
-        if (sh) { ctx.globalAlpha *= 0.45; ctx.drawImage(sh, sx, sy, cw, ch, -s / 2 + 2, -s / 2 + 4, s, s); ctx.globalAlpha /= 0.45; }
+        var f = e.sombraF || 1;
+        if (sh) { ctx.globalAlpha *= 0.45; ctx.drawImage(sh, sx * f, sy * f, cw * f, ch * f, -s / 2 + 2, -s / 2 + 4, s, s); ctx.globalAlpha /= 0.45; }
       }
       ctx.drawImage(e.img, sx, sy, cw, ch, -s / 2, -s / 2, s, s);
       ctx.restore();
@@ -521,7 +531,8 @@
     var medidor = null;
 
     function medir() {
-      var dpr = Math.min(root.devicePixelRatio || 1, opcoes.dprMax || 2.5);
+      // até 2x: em tela 3x a diferença quase não aparece (texturas de foto) e cada troca custa ~40% menos
+      var dpr = Math.min(root.devicePixelRatio || 1, opcoes.dprMax || 2);
       var r = cv.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
       var s = Math.min(w / PALCO_W, h / PALCO_H);
       var W = Math.round(w * dpr), H = Math.round(h * dpr);
@@ -567,12 +578,22 @@
       }
       return sp;
     }
-    function spritesDe(m) {
+    // Reaproveita o sprite da faixa que não mudou (mesmos níveis, vizinha de baixo e peças da borda): trocar só o
+    // topping, por exemplo, não redesenha nenhuma faixa.
+    function assinatura(m, f, i) {
+      var b = m.faixas[i - 1], l = f.pecasBorda.lista, p = l[0], s = f.pecasSup, q = s[0];
+      return [f.chave, f.semente, f.top, f.bot, b ? b.chave + ':' + b.top : '', i === m.faixas.length - 1 ? 1 : 0, m.cp.altura,
+        f.pecasBorda.dono || '', l.length, p ? p.x.toFixed(1) + ',' + p.y.toFixed(1) : '',
+        s.length, q ? q.x.toFixed(1) + ',' + q.y.toFixed(1) : ''].join('|');
+    }
+    function spritesDe(m, velhos) {
       var out = {};
       m.faixas.forEach(function (f, i) {
-        var dono = f.pecasBorda.dono;
+        var sig = assinatura(m, f, i), v = velhos && velhos[f.chave];
+        if (v && v.sig === sig) { out[f.chave] = v; return; }
         out[f.chave] = spriteFaixa(m, f, m.faixas[i - 1]);
-        out[f.chave].dono = dono;
+        out[f.chave].dono = f.pecasBorda.dono;
+        out[f.chave].sig = sig;
       });
       return out;
     }
@@ -698,7 +719,7 @@
         var velho = atual; // animação interrompida: a nova começa do estado final da anterior
         anim = null;
         var spVelhos = sprites;
-        sprites = spritesDe(novo);
+        sprites = spritesDe(novo, spVelhos);
         var animar = op.animar && !reduz && velho && velho.cp === novo.cp;
         if (animar) {
           var antes = {}, entram = {}, saem = [], topEntram = {}, topSaem = [];
@@ -800,7 +821,7 @@
             try {
               if (it.folha && imgs.get(it.src)) {
                 imgs.sombra(it.src);
-                for (var i = 0; i < it.folha.cols * it.folha.rows; i++) imgs.pontos(it.folha, i);
+                imgs.pontos(it.folha, 0); // lê a folha inteira de uma vez
               }
             } catch (e) { /* só aquecimento */ }
             n++; proxima();
