@@ -171,32 +171,89 @@
 
   function linksBox(product, catalog) {
     const box = el('div', { class: 'stack' });
-    // B4: a API devolve os vínculos sem ORDER BY, e o Postgres muda a ordem física ao atualizar uma linha. Para a lista não
-    // "pular", guardamos a ordem em que cada complemento apareceu pela primeira vez e sempre usamos essa ordem.
+    const linksSec = el('div', {});  // complementos, agrupados por grupo de escolha (arrastar dentro de cada grupo)
+    const groupsSec = el('div', {}); // grupos de escolha (arrastar para trocar a ordem)
+    // B4: a API pode devolver os vínculos em qualquer ordem física. Dentro de cada seção a ordem é a do painel (sort_order); no
+    // empate vale a ordem em que o complemento apareceu pela primeira vez, para a lista não "pular".
     const seen = new Map();
-    const paint = () => {
+    const byPos = (a, b) => (a.sort_order || 0) - (b.sort_order || 0) || seen.get(a.complement_id) - seen.get(b.complement_id);
+    const myGroups = () => catalog.groups.filter(g => g.product_id === product.id).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+    const comp = id => catalog.complements.find(c => c.id === id);
+    const saveOrder = body => DG.run(() => DG.api('reorder', { body }), 'Ordem salva.').then(r => !!r);
+
+    function linkRow(l, c, withHandle) {
+      return el('div', { class: 'card', 'data-sort-id': c.id }, el('div', { class: 'row between' },
+        withHandle ? DG.dragHandle(c.name) : null,
+        el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editLink(l, c) } },
+          el('strong', { class: 'wrap', text: c.name }),
+          el('p', { class: 'muted small', text: (c.kind === 'size' ? 'Tamanho' : 'Adicional') + ' - ' + DG.money(c.price_cents) + (c.kind === 'additional' ? ' - até ' + l.max_quantity : '') })),
+        DG.switchEl(!l.paused, 'Complemento ' + c.name + ' neste produto', async next => {
+          return !!(await DG.run(() => DG.api('link_toggle', { body: { product_id: product.id, complement_id: c.id, paused: !next } }))) && ((l.paused = !next), true);
+        })));
+    }
+    // Uma seção = um escopo de ordem no servidor (tamanhos, um grupo, ou os sem grupo). Arrastar vale só dentro dela.
+    function linkSection(title, hint, rows, scope) {
+      const many = rows.length > 1;
+      const list = el('div', { class: 'sort-list' }, ...rows.map(({ l, c }) => linkRow(l, c, many)));
+      if (many) {
+        DG.sortable(list, {
+          apply: ids => ids.forEach((cid, i) => { const l = catalog.links.find(x => x.product_id === product.id && x.complement_id === cid); if (l) l.sort_order = i; }),
+          save: ids => saveOrder({ type: 'links', product_id: product.id, ...scope, ids })
+        });
+      }
+      return [el('div', { class: 'sub-title' }, el('span', { class: 'wrap', text: title }), hint ? el('span', { class: 'muted small', text: hint }) : null),
+        rows.length ? list : el('p', { class: 'muted small', text: 'Nenhum complemento aqui.' })];
+    }
+    const paintLinks = () => {
       const links = catalog.links.filter(l => l.product_id === product.id);
       links.forEach(l => { if (!seen.has(l.complement_id)) seen.set(l.complement_id, seen.size); });
-      links.sort((a, b) => seen.get(a.complement_id) - seen.get(b.complement_id));
-      const groups = catalog.groups.filter(g => g.product_id === product.id);
-      const comp = id => catalog.complements.find(c => c.id === id);
+      links.sort(byPos);
       const rows = links.map(l => ({ l, c: comp(l.complement_id) })).filter(x => x.c);
-      box.replaceChildren(
+      const groups = myGroups();
+      const sections = [];
+      const sizes = rows.filter(x => x.c.kind === 'size');
+      if (sizes.length) sections.push(...linkSection('Tamanhos', 'escolha 1 na loja', sizes, { scope: 'sizes' }));
+      for (const g of groups) {
+        sections.push(...linkSection(g.label, 'escolher de ' + g.min_choices + ' a ' + g.max_choices, rows.filter(x => x.c.kind !== 'size' && x.l.group_id === g.id), { scope: 'group', group_id: g.id }));
+      }
+      const loose = rows.filter(x => x.c.kind !== 'size' && !groups.some(g => g.id === x.l.group_id));
+      if (loose.length) sections.push(...linkSection('Sem grupo', 'aparecem soltos, com + e -', loose, { scope: 'ungrouped' }));
+      const any = rows.length > 0;
+      linksSec.replaceChildren(
         el('h3', { class: 'section-title', text: 'Complementos deste produto' }),
-        ...(rows.length ? rows.map(({ l, c }) => el('div', { class: 'card' }, el('div', { class: 'row between' },
-          el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editLink(l, c) } },
-            el('strong', { class: 'wrap', text: c.name }),
-            el('p', { class: 'muted small', text: (c.kind === 'size' ? 'Tamanho' : 'Adicional') + ' - ' + DG.money(c.price_cents) + (c.kind === 'additional' ? ' - até ' + l.max_quantity : '') + (l.group_id ? ' - ' + ((groups.find(g => g.id === l.group_id) || {}).label || 'grupo') : ''), })),
-          DG.switchEl(!l.paused, 'Complemento ' + c.name + ' neste produto', async next => {
-            return !!(await DG.run(() => DG.api('link_toggle', { body: { product_id: product.id, complement_id: c.id, paused: !next } }))) && ((l.paused = !next), true);
-          })))) : [DG.empty('Nenhum complemento vinculado.')]),
-        el('button', { class: 'btn block', type: 'button', text: 'Vincular complemento', on: { click: addLink } }),
+        any ? el('p', { class: 'muted small sort-hint', text: 'Separados por grupo de escolha. Para mudar a ordem dentro de um grupo, arraste a alça de pontinhos (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }) : null,
+        ...(any ? sections : [DG.empty('Nenhum complemento vinculado.')]),
+        el('button', { class: 'btn block', type: 'button', text: 'Vincular complemento', on: { click: addLink } }));
+    };
+    const paintGroups = () => {
+      const groups = myGroups();
+      const many = groups.length > 1;
+      const list = el('div', { class: 'sort-list' }, ...groups.map(g => el('div', { class: 'card', 'data-sort-id': g.id }, el('div', { class: 'row between' },
+        many ? DG.dragHandle(g.label) : null,
+        el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editGroup(g) } },
+          el('strong', { class: 'wrap', text: g.label }), el('p', { class: 'muted small', text: 'Escolher de ' + g.min_choices + ' a ' + g.max_choices + ' - chave: ' + g.key }))))));
+      if (many) {
+        DG.sortable(list, {
+          // a ordem dos grupos também manda na lista de complementos acima: repinta só aquela parte
+          apply: ids => { ids.forEach((gid, i) => { const g = catalog.groups.find(x => x.id === gid); if (g) g.sort_order = i; }); paintLinksKeepScroll(); },
+          save: ids => saveOrder({ type: 'groups', product_id: product.id, ids })
+        });
+      }
+      groupsSec.replaceChildren(
         el('h3', { class: 'section-title', text: 'Grupos de escolha' }),
-        ...(groups.length ? groups.map(g => el('div', { class: 'card' }, el('div', { class: 'row between' },
-          el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editGroup(g) } },
-            el('strong', { class: 'wrap', text: g.label }), el('p', { class: 'muted small', text: 'Escolher de ' + g.min_choices + ' a ' + g.max_choices + ' - chave: ' + g.key }))))) : [DG.empty('Nenhum grupo de escolha.')]),
+        many ? el('p', { class: 'muted small sort-hint', text: 'Arraste a alça para mudar a ordem dos grupos na loja.' }) : null,
+        ...(groups.length ? [list] : [DG.empty('Nenhum grupo de escolha.')]),
         el('button', { class: 'btn block', type: 'button', text: 'Novo grupo', on: { click: () => editGroup(null) } }));
     };
+    const keepScroll = fn => {
+      const sc = box.closest('.sheet');
+      const top = sc ? sc.scrollTop : 0;
+      fn();
+      if (sc) sc.scrollTop = top;
+    };
+    const paintLinksKeepScroll = () => keepScroll(paintLinks);
+    const paint = () => { paintLinks(); paintGroups(); };
+    box.append(linksSec, groupsSec);
     // Repinta mantendo a posição de rolagem do pop-up (B4).
     const paintKeepScroll = () => {
       const sc = box.closest('.sheet');
@@ -237,8 +294,10 @@
           el('button', { class: 'btn primary block', type: 'button', text: 'Salvar', on: { click: async () => {
             const payload = { product_id: product.id, complement_id: c.id, paused: l.paused, max_quantity: Number(maxQ.value) || 1, group_id: group.value ? Number(group.value) : null };
             // B4: atualização otimista. Fecha e repinta na hora; se o servidor recusar, volta ao valor anterior e mostra o erro.
-            const prev = { max_quantity: l.max_quantity, group_id: l.group_id };
+            const prev = { max_quantity: l.max_quantity, group_id: l.group_id, sort_order: l.sort_order };
             l.max_quantity = payload.max_quantity; l.group_id = payload.group_id;
+            // trocou de grupo: o servidor põe o complemento no fim da lista do produto (aqui também, até o refresh)
+            if (prev.group_id !== payload.group_id) l.sort_order = Math.max(-1, ...catalog.links.filter(x => x.product_id === product.id).map(x => x.sort_order || 0)) + 1;
             close(); paintKeepScroll();
             if (await DG.run(() => DG.api('link_save', { body: payload }), 'Salvo.')) refresh();
             else { Object.assign(l, prev); paintKeepScroll(); }
@@ -251,12 +310,13 @@
     }
 
     function editGroup(g) {
+      const groups = myGroups();
       DG.sheet(g ? 'Editar grupo' : 'Novo grupo', (body, close) => {
         const label = el('input', { type: 'text', maxlength: 80, value: g ? g.label : '' });
         const key = el('input', { type: 'text', maxlength: 40, autocapitalize: 'none', value: g ? g.key : '' });
         const min = el('input', { type: 'number', inputmode: 'numeric', min: 0, max: 50, value: String(g ? g.min_choices : 0) });
         const max = el('input', { type: 'number', inputmode: 'numeric', min: 1, max: 50, value: String(g ? g.max_choices : 1) });
-        const order = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: String(g ? g.sort_order : 0) });
+        const order = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: String(g ? g.sort_order : Math.max(-1, ...groups.map(x => x.sort_order)) + 1) });
         body.append(
           el('label', { class: 'field' }, el('span', { text: 'Título (ex.: Escolha 2 recheios)' }), label),
           el('label', { class: 'field' }, el('span', { text: 'Chave (letras minúsculas, sem espaço)' }), key),
@@ -281,6 +341,8 @@
   DG.openProduct = function (productIn, catalog, defaultCategoryId, onDone) {
     const isNew = !productIn;
     const product = productIn ? { ...productIn } : { id: null, name: '', description: '', price_cents: null, category_id: defaultCategoryId || (catalog.categories[0] || {}).id, sort_order: 0, active: true, image_path: null };
+    // Produto novo vai para o fim da categoria (a ordem da loja é a do painel; depois dá para arrastar).
+    if (isNew) product.sort_order = Math.max(-1, ...catalog.products.filter(x => x.category_id === product.category_id).map(x => x.sort_order || 0)) + 1;
     let changed = false;
     const syncCatalog = patch => { const cur = catalog.products.find(x => x.id === product.id); if (cur) Object.assign(cur, patch); };
     DG.sheet(isNew ? 'Novo produto' : 'Editar produto', (body, close) => {

@@ -536,7 +536,7 @@ A.catalog = { m: 'GET', fn: async () => {
     q(`select c.id, c.name, c.price_cents, c.kind, c.active,
               (select count(*) from product_complements pc where pc.complement_id = c.id)::int as uses
          from complements c order by uses desc, c.name`),
-    q('select product_id, complement_id, max_quantity, group_id, paused, sort_order from product_complements'),
+    q('select product_id, complement_id, max_quantity, group_id, paused, sort_order from product_complements order by product_id, sort_order, complement_id'),
     q('select id, product_id, key, label, min_choices, max_choices, sort_order from product_groups order by product_id, sort_order, id'),
     getPinned(), getSettings()
   ]);
