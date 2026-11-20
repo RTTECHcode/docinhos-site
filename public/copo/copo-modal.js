@@ -21,6 +21,7 @@
   'use strict';
   var MAPA = root.COPO_V2_ASSETS || (typeof require === 'function' ? require('./copo-assets-map.js').COPO_V2_ASSETS : null);
   var LOGO = '/images/branding/logo.webp';
+  var ARQUIVO = 'meu-copo-docinhos-da-gigi.png';
 
   var LAYER_ORDER = ['copo', 'brigadeiro', 'recheio', 'fruta', 'complemento', 'topping'];
 
@@ -188,16 +189,29 @@
         }).catch(falhou);
       } catch (e) { falhou(); }
     }
+    // V9: foto 1080x1350 (formato do feed do Instagram). No celular abre o "Compartilhar" do sistema (dá para salvar
+    // nas fotos ou mandar direto); onde não houver, baixa o arquivo.
+    function baixar(blob) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = ARQUIVO;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    }
     salvar.addEventListener('click', function () {
       if (!vivo) return;
       salvar.disabled = true;
       copo.foto({ logo: LOGO }).then(function (blob) {
         if (!blob) throw new Error('foto');
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'meu-copo-docinhos-da-gigi.png';
-        document.body.appendChild(a); a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        var arq = null;
+        try { arq = new File([blob], ARQUIVO, { type: 'image/png' }); } catch (e) { arq = null; }
+        var toque = root.matchMedia && root.matchMedia('(pointer: coarse)').matches;
+        if (toque && arq && navigator.canShare && navigator.share && navigator.canShare({ files: [arq] })) {
+          return navigator.share({ files: [arq], title: 'Meu copo da Docinhos da Gigi' }).catch(function (e) {
+            if (!e || e.name !== 'AbortError') baixar(blob); // cancelou: não faz nada
+          });
+        }
+        baixar(blob);
       }).catch(function () { /* sem foto: o copo continua */ }).then(function () { salvar.disabled = false; });
     });
     // O tamanho do canvas acompanha o lugar dele (celular x computador, girar a tela).
