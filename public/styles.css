@@ -1097,7 +1097,14 @@ button.store-badge[hidden] { display: none; }
 }
 .pm-copo:empty { display: none; }
 .cp { position: relative; }
-.cp-palco { height: 45vh; height: 45svh; min-height: 220px; max-height: 520px; }
+/* K3 (A1): ~38% da tela, para sobrar ao menos ~35% para as opções entre o copo e o rodapé */
+.cp-palco { height: 38vh; height: 38svh; min-height: 170px; max-height: 440px; }
+/* Celular com o copo: painel um pouco mais alto e rodapé compacto (o botão já mostra o total: "Adicionar – R$ ...") */
+@media (max-width: 899px) {
+  .modal-panel.pm-lado { max-height: 94vh; max-height: 94dvh; }
+  .pm-lado .pm-foot .pm-total-row { display: none; }
+  .pm-lado .pm-foot { padding-top: 10px; }
+}
 .cp-canvas { display: block; width: 100%; height: 100%; }
 .cp-salvar {
   position: absolute; left: 0; top: 4px; /* canto de cima: o copo fica embaixo do palco e o X do modal à direita */
