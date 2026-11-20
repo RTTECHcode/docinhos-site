@@ -275,13 +275,6 @@
     });
   }
 
-  // ---------- Pontos: desde a v4 (N3) ficam na tela Clube (Mais > Clube de pontos). O desconto em reais acabou. ----------
-  function pointsCard() {
-    return el('div', { class: 'card stack' },
-      el('p', { class: 'wrap', text: 'Os pontos agora são trocados por prêmios do Clube. A regra de pontos e os prêmios ficam em Mais > Clube de pontos.' }),
-      el('button', { class: 'btn block', type: 'button', text: 'Abrir o Clube', on: { click: () => DG.go('club') } }));
-  }
-
   // ---------- Encomendas, prazo e selo (v4 N10 e N11) ----------
   // Limites vêm na resposta (settings.limits); o servidor confere tudo de novo. Manda só o que mudou.
   const fmtMin = m => (m >= 60 && m % 60 === 0 ? (m / 60) + ' h' : m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min');
@@ -455,7 +448,6 @@
         el('h2', { class: 'section-title', text: 'Horários e fechamento da loja' }), hoursSection(catalog),
         el('h2', { class: 'section-title', text: 'Frete' }), shippingCard(),
         el('h2', { class: 'section-title', text: 'Encomendas e prazo de entrega' }), orderSettingsCard(),
-        el('h2', { class: 'section-title', text: 'Clube de pontos' }), pointsCard(),
         el('h2', { class: 'section-title', text: 'Links do Google e do Instagram' }), reviewCard(),
         el('h2', { class: 'section-title', text: 'Loja' }), DG.storeCard(catalog),
         el('h2', { class: 'section-title', text: 'Segurança' }), securityCard());

@@ -41,7 +41,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     copo.forEach((l, i) => assert.equal(l[4], i, 'ordem sequencial em ' + l[1]));
     const byKey = k => copo.filter(l => l[3] === k).map(l => l[1]);
     assert.deepEqual(copo.filter(l => l[3] === null).map(l => l[1]), ['Copo 250ml', 'Copo 300ml', 'Copo 500ml']);
-    assert.deepEqual(byKey('brigadeiro'), ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo']);
+    assert.deepEqual(byKey('brigadeiro'), ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo', 'Brigadeiro de Maracujá']);
     assert.deepEqual(byKey('fruta'), ['Fruta - Banana', 'Fruta - Uva', 'Fruta - Morango']);
     assert.deepEqual(byKey('recheio'), ['Recheio de Brownie', 'Recheio de Pedaços de Oreo', 'Recheio de Kitkat', 'Recheio de Bis']);
     assert.equal(byKey('topping')[0], 'Topping - Pedaço de Brownie');

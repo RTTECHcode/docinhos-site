@@ -23,6 +23,7 @@ const MODAL_MS = 300; // um pouco acima da transição de 280ms do CSS
 let menu = [];
 let activeProduct = null;
 let sel = { size: null, extras: {} };
+let copoVivo = null; // copo ao vivo v2: desenho do "Monte seu copo" no modal do produto (public/copo/copo-modal.js); null = sem desenho
 let pmGroups = []; // grupos de escolha do produto aberto: { id, label, min, max, opts[] }
 
 const brl = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -217,7 +218,7 @@ fetch('/api/menu').then(r => { if (!r.ok) throw 0; return r.json(); }).then(data
   setClubInfo(data.club);
   setEta(data.delivery_eta_min, data.delivery_eta_max);
   setScheduling(data.scheduling);
-  setShipping(data.shipping);
+  renderInfo();
   renderCats();
   renderMenu();
   observeCats();
@@ -342,6 +343,7 @@ document.addEventListener('click', e => {
 });
 
 function openProduct(id, opener) {
+  if (copoVivo) { copoVivo.destroy(); copoVivo = null; }
   activeProduct = findProduct(id);
   if (!activeProduct) return;
   // v4 N2: "Volto logo" (paused) abre para ver detalhes e complementos, mas não entra no carrinho (o servidor também recusa).
@@ -359,11 +361,16 @@ function openProduct(id, opener) {
     const max = Number(g.maxChoices) > 0 ? Math.min(Number(g.maxChoices), free) : free;
     return { id: Number(g.id), label: String(g.label || ''), min: Math.min(Math.max(0, Number(g.minChoices) || 0), max), max, opts };
   }).filter(g => g.opts.length);
+  // v5: no "Monte seu copo" (tem grupo de brigadeiro) as etapas seguem as camadas do copo, de baixo para cima:
+  // brigadeiro, recheio, fruta, complementos, topping (recheio sempre antes da fruta). Outros produtos: ordem do painel.
+  const comCopo = !!(window.CopoModal && CopoModal.eligible(activeProduct));
+  if (comCopo) pmGroups = CopoModal.sortGroups(pmGroups);
   const grouped = new Set(pmGroups.flatMap(g => g.opts.map(o => o.id)));
   const loose = extras.filter(c => !grouped.has(c.id));
 
   document.querySelector('#product-modal-body').innerHTML = `
     <div class="pm-photo">${activeProduct.imagePath ? `<img src="${esc(encodeURI(activeProduct.imagePath))}" alt="${esc(activeProduct.name)}" width="200" height="200" decoding="async">` : ''}</div>
+    ${comCopo ? '<div class="pm-copo" id="pm-copo"></div>' : ''}
     <h3 class="pm-name" id="pm-name">${esc(activeProduct.name)}</h3>
     ${activeProduct.best_seller === true ? '<p class="best-tag pm-best">Mais pedido</p>' : ''}
     ${activeProduct.description ? `<p class="pm-desc">${esc(activeProduct.description)}</p>` : ''}
@@ -382,14 +389,18 @@ function openProduct(id, opener) {
     ${pmGroups.map(g => `
       <div class="comp-group choice-group" data-gid="${g.id}" role="group" aria-labelledby="gt-${g.id}">
         <div class="group-head"><h4 id="gt-${g.id}">${esc(g.label)}</h4><span class="group-count" data-gcount aria-live="polite">0/${g.max}</span></div>
-        <p class="hint">${g.min ? `Escolha ${g.min === g.max ? g.max : `de ${g.min} a ${g.max}`}` : `Escolha até ${g.max}`}</p>
+        <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) : `Até ${g.max}, opcional`}</p>
         <p class="group-error" data-gerr role="alert" hidden></p>
-        <div class="chips">
-          ${g.opts.map(o => `
-            <label class="chip${o.unavailable ? ' is-unavailable' : ''}">
+        <div class="chips${comCopo ? ' chips-foto' : ''}">
+          ${g.opts.map(o => {
+            // copo ao vivo v2 (V7): no "Monte seu copo" cada opção mostra a foto do ingrediente com o nome embaixo
+            const foto = comCopo ? CopoModal.fotoDe(CopoModal.classifyItem(o.name, g.label), o.name) : null;
+            return `
+            <label class="chip${o.unavailable ? ' is-unavailable' : ''}${foto ? ' chip-com-foto' : ''}">
               <input type="checkbox" data-opt="${o.id}" data-opt-group="${g.id}" aria-disabled="${o.unavailable ? 'true' : 'false'}" ${o.unavailable ? 'disabled' : ''}>
-              <span class="chip-text"><span class="chip-name">${esc(stripPrefix(o.name))}</span>${o.unavailable ? '<span class="unavail-tag">Indisponível</span>' : priceTag(o)}</span>
-            </label>`).join('')}
+              <span class="chip-text">${foto ? `<span class="chip-foto${foto.folha ? ` chip-folha-${foto.folha}` : ''}"><img src="${esc(foto.src)}" alt="" width="64" height="64" loading="lazy" decoding="async"></span>` : ''}<span class="chip-name">${esc(stripPrefix(o.name))}</span>${o.unavailable ? '<span class="unavail-tag">Indisponível</span>' : priceTag(o)}</span>
+            </label>`;
+          }).join('')}
         </div>
       </div>`).join('')}
     ${loose.length ? `
@@ -408,16 +419,31 @@ function openProduct(id, opener) {
       </div>` : ''}
     <div class="pm-foot">
     <div class="pm-total-row"><span>Total</span><span id="pm-total"></span></div>
-    ${paused ? '<p class="pm-paused-note" id="pm-paused-note">Volto logo! Este doce está pausado agora e não pode ser pedido. Dá uma olhada nos outros do cardápio.</p>' : ''}
+    ${paused ? '<p class="pm-paused-note" id="pm-paused-note">Volto logo! Este doce não pode ser pedido no momento, mas volta em breve. Você pode escolher outro no cardápio.</p>' : ''}
     <button type="button" class="button primary full" id="pm-add" ${paused ? 'disabled aria-describedby="pm-paused-note"' : sizes.length && !firstSize ? 'disabled' : ''}>${paused ? 'Indisponível no momento' : 'Adicionar'}</button>
     </div>`;
+  // Copo ao vivo v2: é só desenho; se não montar (ou falhar depois), a foto do produto volta e o modal segue como antes (V8).
+  const copoHost = comCopo ? document.querySelector('#pm-copo') : null;
+  const painelProduto = document.querySelector('#product-modal .modal-panel');
+  const fotoProduto = document.querySelector('#product-modal-body .pm-photo');
+  const semCopo = () => {
+    copoVivo = null;
+    if (painelProduto) painelProduto.classList.remove('pm-lado');
+    if (fotoProduto) fotoProduto.hidden = false;
+    if (copoHost) copoHost.remove();
+  };
+  if (copoHost) copoVivo = CopoModal.mount(copoHost, activeProduct, { aoFalhar: semCopo });
+  if (!copoVivo && copoHost) copoHost.remove();
+  if (fotoProduto) fotoProduto.hidden = !!copoVivo; // o copo toma o lugar da foto
+  // no computador o copo fica numa coluna à esquerda das opções (maior); se não montou, o painel volta ao normal
+  if (painelProduto) painelProduto.classList.toggle('pm-lado', !!copoVivo);
   updatePmTotal();
   openModal('#product-modal', { opener });
 }
 
 // Só exibição: dentro dos grupos o título já diz "Fruta"/"Topping". Carrinho e pedido seguem por id (e nome completo).
 const stripPrefix = n => String(n).replace(/^(Fruta|Topping) - /, '');
-const priceTag = c => c.priceCents ? `<span class="comp-price">+ ${brl(c.priceCents)}</span>` : '<span class="comp-price free">sem custo</span>';
+const priceTag = c => c.priceCents ? `<span class="comp-price">+ ${brl(c.priceCents)}</span>` : ''; // v5: item sem valor mostra só o nome (sem "sem custo")
 const groupCount = g => g.opts.reduce((n, o) => n + (sel.extras[o.id] ? 1 : 0), 0);
 function groupRoot(g) { return document.querySelector(`[data-gid="${g.id}"]`); }
 function refreshGroup(g) {
@@ -432,6 +458,7 @@ function refreshGroup(g) {
   err.hidden = true;
   err.textContent = '';
   root.querySelectorAll('[data-opt]').forEach(i => i.setAttribute('aria-disabled', String(full && !i.checked)));
+  updatePmTotal(); // Q3: o botão Adicionar acompanha os mínimos de cada etapa
 }
 
 function pmTotalCents() {
@@ -447,8 +474,24 @@ function updatePmTotal() {
   const el = document.querySelector('#pm-total');
   if (el && activeProduct) el.textContent = brl(pmTotalCents());
   const add = document.querySelector('#pm-add');
-  if (add && activeProduct && !activeProduct.paused) add.textContent = `Adicionar – ${brl(pmTotalCents())}`;
+  if (add && activeProduct && !activeProduct.paused) {
+    add.textContent = `Adicionar – ${brl(pmTotalCents())}`;
+    // Q3: fica com cara de desabilitado até cumprir os mínimos (aria-disabled, não disabled: o clique ainda mostra o aviso)
+    const falta = pmGroups.some(g => groupCount(g) < g.min) || ((activeProduct.complements || []).some(c => c.kind === 'size') && !sel.size);
+    add.setAttribute('aria-disabled', String(falta));
+  }
+  // copo ao vivo v2: acompanha tamanho e escolhas (o módulo guarda a ordem de escolha e anima entrar e sair)
+  if (copoVivo && activeProduct) copoVivo.update(sel);
 }
+// Ao fechar o produto, o copo sai depois da animação de fechar (destroy tira o desenho do DOM e para a animação).
+modalHooks['#product-modal'] = {
+  open() {},
+  close() {
+    const c = copoVivo;
+    copoVivo = null;
+    if (c) setTimeout(() => c.destroy(), MODAL_MS + 100);
+  }
+};
 
 document.addEventListener('click', e => {
   if (!activeProduct || !e.target.closest('#product-modal')) return;
@@ -469,8 +512,7 @@ document.addEventListener('click', e => {
     // opt.checked já é o NOVO estado; groupCount ainda não conta esta opção
     if (opt.checked && groupCount(g) >= g.max) { e.preventDefault(); return; } // limite do grupo
     if (opt.checked) sel.extras[Number(opt.dataset.opt)] = 1; else delete sel.extras[Number(opt.dataset.opt)];
-    refreshGroup(g);
-    updatePmTotal();
+    refreshGroup(g); // já chama updatePmTotal()
     return;
   }
   const plus = e.target.closest('[data-plus]');
@@ -635,9 +677,10 @@ function addRecent(order) {
 }
 const recentBtn = document.querySelector('#recent-btn');
 const recentCountEl = document.querySelector('#recent-count');
+let recentOff = false; // v5: cliente logado não vê "Pedidos recentes" no topo (acompanha pelo botão flutuante e por Minha conta)
 function renderRecentBtn() {
   const n = loadRecent().length;
-  recentBtn.hidden = n === 0;
+  recentBtn.hidden = n === 0 || recentOff;
   recentCountEl.textContent = String(n);
   recentBtn.setAttribute('aria-label', n > 1 ? `Pedidos recentes (${n})` : 'Pedidos recentes');
 }
@@ -724,6 +767,8 @@ function topLink(text, href, cls) {
 }
 function renderAccount() {
   accountAreaEl.replaceChildren();
+  recentOff = !!account;
+  renderRecentBtn();
   if (!account) {
     // V6: visitante só vê "Entrar"; "Criar conta" fica na tela de entrada (/conta/) e no convite de pontos do checkout
     accountAreaEl.append(topLink('Entrar', '/conta/', 'primary'));
@@ -880,7 +925,6 @@ const fullAddress = () => {
   return `${field('address').value.trim()}, ${num}${comp ? ' - ' + comp : ''}${area ? ' - ' + area : ''}`.slice(0, 200);
 };
 const quoteKey = () => [digitsOf(field('cep').value), fullAddress()].join('|');
-const kmText = n => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 function showQuote(msg, kind) {
   quoteBoxEl.textContent = msg;
   quoteBoxEl.className = 'quote-box' + (kind ? ' ' + kind : '');
@@ -892,7 +936,7 @@ function quoteErrorText(status, d) {
   if (code === 'invalid_address') return 'Endereço inválido. Confira a rua e o número.';
   if (code === 'cep_not_found') return 'CEP não encontrado. Confira o CEP digitado.';
   if (code === 'address_not_found') return 'Não encontramos esse endereço. Confira a rua, o número e o CEP.';
-  if (code === 'out_of_area') return `Esse endereço fica fora da nossa área de entrega${d.max_km ? ` (até ${kmText(d.max_km)} km)` : ''}. Você pode escolher retirada.`;
+  if (code === 'out_of_area') return `Esse endereço fica fora da nossa área de entrega. Você pode escolher retirada.`;
   if (code === 'origin_unavailable' || status === 503) return 'O cálculo do frete está indisponível agora. Tente de novo em instantes ou escolha retirada.';
   if (status === 429) return 'Muitas consultas de frete. Aguarde um instante e tente de novo.';
   return 'Não foi possível calcular o frete agora. Tente de novo em instantes.';
@@ -917,8 +961,7 @@ async function runQuote() {
     if (mine !== quoteSeq || key !== quoteKey()) return null; // o endereço mudou no meio do caminho
     if (!r.ok || !Number.isInteger(d.fee_cents)) { quote = null; showQuote(quoteErrorText(r.status, d), 'warn'); renderPoints(); renderSummary(); return null; }
     quote = { key, km: Number(d.km), fee_cents: d.fee_cents, band: d.faixa || null };
-    const faixa = quote.band && quote.band.max_km ? ` · faixa até ${kmText(quote.band.max_km)} km` : '';
-    showQuote(`Distância: ${kmText(quote.km)} km${faixa} · Frete: ${brl(quote.fee_cents)}`, 'ok');
+    showQuote('', ''); // v5: o valor do frete aparece só no resumo (uma linha única), sem distância nem faixa
     renderPoints();
     renderSummary();
     return quote;
@@ -976,6 +1019,16 @@ cepInput.addEventListener('input', () => {
   lookupCep();
 });
 addressFieldEl.addEventListener('input', invalidateQuote);
+// frete automático: assim que CEP, rua e número estão preenchidos, calcula sozinho (espera a pessoa parar de digitar)
+let autoQuoteTimer = null;
+function autoQuote() {
+  clearTimeout(autoQuoteTimer);
+  autoQuoteTimer = setTimeout(() => {
+    if (isPickup()) return;
+    if (digitsOf(cepInput.value).length === 8 && field('address').value.trim().length >= 3 && field('address_number').value.trim() && (!quote || quote.key !== quoteKey())) runQuote();
+  }, 700);
+}
+addressFieldEl.addEventListener('input', e => { if (e.target.name !== 'complement') autoQuote(); });
 // ao terminar de preencher (sai do campo), calcula sozinho se estiver tudo pronto
 addressFieldEl.addEventListener('change', e => {
   if (e.target.name === 'complement') return;
@@ -994,10 +1047,19 @@ function fillSummary(el, v) {
     el.append(d);
   };
   row('Subtotal', brl(v.subtotal));
-  row('Frete', v.fee == null ? 'calcule acima' : v.pickup ? 'R$ 0,00 (retirada)' : brl(v.fee));
+  // v5: o frete só entra no resumo depois da cotação (ou na resposta do servidor); retirada grátis não mostra linha
+  if (v.fee != null && !v.pickup) {
+    row('Frete', brl(v.fee));
+    if (v.canRecalc) { // botãozinho discreto ao lado do frete: recalcula (corrige qualquer cotação velha)
+      const r = el.lastChild.firstChild, rb = document.createElement('button');
+      rb.type = 'button'; rb.className = 'fee-recalc'; rb.textContent = '↻'; rb.title = 'Recalcular frete'; rb.setAttribute('aria-label', 'Recalcular frete');
+      rb.addEventListener('click', () => runQuote());
+      r.append(' ', rb);
+    }
+  }
   for (const r of v.rewards || []) row(`Prêmio do Clube: ${r.qty}x ${rewardName(r)}`, `grátis (${ptsText(r.points)})`, 'sum-reward');
   if (v.discount > 0) row(v.couponCode ? `Cupom ${v.couponCode}` : 'Desconto', '− ' + brl(v.discount), 'sum-discount');
-  row(v.fee == null ? 'Total (sem frete)' : 'Total', brl(v.total), 'sum-total');
+  row('Total', brl(v.total), 'sum-total');
 }
 function currentFee() { return isPickup() ? 0 : (quote && quote.key === quoteKey() ? quote.fee_cents : null); }
 /* Subtotal: o calculado pelo servidor para este carrinho (prévia de pontos ou do cupom) assim que chega; antes disso, a soma dos
@@ -1012,7 +1074,7 @@ function renderSummary() {
   const sub = currentSubtotal();
   const fee = currentFee();
   const discount = currentDiscount();
-  fillSummary(document.querySelector('#payment-summary'), { subtotal: sub, fee, pickup: isPickup(), discount, total: sub + (fee || 0) - discount, couponCode: discount > 0 ? coupon.code : null, rewards: chosenRewardList() });
+  fillSummary(document.querySelector('#payment-summary'), { subtotal: sub, fee, pickup: isPickup(), canRecalc: true, discount, total: sub + (fee || 0) - discount, couponCode: discount > 0 ? coupon.code : null, rewards: chosenRewardList() });
 }
 
 /* v4 N3: Clube da Gigi. Os pontos viram prêmios (doces) escolhidos no checkout; o desconto em reais (use_points) acabou.
@@ -1424,37 +1486,20 @@ function couponOnOpen() {
   toast(`Cupom ${code} guardado! Ele é conferido quando você finalizar o pedido.`, 5000);
 })();
 
-/* ---------- v4 U-03/X-06, U-04, U-05, N11: loja fechada no topo, faixa de confiança, prazo e frete ----------
+/* ---------- v4 U-03/X-06, U-04, U-05, N11: loja fechada no topo, faixa de confiança e prazo ----------
    Tudo vem do servidor (/api/menu e /api/store?a=state); aqui só se monta o texto. */
-let shipping = null;  // { bands: [{ max_km, fee_cents }], maxKm, pickupFeeCents }
 let storeHours = null; // [{ weekday, opens, closes }]
 const closedStripEl = document.querySelector('#closed-strip');
 const closedStripTextEl = document.querySelector('#closed-strip-text');
 const closedStripBtnEl = document.querySelector('#closed-strip-btn');
 const cartClosedEl = document.querySelector('#cart-closed');
-const cartInfoEl = document.querySelector('#cart-info');
 const checkoutEtaEl = document.querySelector('#checkout-eta');
-function setShipping(s) {
-  const ok = s && Array.isArray(s.bands) && s.bands.length && s.bands.every(b => b && Number.isFinite(Number(b.max_km)) && Number.isInteger(b.fee_cents));
-  shipping = ok ? s : null;
-  renderInfo();
-}
-const brlShort = c => (c % 100 ? brl(c) : 'R$ ' + c / 100);
-// "até 10 km: de R$ 6 a R$ 14"
-function shipText() {
-  if (!shipping) return '';
-  const fees = shipping.bands.map(b => b.fee_cents);
-  const min = Math.min(...fees), max = Math.max(...fees);
-  const km = kmText(Number(shipping.maxKm) || shipping.bands[shipping.bands.length - 1].max_km);
-  return `até ${km} km: ${min === max ? brlShort(min) : `de ${brlShort(min)} a ${brlShort(max)}`}`;
-}
-const pickupText = () => (shipping && shipping.pickupFeeCents > 0 ? `Retirada: ${brlShort(shipping.pickupFeeCents)}` : 'Retirada grátis');
-// Horário de hoje (São Paulo): "10:00 às 22:00" ou "fechado hoje".
+// Horário de hoje (São Paulo): "10:00 às 22:00" ou "fechado" (a faixa mostra "Hoje fechado").
 function todayHoursText() {
   if (!Array.isArray(storeHours)) return '';
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: SP_TZ, weekday: 'short' }).format(new Date()));
   const rows = storeHours.filter(h => h && h.weekday === wd && /^\d{2}:\d{2}$/.test(h.opens) && /^\d{2}:\d{2}$/.test(h.closes));
-  return rows.length ? rows.map(h => `${h.opens} às ${h.closes}`).join(' e ') : 'fechado hoje';
+  return rows.length ? rows.map(h => `${h.opens} às ${h.closes}`).join(' e ') : 'fechado';
 }
 function closedText(where) {
   const base = closedMessage(store || {});
@@ -1476,25 +1521,57 @@ function renderInfo() {
   document.querySelector('#trust-hours').hidden = !hours;
   document.querySelector('#trust-hours-text').textContent = hours;
   document.querySelector('#trust-eta').hidden = !etaText();
-  document.querySelector('#trust-eta-text').textContent = etaText() ? `chega em ${etaText()}` : '';
-  document.querySelector('#trust-ship').hidden = !shipText();
-  document.querySelector('#trust-ship-text').textContent = shipText() ? `${shipText()} · ${pickupText().toLowerCase()}` : '';
-  balanceTrust();
-  // carrinho: prazo e frete
-  const parts = [etaText() && `Entrega em ${etaText()}`, shipText() && `frete ${shipText()}`, shipping && pickupText()].filter(Boolean);
-  cartInfoEl.hidden = !parts.length || !cart.length;
-  cartInfoEl.textContent = parts.length ? parts.join(' · ') + '. O frete exato aparece no checkout.' : '';
+  document.querySelector('#trust-eta-text').textContent = etaText() || '';
+  // v5: o carrinho não mostra prazo nem frete; o frete aparece só no checkout, depois do endereço.
   // checkout: prazo quando "Quando?" não aparece
   checkoutEtaEl.hidden = !etaText() || !!scheduling;
   checkoutEtaEl.textContent = etaText() ? `${isPickup() ? 'Pronto para retirar' : 'Entrega'} em ${etaText()}, depois da confirmação do pagamento.` : '';
 }
-// Achado do A5 (F4): na grade de 2 colunas do celular, o último cartão visível ficava sozinho. Com número ímpar de cartões, o último ocupa a linha toda.
-function balanceTrust() {
-  const items = [...document.querySelectorAll('#trust > li')];
-  items.forEach(li => li.classList.remove('trust-wide'));
-  const shown = items.filter(li => !li.hidden);
-  if (shown.length % 2) shown[shown.length - 1].classList.add('trust-wide');
+/* ---------- v5: popup com o horário da semana (abre pelo selo "Loja aberta/fechada" e pelo "Hoje" da faixa) ---------- */
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const hoursCtaEl = document.querySelector('#hours-cta');
+function spWeekday() {
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: SP_TZ, weekday: 'short' }).format(new Date()));
 }
+function renderHours() {
+  const today = spWeekday();
+  const status = document.querySelector('#hours-status');
+  status.className = 'hours-status ' + (store ? (store.open ? 'open' : 'closed') : '');
+  status.textContent = !store ? '' : store.open ? 'Estamos abertos agora.' : closedMessage(store);
+  const list = document.querySelector('#hours-list');
+  list.replaceChildren();
+  // começa em segunda; domingo fica por último
+  for (const wd of [1, 2, 3, 4, 5, 6, 0]) {
+    const rows = (storeHours || []).filter(h => h && h.weekday === wd && /^\d{2}:\d{2}$/.test(h.opens) && /^\d{2}:\d{2}$/.test(h.closes));
+    const li = document.createElement('li');
+    if (wd === today) li.className = 'today';
+    const day = document.createElement('span');
+    day.className = 'hours-day';
+    day.textContent = WEEKDAYS[wd] + (wd === today ? ' (hoje)' : '');
+    const time = document.createElement('span');
+    time.className = 'hours-time' + (rows.length ? '' : ' off');
+    time.textContent = rows.length ? rows.map(h => `${h.opens} às ${h.closes}`).join(' e ') : 'Fechado';
+    li.append(day, time);
+    list.append(li);
+  }
+  const eta = document.querySelector('#hours-eta');
+  eta.hidden = !etaText();
+  eta.textContent = etaText() ? `Entrega em ${etaText()}, depois da confirmação do pagamento.` : '';
+  // loja fechada com agendamento: o botão leva direto a agendar o pedido
+  hoursCtaEl.textContent = store && !store.open && scheduling ? 'Agendar meu pedido' : 'Ver o cardápio';
+}
+modalHooks['#hours-modal'] = { open: renderHours, close() {} };
+function openHours(e) { openModal('#hours-modal', { opener: e.currentTarget }); }
+storeBadgeEl.addEventListener('click', openHours);
+document.querySelector('#trust-hours-btn').addEventListener('click', openHours);
+hoursCtaEl.addEventListener('click', () => {
+  const schedule = store && !store.open && scheduling;
+  requestClose('#hours-modal', () => {
+    if (schedule) closedStripBtnEl.click();
+    else scrollToEl(document.getElementById('cardapio'), '#cardapio');
+  });
+});
+
 closedStripBtnEl.addEventListener('click', () => {
   if (cart.length) { confirmRmKey = null; renderCart(); openModal('#cart-modal', { opener: closedStripBtnEl }); return; }
   scrollToEl(document.getElementById('cardapio'), '#cardapio');

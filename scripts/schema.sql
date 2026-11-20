@@ -453,3 +453,30 @@ alter table categories add column if not exists icon text;
 -- v5 (copo-v2): ordem dos complementos dentro de cada produto, definida no painel (arrastar). Loja ordena por tipo, ordem, nome.
 -- Migração: scripts/migracoes/migrate-2026-11-20-copo-v2-ordem.js (preenche a ordem atual por tipo e nome).
 alter table product_complements add column if not exists sort_order integer not null default 0;
+
+-- v5 B4: promoções por WhatsApp com mensagem livre (modelos, campanhas e lista de envio). Sem API paga: a Gigi abre o wa.me e marca como enviado.
+create table if not exists whatsapp_templates (
+     id serial primary key,
+     name text not null,
+     body text not null,
+     created_by text,
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   );
+create table if not exists whatsapp_campaigns (
+     id serial primary key,
+     name text not null,
+     message text not null,
+     coupon_id integer references coupons(id) on delete set null,
+     coupon_code text,
+     audience jsonb not null,
+     created_by text,
+     created_at timestamptz not null default now()
+   );
+create table if not exists whatsapp_campaign_targets (
+     campaign_id integer not null references whatsapp_campaigns(id) on delete cascade,
+     customer_id integer not null references customers(id) on delete cascade,
+     sent_at timestamptz,
+     sent_by text,
+     primary key (campaign_id, customer_id)
+   );

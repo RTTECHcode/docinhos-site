@@ -262,7 +262,10 @@
       view.replaceChildren(el('div', { class: 'sub-head' },
         el('button', { class: 'btn small', type: 'button', text: '‹ Mais', 'aria-label': 'Voltar para Mais', on: { click: () => DG.go('more') } }),
         el('h2', { class: 'sub-title', text: SUB_TABS[tab] })), target);
-    } else view.replaceChildren(DG.loading());
+    } else { // B-01: contêiner novo a cada navegação. Uma aba lenta que termina depois pinta num contêiner solto, nunca por cima da aba atual.
+      target = el('div', { class: 'tab-root' }, DG.loading());
+      view.replaceChildren(target);
+    }
     window.scrollTo(0, 0);
     try { await DG.tabs[tab].render(target); } catch (e) { if (DG.state.tab === tab) target.replaceChildren(el('p', { class: 'error', text: e.message })); }
   };
@@ -293,7 +296,7 @@
         el('span', { class: 'more-go', 'aria-hidden': 'true', text: '›' }));
       view.replaceChildren(
         el('h2', { class: 'section-title', text: 'Mais' }),
-        item('club', 'Clube de pontos', admin ? 'Prêmios que o cliente troca por pontos e pontos por real.' : 'Prêmios do Clube (só leitura).', '★'),
+        item('club', 'Clube', admin ? 'Prêmios que o cliente troca por pontos e pontos por real.' : 'Prêmios do Clube (só leitura).', '★'),
         admin ? item('coupons', 'Cupons e WhatsApp', 'Criar cupons e montar envios pelo WhatsApp.', '%') : null,
         admin ? item('reports', 'Relatórios', 'Clientes e vendas, com exportação em planilha.', '▤') : null,
         item('account', 'Conta e avisos', 'Senha, avisos de pedido neste aparelho, usuários e atividade.', '☺'));

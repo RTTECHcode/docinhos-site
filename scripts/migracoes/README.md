@@ -8,12 +8,15 @@ Estado final do banco: `scripts/schema.sql`.
 
 | Script | O que faz |
 |---|---|
-| `migrate-2026-11-12-v4-schema.js` | Tabelas e colunas da v4 (Clube, cupons, campanhas, presentes, eventos de webhook, `payment_attempt_at`, endereço em `orders`). Rodar ANTES de publicar o código da v4. |
+| `migrate-2026-11-17-v5-whatsapp.js` | Promoções por WhatsApp no painel: `whatsapp_templates`, `whatsapp_campaigns`, `whatsapp_campaign_targets`. Rodar ANTES de publicar o código da v5-ajustes. |
 | `migrate-2026-11-20-copo-v2-ordem.js` | Coluna `product_complements.sort_order` (ordem dos complementos no painel e na loja) e preenchimento inicial por tipo e nome. Aditiva e idempotente. Rodar ANTES de publicar o código do arrastar para reordenar: o painel (`catalog` e `reorder`) precisa da coluna; a loja (`/api/menu`) tem desvio e continua funcionando sem ela. |
 
 `migrate-2026-11-12-v4-club-seed.js` (prêmios de teste do Clube) é só para o banco de desenvolvimento e recusa rodar fora dele. Nunca rodar em produção.
 
 ## Já rodaram em produção (segundo os relatórios)
+
+- `migrate-2026-11-12-v4-schema.js`: rodada pelo Renan em 15/11/2026.
+- `migrate-2026-11-17-v5-category-icon.js`: rodada pelo Renan em 17/11/2026.
 
 | Script | O que faz |
 |---|---|

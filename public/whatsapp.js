@@ -16,7 +16,8 @@
   var links = document.querySelectorAll('[data-instagram]');
   if (!links.length) return;
   var RE = /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.\/-]+$/;
-  function valid(v) { v = String(v || '').trim(); return RE.test(v) ? v : ''; }
+  // v5: aceita o link com rastreio do app (?mdxt=..., ?igsh=...) e usa só o perfil (sem ? e sem #).
+  function valid(v) { v = String(v || '').trim().split(/[?#]/)[0]; return RE.test(v) ? v : ''; }
   function apply(url) {
     links.forEach(function (a) {
       var box = a.closest('[data-instagram-item]') || a;

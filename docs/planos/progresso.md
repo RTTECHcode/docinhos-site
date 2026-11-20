@@ -88,3 +88,51 @@ Relatório: depois do merge na main, a Vercel publica canonical/og apontando par
 Números (preço, total, pontos, contadores, timer) em Fredoka 600, aprovado pelo Renan em 15/11 a pedido da Gigi; títulos seguem na Bagel Fat One (v4-a5).
 Interferência: às 05:06-05:10 UTC de 15/11 algum test-admin-painel alheio fechou a loja do dev até 05:08 e não restaurou; o A2 restaurou o store_state.
 Caminhos novos: scripts/migracoes/migrate-2026-11-12-v4-schema.js e scripts/migracoes/conferir-pagamento.js. A-06 (escrita na leitura do saldo de pontos) fica para a v5.
+
+## v5 — ajustes da loja, copo ao vivo e WhatsApp no painel
+
+Base: branch v5-ajustes criada da main (3658e32). Orquestrador A0; agentes B1-B5 em worktree próprio em /c/dev/wt/v5-bN; merges feitos pelo A0.
+Repositório oficial desde 17/11: C:devdocinhos-site (clone do GitHub). A cópia em OneDrive/RTTECH/Projetos/docinhos-site travou (arquivos só na nuvem) e não deve ser usada.
+
+| ID | Status | Branch | Nota |
+|---|---|---|---|
+| V0 Instagram | feito | v5-ajustes | f8f68f7; link com ?mdxt/?igsh/# vira só o perfil (gifts.js e whatsapp.js); teste em test-v4-f5-pure.js |
+| V0 rascunho A0 | feito | v5-a0-rascunho | 953ae35; base do B1/B2 |
+| V1 B3 módulo | feito | v5-b3 | d9c685a, juntado em 04ad9be; public/copo/*, public/images/copo/*.svg (43), test-v5-copo nos puros (a3af42e) |
+| V1 B1 loja | feito | v5-b1 | d2a5313, juntado em abf0d15; T1 faixa 2 pílulas, T2 Instagram abaixo do WhatsApp, T3 popup de horários, T4 Volto logo, T5 sem Pedidos recentes para logado |
+| V1 B4 painel | feito | v5-b4 | 51857a9, juntado em 6af8652; A1 campanhas/modelos de WhatsApp (wa.me, enviado no servidor), A2 Clube só em Mais; migração v5-whatsapp rodada só no dev (Renan roda na produção antes do deploy); test-v5-whatsapp 19/19 |
+| V2 B2 carrinho/frete | feito | v5-b2 | e5d8305 + a75253f, juntado em abad9cd; F1-F4; frete em uma linha no resumo; test-order-handler (banco) ajustado, QA roda |
+| V3 B3 integração | feito | v5-b3 | 6c4ee4f, juntado em 809c598; copo sticky no modal, foto some quando o copo monta, etapas brigadeiro > recheio > fruta > topping; demo removida do deploy; test-v5-copo 16 ok |
+| V4 B5 QA | feito | v5-b5 | 52811ff, juntado em aa6c521; checklist 20/20; suíte completa 26/27 (test-v3-backend caiu por rede, passou na repetição); achados 0 Crítico, 0 Alto, 1 Médio (B-01 troca rápida de aba no painel, já existia na main), 4 Baixos; correções B-01/B-02 com B4 e B-03 com B3 em andamento |
+| V4 correções B-01/B-02 | feito | v5-b4 | e2f86bb, juntado em c0e118f; troca rápida de aba no painel; modelos de teste apagados do dev |
+| V4 correção B-03 | parcial | v5-b3 | 929880c, juntado em 30bb5bf; copo mais leve (p95 49 > 42 ms, máx 176 > 85 ms em CPU 4x); meta 20 ms não atingida, resto do custo é das animações do app |
+| V5 relatório | feito | v5-ajustes | docs/planos/relatorio-v5.md; falta só o Renan: migração v5-whatsapp na produção, merge na main e push |
+
+Retomada (se a sessão cair): ver git log da v5-ajustes e das branches v5-b*; worktrees em /c/dev/wt; prints em %LOCALAPPDATA%/gigi-tools/v5/b*/.
+
+## copo-v2 — Copo ao vivo v2 (canvas)
+
+Base: branch copo-v2 criada da v5-ajustes (preview anterior comitado em 413bcda como ponto de partida; não aprovado pelo Renan). Orquestrador A0; agentes C1 (motor/arte), C2 (regras de quantidade), C3 (QA), C4 (protótipo Rive, branch copo-v2-rive). Worktrees em /c/dev/wt/copo-v2-*.
+
+| Fase | Status | Nota |
+|---|---|---|
+| K0 branch e progresso | feito | copo-v2 criada |
+| K1 protótipo canvas (C1) x Rive (C4) + C2 em paralelo | em andamento | comparação lado a lado para o Renan escolher |
+| K2 animações e integração + Q1-Q5 | aguardando decisão do Renan | |
+| K3 QA (C3) | pendente | |
+| K4 relatório | pendente | |
+
+### copo-v2 — andamento K1
+- C4 (Rive): cena montada e medida só na CLI; sem .riv no navegador (exige rive login/--publish). Commit 1229963 na branch copo-v2-rive. Runtime ~1,38 MB transferido; precisa mudar CSP.
+- C1 (canvas): protótipo do copo cheio pronto (b212568, 85da01c na branch worktree-agent-a4376e78ed27fa3ee). 34 WebP = 620 KB; JS 12,8 KB gzip; CPU 4x celular: média 6,4 ms, p95 12 ms. Aguarda escolha do Renan para o merge.
+- C2 (regras): feito e juntado na copo-v2. Painel já tinha mín/máx por grupo; valores aplicados no banco dev (brigadeiro 1-2, fruta 0-2, recheio 2-2, topping 0-2). Servidor: mínimo = min(mín, opções disponíveis). test-order-pricing 43 ok; suíte completa 25/25. Pendente para app.js (K2): textos "Escolha 1 ou 2"/"Até 2, opcional" e botão Adicionar desabilitado até cumprir mínimos.
+
+### copo-v2 — decisão e retomada (19/11)
+- Renan escolheu CANVAS na K1. Rive fica para o futuro (branch copo-v2-rive, 1229963). ffmpeg do Playwright liberado.
+- Juntados na copo-v2: C2 (3977426) e C1 K1 (2a3ec5e).
+- K2 em andamento: C1 (worktree .claude/worktrees/agent-a4376e78ed27fa3ee) faz V1-V11 + ajustes de app.js do C2 (hint das etapas e botão Adicionar desabilitado até mínimos). Depois: K3 QA (C3, docs/planos/qa-copo-v2.md) e K4 (docs/planos/relatorio-copo-v2.md com passos de produção: mín/máx dos grupos no painel, descrição do produto, deploy do servidor).
+- Se a sessão cair: git log da copo-v2 e do worktree do C1; prints em %LOCALAPPDATA%/gigi-tools/copo-v2/.
+
+### copo-v2 — K3/K4 (20/11)
+- K3 QA (C3): V 9 OK/2 PARCIAL, Q 5 OK; achados A0 crítico, A1/A2 altos, M1-M3 médios corrigidos pelo C1 (66d0eba..a82739b), juntados em 5bc2206. test:puro 8/8.
+- K4: docs/planos/relatorio-copo-v2.md entregue. Falta o Renan: revisar, ajustar painel de produção, merge, push e deploy.

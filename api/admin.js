@@ -19,6 +19,7 @@ const payments = require('./_lib/payments');
 // v4: Clube por itens (N3), cupons (N6), mimo (N8), relatórios (N5) e monitoramento (O-01).
 const club = require('./_lib/club');
 const coupons = require('./_lib/coupons');
+const whatsapp = require('./_lib/whatsapp');
 const gifts = require('./_lib/gifts');
 const reports = require('./_lib/reports');
 const scheduling = require('./_lib/scheduling'); // v4 N10: encomenda com data marcada
@@ -1579,6 +1580,46 @@ A.coupon_target_sent = { m: 'POST', role: 'admin', fn: async ({ body, user }) =>
   return { ok: true, ...r };
 } };
 
+// ---------- v5 B4: promoções por WhatsApp com mensagem livre (só admin; sem API paga, sem envio automático) ----------
+A.wa_templates = { m: 'GET', role: 'admin', fn: async () => ({ templates: await whatsapp.templatesList(getSql()), limits: { message: whatsapp.MESSAGE_MAX, name: whatsapp.NAME_MAX, templates: whatsapp.TEMPLATES_MAX } }) };
+A.wa_template_save = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
+  const t = await whatsapp.templateSave(getSql(), body, user.username);
+  await audit(user.username, 'whatsapp_modelo_salvo', `modelo #${t.id} ${t.name}`.slice(0, 200));
+  return { ok: true, template: t };
+} };
+A.wa_template_delete = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
+  const t = await whatsapp.templateDelete(getSql(), body);
+  await audit(user.username, 'whatsapp_modelo_apagado', `modelo #${t.id} ${t.name}`.slice(0, 200));
+  return { ok: true };
+} };
+A.wa_audience = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
+  const r = await whatsapp.audiencePreview(getSql(), body);
+  await audit(user.username, 'whatsapp_publico_consultado', `${JSON.stringify(r.audience)} -> ${r.count} clientes`);
+  return { ok: true, ...r };
+} };
+A.wa_campaign_create = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
+  const r = await whatsapp.campaignCreate(getSql(), body, user.username);
+  await audit(user.username, 'whatsapp_campanha_criada', `campanha #${r.campaign_id}: ${JSON.stringify(r.audience)} -> ${r.count} clientes`);
+  return { ok: true, ...r };
+} };
+A.wa_campaigns = { m: 'GET', role: 'admin', fn: async () => ({ campaigns: await whatsapp.campaignsList(getSql()) }) };
+A.wa_campaign = { m: 'GET', role: 'admin', fn: async ({ query, user }) => {
+  const id = Number(query.get('id'));
+  const r = await whatsapp.campaignGet(getSql(), Number.isInteger(id) ? id : -1);
+  await audit(user.username, 'whatsapp_campanha_aberta', `campanha #${r.campaign.id}: ${r.targets.length} clientes`);
+  return { ok: true, ...r };
+} };
+A.wa_target_sent = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
+  const r = await whatsapp.targetSent(getSql(), body, user.username);
+  await audit(user.username, 'whatsapp_envio_marcado', `campanha #${body.campaign_id}, cliente #${body.customer_id}: ${r.sent_at ? 'enviado' : 'desmarcado'}`);
+  return { ok: true, ...r };
+} };
+A.wa_campaign_delete = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
+  const r = await whatsapp.campaignDelete(getSql(), body);
+  await audit(user.username, 'whatsapp_campanha_apagada', `campanha #${r.id} ${r.name}`.slice(0, 200));
+  return { ok: true };
+} };
+
 // ---------- v4 N8: avaliação no Google e mimo ----------
 const maskKey = k => (k ? '*'.repeat(Math.max(0, String(k).length - 4)) + String(k).slice(-4) : '');
 // Por pedido (order_id): qualquer usuário logado. Por telefone (phone, tela de relatório de clientes): só admin.
@@ -1713,7 +1754,7 @@ async function handler(req, res) {
   } catch (error) {
     if (error instanceof HttpError) return send(res, error.status, { error: error.message });
     if ([auth.AuthError, ordersLib.OrderError, storeHours.StoreError, shipping.ShippingError, loyalty.LoyaltyError,
-      club.ClubError, coupons.CouponError, gifts.GiftError, reports.ReportError, push.PushError, scheduling.ScheduleError, showcase.ShowcaseError].some(C => error instanceof C)) {
+      club.ClubError, coupons.CouponError, whatsapp.WhatsappError, gifts.GiftError, reports.ReportError, push.PushError, scheduling.ScheduleError, showcase.ShowcaseError].some(C => error instanceof C)) {
       return send(res, error.status, { error: error.message, ...(error.code ? { code: error.code } : {}) });
     }
     if (error && error.code === '23505') return send(res, 400, { error: 'Já existe um item com esse nome ou chave.' });
