@@ -132,3 +132,7 @@ Base: branch copo-v2 criada da v5-ajustes (preview anterior comitado em 413bcda 
 - Juntados na copo-v2: C2 (3977426) e C1 K1 (2a3ec5e).
 - K2 em andamento: C1 (worktree .claude/worktrees/agent-a4376e78ed27fa3ee) faz V1-V11 + ajustes de app.js do C2 (hint das etapas e botão Adicionar desabilitado até mínimos). Depois: K3 QA (C3, docs/planos/qa-copo-v2.md) e K4 (docs/planos/relatorio-copo-v2.md com passos de produção: mín/máx dos grupos no painel, descrição do produto, deploy do servidor).
 - Se a sessão cair: git log da copo-v2 e do worktree do C1; prints em %LOCALAPPDATA%/gigi-tools/copo-v2/.
+
+### copo-v2 — K3/K4 (20/11)
+- K3 QA (C3): V 9 OK/2 PARCIAL, Q 5 OK; achados A0 crítico, A1/A2 altos, M1-M3 médios corrigidos pelo C1 (66d0eba..a82739b), juntados em 5bc2206. test:puro 8/8.
+- K4: docs/planos/relatorio-copo-v2.md entregue. Falta o Renan: revisar, ajustar painel de produção, merge, push e deploy.
