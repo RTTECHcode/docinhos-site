@@ -327,15 +327,70 @@
     ctx.restore();
   }
   var KITKAT = { base: '#6b391b', claro: '#8c5330', escuro: '#3e1d0b', wafer: '#d9ae74', recheio: '#9a6738', camadas: 4, sulco: true };
-  var BIS = { base: '#7c4a28', claro: '#a26a40', escuro: '#4a2812', wafer: '#e2bf8a', recheio: '#a87a4a', camadas: 3, sulco: false };
+  // Bis: chocolate ao leite (mais claro e avermelhado que o KitKat), wafer bem claro.
+  var BIS = { base: '#8e5733', claro: '#bb8253', escuro: '#5c3319', wafer: '#efd6a6', recheio: '#b88651' };
 
-  function waferTapete(ctx, W, H, r, pal, wmin, wmax, ratio) {
+  function waferTapete(ctx, W, H, r, pal, wmin, wmax, ratio, peca, pCorte) {
+    peca = peca || waferChunk;
     noiseFill(ctx, W, H, r, pal.escuro, pal.base, 6, 4, 1.3);
     speckles(ctx, r, W / 2, H / 2, W, 500, [pal.wafer, pal.escuro, pal.claro], 1, 3);
     for (var i = 0; i < 62; i++) {
-      var x = r() * W, y = r() * H, w = wmin + r() * (wmax - wmin), h = w / ratio * (0.8 + r() * 0.4), rot = (r() - 0.5) * 1.4 + (r() < 0.3 ? Math.PI / 2 : 0), seed = r() * 1e9, cut = r() < 0.45 ? (r() < 0.5 ? 1 : -1) : 0;
-      wrap(W, H, x, y, w, function (X, Y) { ctx.save(); ctx.translate(X, Y); ctx.rotate(rot); waferChunk(ctx, rng(seed), w, h, pal, cut); ctx.restore(); });
+      var x = r() * W, y = r() * H, w = wmin + r() * (wmax - wmin), h = w / ratio * (0.8 + r() * 0.4), rot = (r() - 0.5) * 1.4 + (r() < 0.3 ? Math.PI / 2 : 0), seed = r() * 1e9;
+      // (o KitKat não sorteia o "2", para a arte dele sair igual à anterior)
+      var cut = r() < (pCorte || 0.45) ? (peca !== waferChunk && r() < 0.2 ? 2 : (r() < 0.5 ? 1 : -1)) : 0;
+      wrap(W, H, x, y, w, function (X, Y) { ctx.save(); ctx.translate(X, Y); ctx.rotate(rot); peca(ctx, rng(seed), w, h, pal, cut); ctx.restore(); });
     }
+  }
+
+  // Bis (sem marca), para não confundir com o KitKat: bloquinho curto (quase quadrado) de chocolate ao leite,
+  // tampa em waffle (grade de quadradinhos em relevo com uma bolinha funda no meio) e, quando quebrado, o wafer
+  // aparece como favo de quadradinhos claros. O KitKat continua barra longa e lisa, com sulco e wafer em camadas.
+  // cut: 0 inteiro, 1 quebrado à direita, -1 à esquerda, 2 dos dois lados.
+  function bisChunk(ctx, r, w, h, pal, cut) {
+    ctx.save();
+    roughRect(ctx, r, w, h, Math.min(w, h) * 0.05, true);
+    var g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+    g.addColorStop(0, pal.claro); g.addColorStop(0.5, pal.base); g.addColorStop(1, pal.escuro);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip();
+    // waffle da tampa
+    var m = Math.min(w, h) * 0.11, passo = h * 0.27;
+    var cols = Math.max(3, Math.round((w - 2 * m) / passo)), rows = Math.max(2, Math.round((h - 2 * m) / passo));
+    var cw = (w - 2 * m) / cols, ch = (h - 2 * m) / rows, gap = Math.max(1.2, Math.min(cw, ch) * 0.2), rr = gap * 0.6;
+    var topo = rgb(shade(hex(pal.base), 0.1)), luz = 'rgba(255,228,196,0.4)';
+    for (var i = 0; i < cols; i++) for (var j = 0; j < rows; j++) {
+      var x = -w / 2 + m + i * cw + gap / 2, y = -h / 2 + m + j * ch + gap / 2, qw = cw - gap, qh = ch - gap;
+      ctx.fillStyle = 'rgba(38,16,4,0.5)'; roundRect(ctx, x + gap * 0.45, y + gap * 0.45, qw, qh, rr); ctx.fill();
+      ctx.fillStyle = topo; roundRect(ctx, x, y, qw, qh, rr); ctx.fill();
+      ctx.fillStyle = luz; roundRect(ctx, x, y, qw, qh * 0.32, rr); ctx.fill();
+      ctx.fillStyle = 'rgba(46,20,6,0.45)'; ctx.beginPath(); ctx.arc(x + qw / 2 + gap * 0.12, y + qh / 2 + gap * 0.12, Math.min(qw, qh) * 0.2, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,228,196,0.25)'; ctx.beginPath(); ctx.arc(x + qw / 2 - gap * 0.1, y + qh / 2 - gap * 0.1, Math.min(qw, qh) * 0.1, 0, 7); ctx.fill();
+    }
+    // pontas quebradas: favo de wafer
+    var lados = cut === 2 ? [1, -1] : (cut ? [cut] : []);
+    lados.forEach(function (lado) {
+      var bw = w * (0.24 + r() * 0.12), x0 = lado > 0 ? w / 2 - bw : -w / 2, borda = lado > 0 ? x0 : x0 + bw;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(borda + (r() - 0.5) * bw * 0.3, -h / 2 - 2);
+      for (var k = 1; k < 6; k++) ctx.lineTo(borda + (r() - 0.5) * bw * 0.5, -h / 2 + h * k / 6);
+      ctx.lineTo(borda + (r() - 0.5) * bw * 0.3, h / 2 + 2);
+      ctx.lineTo(lado > 0 ? w / 2 + 2 : -w / 2 - 2, h / 2 + 2); ctx.lineTo(lado > 0 ? w / 2 + 2 : -w / 2 - 2, -h / 2 - 2);
+      ctx.closePath();
+      ctx.fillStyle = pal.wafer; ctx.fill(); ctx.clip();
+      var p = Math.max(3, h * 0.15), lw = Math.max(1, p * 0.22);
+      ctx.fillStyle = pal.recheio;
+      for (var gx = x0 - p; gx < x0 + bw + p; gx += p) ctx.fillRect(gx, -h / 2, lw, h);
+      for (var gy = -h / 2 + p * 0.5; gy < h / 2; gy += p) ctx.fillRect(x0 - p, gy, bw + 2 * p, lw);
+      ctx.fillStyle = 'rgba(255,248,226,0.35)';
+      for (gx = x0 - p; gx < x0 + bw + p; gx += p) for (gy = -h / 2 + p * 0.5; gy < h / 2; gy += p) ctx.fillRect(gx + lw, gy + lw, p * 0.3, p * 0.3);
+      var sg = ctx.createLinearGradient(borda, 0, lado > 0 ? w / 2 : -w / 2, 0);
+      sg.addColorStop(0, 'rgba(70,36,12,0.4)'); sg.addColorStop(0.5, 'rgba(70,36,12,0)'); ctx.fillStyle = sg; ctx.fillRect(-w, -h, w * 2, h * 2);
+      ctx.restore();
+    });
+    ctx.restore();
+    gloss(ctx, -w * 0.12, -h * 0.3, w * 0.3, h * 0.1, 0, 0.3);
+    ctx.restore();
   }
 
   // ---------- FRUTAS ----------
@@ -734,8 +789,8 @@
   addSheet('oreo-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate(r() * 7); oreoShard(ctx, r, s * (0.7 + r() * 0.2), i % 2 === 0); });
   add('kitkat-tapete', 'tapete', T, T, function (ctx, W, H, r) { waferTapete(ctx, W, H, r, KITKAT, 60, 110, 2.6); });
   addSheet('kitkat-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 0.8); waferChunk(ctx, r, s * (0.75 + r() * 0.2), s * 0.32, KITKAT, i % 3 === 2 ? 0 : (i % 2 ? 1 : -1)); });
-  add('bis-tapete', 'tapete', T, T, function (ctx, W, H, r) { waferTapete(ctx, W, H, r, BIS, 44, 72, 1.3); });
-  addSheet('bis-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1); waferChunk(ctx, r, s * (0.5 + r() * 0.15), s * 0.4, BIS, i % 2 ? 1 : -1); });
+  add('bis-tapete', 'tapete', T, T, function (ctx, W, H, r) { waferTapete(ctx, W, H, r, BIS, 40, 62, 1.3, bisChunk, 0.55); });
+  addSheet('bis-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1); bisChunk(ctx, r, s * (0.5 + r() * 0.12), s * 0.4, BIS, [1, 0, -1, 2, 1][i % 5]); });
 
   add('morango-tapete', 'tapete', T, T, function (ctx, W, H, r) {
     frutaTapete(ctx, W, H, r, '#7d0b16', '#c2202f', 52, 66, 104, function (c, rr, s, kind) {
