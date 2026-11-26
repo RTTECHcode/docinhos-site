@@ -13,8 +13,12 @@
  *
  * Campos de desenho: cor (cor média, usada se a imagem não carregar e no fio de brilho), brilho (cor do realce),
  * tam (tamanho da peça em unidades do palco: o copo de 500 ml tem 360 de boca), qtd (peças no topo),
- * pose ('apoiado' = deitada na superfície, padrão; 'espetado' = em pé, enfiada no creme) e giro (rotação base em
- * radianos para deixar a peça da folha em pé ou deitada).
+ * pose ('apoiado' = deitada na superfície, padrão; 'espetado' = em pé, enfiada no creme, em leque; 'enfiado' = em
+ * pé, quase reta, com a base escondida dentro do creme), giro (rotação base em radianos para deixar a peça da folha
+ * em pé ou deitada), giroVar (variação aleatória do giro nas apoiadas; padrão 0.5), semEspelho (não espelhar),
+ * celulas (quais células da folha sortear; padrão todas) e comOutros (campos que valem no lugar dos normais quando o
+ * copo tem outro topping de peça junto; ex.: tubes vai 4 sozinho e 1 quebrado enfiado no centro com outro topping).
+ * Com vários toppings de peça, cada um mantém a própria qtd; as peças únicas ficam nas vagas do centro.
  * Ordem das camadas (baixo -> cima): brigadeiro, recheio (ordem menor embaixo), fruta, topping.
  */
 (function (root) {
@@ -50,12 +54,15 @@
     topping: {
       nutella: { nome: 'Nutella', chaves: ['nutella'], tipo: 'calda', cima: 'calda-nutella-cima.webp', escorre: 'calda-nutella-lado.webp', cor: '#3f1f10', brilho: '#c8957a' },
       ovomaltine: { nome: 'creme de Ovomaltine', chaves: ['ovomaltine'], tipo: 'calda', cima: 'calda-ovomaltine-cima.webp', escorre: 'calda-ovomaltine-lado.webp', cor: '#9b6936', brilho: '#f0d2a8' },
-      brownie: { nome: 'pedaço de brownie', chaves: ['pedaco de brownie', 'brownie'], tipo: 'peca', pecas: T('topping-brownie-pecas.webp'), tam: 118, qtd: 3, cor: '#3a1d10' },
-      oreo: { nome: 'biscoito Oreo', chaves: ['biscoito oreo', 'oreo'], tipo: 'peca', pecas: T('topping-oreo-pecas.webp'), tam: 130, qtd: 3, cor: '#1e1817' },
-      ferrero: { nome: 'Ferrero Rocher', chaves: ['ferrero'], tipo: 'peca', pecas: T('topping-ferrero-pecas.webp'), tam: 112, qtd: 3, cor: '#7a4a22' },
-      tubesMorango: { nome: 'Tubes de morango', chaves: ['tubes de morango'], tipo: 'peca', pecas: T('topping-tubes-morango-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, cor: '#f0b7a8' },
-      tubesAvela: { nome: 'Tubes de avelã', chaves: ['tubes de avela', 'tubes'], tipo: 'peca', pecas: T('topping-tubes-avela-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, cor: '#c99a62' },
-      kinderBueno: { nome: 'Kinder Bueno', chaves: ['kinder bueno', 'bueno'], tipo: 'peca', pecas: T('topping-kinder-bueno-pecas.webp'), tam: 150, qtd: 3, pose: 'espetado', giro: -1.45, cor: '#dcb880' }
+      // Só os ingredientes (sem embalagem). Folhas de tubes: células 0-3 = tubes inteiros, 4-7 = metades quebradas.
+      brownie: { nome: 'pedaço de brownie', chaves: ['pedaco de brownie', 'brownie'], tipo: 'peca', pecas: T('topping-brownie-pecas.webp'), tam: 150, qtd: 1, giro: 0.2, giroVar: 0.12, semEspelho: true, cor: '#3a1d10' },
+      oreo: { nome: 'biscoito Oreo', chaves: ['biscoito oreo', 'oreo'], tipo: 'peca', pecas: T('topping-oreo-pecas.webp'), tam: 130, qtd: 1, pose: 'enfiado', cor: '#1e1817' },
+      ferrero: { nome: 'Ferrero Rocher', chaves: ['ferrero'], tipo: 'peca', pecas: T('topping-ferrero-pecas.webp'), tam: 112, qtd: 1, cor: '#7a4a22' },
+      tubesMorango: { nome: 'Tubes de morango', chaves: ['tubes de morango'], tipo: 'peca', pecas: T('topping-tubes-morango-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, celulas: [0, 1, 2, 3], cor: '#f0b7a8',
+        comOutros: { qtd: 1, pose: 'enfiado', giro: 0, celulas: [4, 5, 6, 7], tam: 130 } },
+      tubesAvela: { nome: 'Tubes de avelã', chaves: ['tubes de avela', 'tubes'], tipo: 'peca', pecas: T('topping-tubes-avela-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, celulas: [0, 1, 2, 3], cor: '#c99a62',
+        comOutros: { qtd: 1, pose: 'enfiado', giro: 0, celulas: [4, 5, 6, 7], tam: 130 } },
+      kinderBueno: { nome: 'Kinder Bueno', chaves: ['kinder bueno', 'bueno'], tipo: 'peca', pecas: T('topping-kinder-bueno-pecas.webp'), tam: 130, qtd: 2, giro: -0.28, giroVar: 0.2, cor: '#8a5a32' }
     },
 
     // Copos: altura e boca em unidades do palco (mesma escala para os 3, então o tamanho fica visível).
