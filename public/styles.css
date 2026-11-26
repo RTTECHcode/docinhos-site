@@ -853,6 +853,26 @@ body.modal-open .store-badge.open::before, body.modal-open .cat-ico { animation-
 /* com o carrinho visível, o Acompanhe sobe para ficar acima dele (nunca em cima dele) */
 body:has(#cart-fab:not([hidden])) .track-fab { bottom: calc(14px + 52px + 12px + env(safe-area-inset-bottom)); }
 
+/* U-01 (v6): aviso discreto de Pix pendente; fica acima do botão Categorias e à esquerda dos botões flutuantes da direita */
+.pix-aviso {
+  position: fixed; z-index: 39; left: 12px; right: 96px;
+  bottom: calc(14px + 52px + 12px + env(safe-area-inset-bottom)); /* acima do botão Categorias, que fica embaixo à esquerda */
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 8px 8px 14px;
+  background: var(--manteiga); color: var(--cacau);
+  border: 2px solid var(--brand-deep); border-radius: 16px;
+  box-shadow: 0 3px 0 var(--brand-deep);
+  font-size: .82rem; font-weight: 700; line-height: 1.25;
+}
+.pix-aviso[hidden] { display: none; }
+.pix-aviso-txt { flex: 1; min-width: 0; }
+.pix-aviso-btn {
+  flex: none; min-height: 44px; padding: 0 14px;
+  border: 0; border-radius: var(--pill);
+  background: #b8324a; color: #fff; font: 800 .82rem/1 var(--font); cursor: pointer;
+}
+body.modal-open .pix-aviso { display: none; }
+
 /* V7: refinamento visual dos itens novos da v3 (L1, L2, L6, L7) */
 /* L1: quantidade com − e + grandes (44px) e o número no meio */
 .cart-item .ci-qty { justify-content: flex-end; }

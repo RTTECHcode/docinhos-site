@@ -1831,24 +1831,50 @@ const pixPending = () => modalStack.includes('#checkout-modal') && !paymentStepE
 function markLastOrder(token, patch) {
   const last = readLastOrder();
   if (last && token && last.token === token) writeStore(LAST_ORDER_KEY, { ...last, ...patch });
+  renderPixAviso();
 }
+/* U-01 (v6): aviso discreto "Você tem um Pix aguardando pagamento" enquanto o Pix guardado no aparelho está pendente e no prazo.
+   O código do Pix não fica no aparelho: o botão consulta o servidor (GET /api/order-status) e reabre a tela de pagamento. */
+const pixAvisoEl = document.querySelector('#pix-aviso');
+let pixAvisoBusy = false;
+function renderPixAviso() {
+  if (!pixAvisoEl) return;
+  const estado = window.DGPixAviso ? window.DGPixAviso.pixAvisoEstado(readLastOrder(), Date.now()) : 'nenhum';
+  if (estado === 'vencido') { const l = readLastOrder(); if (l) writeStore(LAST_ORDER_KEY, { ...l, status: 'ended' }); }
+  pixAvisoEl.hidden = estado !== 'mostrar';
+}
+document.querySelector('#pix-aviso-btn')?.addEventListener('click', async () => {
+  if (pixAvisoBusy) return;
+  pixAvisoBusy = true;
+  try { await resumePix(true); } finally { pixAvisoBusy = false; renderPixAviso(); }
+});
+setInterval(renderPixAviso, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderPixAviso(); });
 function confirmPixClose() {
   if (!window.confirm(PIX_CLOSE_MSG)) return false;
   const last = readLastOrder();
   if (last) markLastOrder(last.token, { pix_dismissed: true }); // não reabre sozinho de novo; segue no "Acompanhe"
   return true;
 }
-async function resumePix() {
+// manual = true quando a cliente toca em "Ver Pix" no aviso: ignora "pix_dismissed" e avisa se não deu para consultar.
+async function resumePix(manual) {
   const last = readLastOrder();
-  if (!last || last.status !== 'awaiting_payment' || last.payment_choice !== 'pix' || last.pix_dismissed) return;
+  if (!last || last.status !== 'awaiting_payment' || last.payment_choice !== 'pix' || (last.pix_dismissed && !manual)) return;
   if (!(Date.parse(last.pix_expires_at) > Date.now())) return;
   try {
     const r = await fetch('/api/order-status?t=' + encodeURIComponent(last.token), { cache: 'no-store' });
-    if (!r.ok) return;
+    if (!r.ok) { if (manual) toast(r.status === 429 ? 'Muitas consultas. Tente de novo em instantes.' : 'Não deu para consultar agora. Tente de novo.', 4000); return; }
     const d = await r.json();
     const pay = d && d.pix && typeof d.pix === 'object' ? normalizePayment({ type: 'pix', ...d.pix }) : null;
-    if (!pay) { markLastOrder(last.token, { status: d && d.payment_status === 'approved' ? 'approved' : 'ended' }); return; }
-    if (modalStack.length) return; // a pessoa já abriu outra coisa
+    if (!pay) {
+      const paid = !!d && d.payment_status === 'approved';
+      markLastOrder(last.token, { status: paid ? 'approved' : 'ended' });
+      if (manual && paid) location.href = '/pedido.html?t=' + encodeURIComponent(last.token); // já pago: mostra o acompanhamento
+      else if (manual) toast('Esse Pix não está mais disponível.', 4000);
+      return;
+    }
+    if (modalStack.length) return;
+    if (manual) markLastOrder(last.token, { pix_dismissed: false }); // a pessoa já abriu outra coisa
     openModal('#checkout-modal', { opener: document.body });
     renderOrderStep({ publicCode: d.public_code || last.public_code, token: last.token, payment: pay, summary: last.summary,
       total: Number.isInteger(d.total_cents) ? d.total_cents : undefined, scheduledLabel: d.scheduled_label || last.scheduled_label || null, paymentChoice: 'pix' });
@@ -2203,6 +2229,7 @@ renderAccount();
 loadAccount();
 refreshStore(); // horário de hoje (a=state traz hours)
 handlePaymentReturn();
+renderPixAviso();
 if (resumeOnLoad) resumePix();
 
 /* L6: voltar da página de entrar/criar conta (/?checkout=1) reabre o checkout com o carrinho que ficou no aparelho. */
