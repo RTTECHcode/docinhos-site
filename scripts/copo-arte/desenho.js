@@ -301,24 +301,6 @@
     ctx.restore();
   }
 
-  // Recheio de brownie: pedaços nítidos e úmidos, com vão e sombra, sobre farelo escuro (sem cubo gigante borrado).
-  function brownieTapete(ctx, W, H, r) {
-    noiseFill(ctx, W, H, r, '#1a0b05', '#3c1e10', 6, 4, 1.4);
-    speckles(ctx, r, W / 2, H / 2, W, 700, BROWNIE.migalha, 1, 3);
-    var rows = 7, per = 6, list = [];
-    for (var j = 0; j < rows; j++) for (var i = 0; i < per; i++) {
-      list.push({ x: (i + 0.5 + (j % 2) * 0.5 + (r() - 0.5) * 0.35) * W / per, y: (j + 0.5 + (r() - 0.5) * 0.3) * H / rows, s: 62 + r() * 18, rot: (r() - 0.5) * 0.5, seed: r() * 1e9 });
-    }
-    list.sort(function (a, b) { return a.y - b.y; });
-    list.forEach(function (p) {
-      wrap(W, H, p.x, p.y, p.s * 0.6, function (X, Y) {
-        ctx.save(); ctx.translate(X, Y); ctx.rotate(p.rot);
-        ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
-        brownieChunk(ctx, rng(p.seed), p.s, false); ctx.restore();
-      });
-    });
-  }
-
   // Oreo (sem marca) picado: cunhas do biscoito com a borda serrilhada e o relevo, ou cacos, quase sempre com o
   // creme branco aparecendo entre as duas bolachas. A espessura vai sempre para baixo da tela (vista de 3/4).
   function shardP(r, rad, n, jag) {
@@ -397,33 +379,6 @@
     ctx.strokeStyle = 'rgba(150,138,134,0.35)'; ctx.lineWidth = Math.max(1, s * 0.014); ctx.stroke(p);
     ctx.restore();
   }
-  // Recheio de Oreo: pedaços com creme branco entre as bolachas, farelo de biscoito e creme por baixo;
-  // fundo cinza de "cookies and cream" (não mais uma faixa preta chapada).
-  function oreoTapete(ctx, W, H, r) {
-    noiseFill(ctx, W, H, r, '#3c3431', '#7a716a', 6, 4, 1.3);
-    crumbs(ctx, W, H, r, 420, ['#1a1414', '#2a2322', '#f1ece2', '#ddd6ca', '#4a413e'], 1, 3.6);
-    for (var i = 0; i < 16; i++) {
-      var cx = r() * W, cyy = r() * H, cr = 4 + r() * 6, crot = r() * 7, cseed = r() * 1e9;
-      wrap(W, H, cx, cyy, cr * 2, function (X, Y) {
-        ctx.save(); ctx.translate(X, Y); ctx.rotate(crot); ctx.scale(1.3, 0.75); shardPath(ctx, rng(cseed), cr, 11, 0.45);
-        ctx.fillStyle = 'rgba(236,231,221,0.8)'; ctx.fill(); ctx.restore();
-      });
-    }
-    var rows = 6, per = 6, list = [];
-    for (var j = 0; j < rows; j++) for (i = 0; i < per; i++) {
-      list.push({ x: (i + 0.5 + (j % 2) * 0.5 + (r() - 0.5) * 0.4) * W / per, y: (j + 0.5 + (r() - 0.5) * 0.35) * H / rows, s: 56 + r() * 22, rot: r() * 7,
-        kind: r() < 0.55 ? 'cunha' : 'caco', cream: r() < 0.65, seed: r() * 1e9 });
-    }
-    list.sort(function (a, b) { return a.y - b.y; });
-    list.forEach(function (p) {
-      wrap(W, H, p.x, p.y, p.s * 0.65, function (X, Y) {
-        ctx.save(); ctx.translate(X, Y);
-        ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
-        oreoPiece(ctx, rng(p.seed), p.s, p.kind, p.cream, p.rot); ctx.restore();
-      });
-    });
-  }
-
   // Wafer coberto (KitKat/Bis), sem marca. Corte mostra camadas de wafer.
   function waferChunk(ctx, r, w, h, pal, cut) {
     ctx.save();
@@ -457,18 +412,6 @@
   var KITKAT = { base: '#6b391b', claro: '#8c5330', escuro: '#3e1d0b', wafer: '#d9ae74', recheio: '#9a6738', camadas: 4, sulco: true };
   // Bis: chocolate ao leite (mais claro e avermelhado que o KitKat), wafer bem claro.
   var BIS = { base: '#8e5733', claro: '#bb8253', escuro: '#5c3319', wafer: '#efd6a6', recheio: '#b88651' };
-
-  function waferTapete(ctx, W, H, r, pal, wmin, wmax, ratio, peca, pCorte) {
-    peca = peca || waferChunk;
-    noiseFill(ctx, W, H, r, pal.escuro, pal.base, 6, 4, 1.3);
-    speckles(ctx, r, W / 2, H / 2, W, 500, [pal.wafer, pal.escuro, pal.claro], 1, 3);
-    for (var i = 0; i < 62; i++) {
-      var x = r() * W, y = r() * H, w = wmin + r() * (wmax - wmin), h = w / ratio * (0.8 + r() * 0.4), rot = (r() - 0.5) * 1.4 + (r() < 0.3 ? Math.PI / 2 : 0), seed = r() * 1e9;
-      // (o KitKat não sorteia o "2", para a arte dele sair igual à anterior)
-      var cut = r() < (pCorte || 0.45) ? (peca !== waferChunk && r() < 0.2 ? 2 : (r() < 0.5 ? 1 : -1)) : 0;
-      wrap(W, H, x, y, w, function (X, Y) { ctx.save(); ctx.translate(X, Y); ctx.rotate(rot); peca(ctx, rng(seed), w, h, pal, cut); ctx.restore(); });
-    }
-  }
 
   // Bis (sem marca), para não confundir com o KitKat: bloquinho curto (quase quadrado) de chocolate ao leite,
   // tampa em waffle (grade de quadradinhos em relevo com uma bolinha funda no meio) e, quando quebrado, o wafer
@@ -645,28 +588,6 @@
     ctx.bezierCurveTo(-rx * 1.02, -ry * 0.42, -rx * 0.62, -ry, 0, -ry);
     ctx.closePath();
   }
-  function grapeHalf(ctx, r, s) {
-    var rx = s * (0.3 + r() * 0.03), ry = s * 0.46;
-    ctx.save();
-    // casca (aparece como meia-lua embaixo: a metade tem volume)
-    ctx.save(); ctx.translate(0, s * 0.035); grapeOval(ctx, rx * 1.02, ry);
-    ctx.fillStyle = '#4f9a24'; ctx.fill(); ctx.restore();
-    grapeOval(ctx, rx, ry);
-    ctx.fillStyle = '#76bd34'; ctx.fill();
-    // polpa translúcida
-    ctx.save(); grapeOval(ctx, rx * 0.88, ry * 0.92); ctx.clip();
-    var g = ctx.createRadialGradient(0, -ry * 0.05, s * 0.02, 0, 0, ry);
-    g.addColorStop(0, '#f3fde0'); g.addColorStop(0.4, '#d5f59e'); g.addColorStop(0.8, '#a9e05e'); g.addColorStop(1, '#8ccf44');
-    ctx.fillStyle = g; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
-    // feixe central do cabinho até o meio e fibras finas no comprido
-    ctx.strokeStyle = 'rgba(255,255,236,0.75)'; ctx.lineWidth = Math.max(1, s * 0.022); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, -ry * 0.85); ctx.quadraticCurveTo(rx * 0.06, -ry * 0.3, 0, ry * 0.25); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,226,0.3)'; ctx.lineWidth = Math.max(1, s * 0.012);
-    for (var k = -2; k <= 2; k++) { if (!k) continue; ctx.beginPath(); ctx.moveTo(0, -ry * 0.8); ctx.quadraticCurveTo(k * rx * 0.42, -ry * 0.1, k * rx * 0.16, ry * 0.75); ctx.stroke(); }
-    ctx.restore();
-    gloss(ctx, -rx * 0.35, -ry * 0.3, rx * 0.22, ry * 0.3, 0.2, 0.55);
-    ctx.restore();
-  }
   // Meia uva verde cortada na transversal (nunca inteira): face redonda com a polpa clara à mostra e a casca fina
   // em volta. Inclinada (tilt < 1), aparece o domo da casca embaixo da face cortada.
   function grapeCut(ctx, r, s, tilt) {
@@ -723,18 +644,6 @@
     ctx.restore();
     gloss(ctx, -rx * 0.3, -ry * 0.35, rx * 0.3, ry * 0.12, -0.3, 0.45);
     ctx.restore();
-  }
-
-  function frutaTapete(ctx, W, H, r, fundo1, fundo2, n, smin, smax, draw) {
-    noiseFill(ctx, W, H, r, fundo1, fundo2, 5, 4, 1.4);
-    for (var i = 0; i < n; i++) {
-      var x = r() * W, y = r() * H, s = smin + r() * (smax - smin), rot = r() * 7, seed = r() * 1e9, kind = r();
-      wrap(W, H, x, y, s * 0.7, function (X, Y) {
-        ctx.save(); ctx.translate(X, Y); ctx.rotate(rot);
-        ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-        draw(ctx, rng(seed), s, kind); ctx.restore();
-      });
-    }
   }
 
   // ---------- TOPPINGS ----------
@@ -1059,33 +968,19 @@
     add('brigadeiro-' + k + '-cima', 'cima', T, T, function (ctx, W, H, r) { brigCima(ctx, W, H, r, BRIG[k]); });
   });
 
-  add('brownie-tapete', 'tapete', T, T, brownieTapete);
+  // v7: recheio e fruta sem tapete; a faixa é montada pelo motor com as peças destas folhas
   addSheet('brownie-pecas', 5, 2, 128, function (ctx, r, s) { ctx.rotate((r() - 0.5) * 0.4); brownieChunk(ctx, r, s * 0.66, false); });
-  add('oreo-tapete', 'tapete', T, T, oreoTapete);
   addSheet('oreo-pecas', 5, 2, 128, function (ctx, r, s, i) { oreoPiece(ctx, r, s * (0.6 + r() * 0.12), i % 2 ? 'caco' : 'cunha', i % 3 !== 2, r() * 7); });
-  add('kitkat-tapete', 'tapete', T, T, function (ctx, W, H, r) { waferTapete(ctx, W, H, r, KITKAT, 60, 110, 2.6); });
   addSheet('kitkat-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 0.8); waferChunk(ctx, r, s * (0.75 + r() * 0.2), s * 0.32, KITKAT, i % 3 === 2 ? 0 : (i % 2 ? 1 : -1)); });
-  add('bis-tapete', 'tapete', T, T, function (ctx, W, H, r) { waferTapete(ctx, W, H, r, BIS, 40, 62, 1.3, bisChunk, 0.55); });
   addSheet('bis-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1); bisChunk(ctx, r, s * (0.5 + r() * 0.12), s * 0.4, BIS, [1, 0, -1, 2, 1][i % 5]); });
 
-  add('morango-tapete', 'tapete', T, T, function (ctx, W, H, r) {
-    frutaTapete(ctx, W, H, r, '#7d0b16', '#c2202f', 52, 66, 104, function (c, rr, s, kind) {
-      if (kind < 0.5) strawberryHalf(c, rr, s, kind < 0.22); else if (kind < 0.85) strawberryWedge(c, rr, s, kind < 0.62); else strawberrySlice(c, rr, s * 0.9);
-    });
-  });
   addSheet('morango-pecas', 5, 2, 128, function (ctx, r, s, i) {
     ctx.rotate((r() - 0.5) * 0.9);
     var tipo = i % 5;
     if (tipo === 0 || tipo === 2) strawberryHalf(ctx, r, s * 0.84, tipo === 0); else if (tipo !== 4) strawberryWedge(ctx, r, s * 0.84, tipo === 1); else strawberrySlice(ctx, r, s * 0.8);
   });
-  add('uva-tapete', 'tapete', T, T, function (ctx, W, H, r) {
-    // só metades (v7): a maioria cortada na transversal (face redonda), algumas no comprido
-    frutaTapete(ctx, W, H, r, '#5a9628', '#97cc55', 74, 46, 66, function (c, rr, s, kind) { if (kind < 0.82) grapeCut(c, rr, s, 0.36 + kind * 0.5); else grapeHalf(c, rr, s * 1.1); });
-  });
-  addSheet('uva-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1.2); if (i % 5 === 4) grapeHalf(ctx, r, s * 0.66); else grapeCut(ctx, r, s * 0.62, [0.5, 0.64, 0.42, 0.74][i % 4]); });
-  add('banana-tapete', 'tapete', T, T, function (ctx, W, H, r) {
-    frutaTapete(ctx, W, H, r, '#c9b060', '#e8d389', 42, 64, 92, function (c, rr, s, kind) { bananaSlice(c, rr, s, 0.55 + kind * 0.45); });
-  });
+  // só uva cortada ao meio, com a face do corte à mostra (v7: sem a metade no comprido, que parecia uva inteira)
+  addSheet('uva-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1.2); grapeCut(ctx, r, s * (0.56 + (i % 3) * 0.05), [0.5, 0.64, 0.42, 0.74, 0.58][i % 5]); });
   addSheet('banana-pecas', 5, 2, 128, function (ctx, r, s) { ctx.rotate((r() - 0.5) * 0.6); bananaSlice(ctx, r, s * 0.8, 0.5 + r() * 0.5); });
 
   Object.keys(CALDA).forEach(function (k) {

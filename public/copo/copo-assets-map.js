@@ -7,12 +7,13 @@
  * Tipos de arquivo:
  *  lado    textura contínua vista de lado (faixa do brigadeiro); repetível nas duas direções.
  *  cima    textura contínua da superfície vista de cima (o motor achata em perspectiva).
- *  tapete  textura contínua que preenche a faixa (recheio, fruta); repetível nas duas direções.
  *  pecas   folha de peças soltas em grade: { src, cols, rows } (célula quadrada, peça centrada, fundo transparente).
  *  escorre faixa de calda que escorre pela parede (repetível na horizontal, transparente embaixo).
  *
  * Campos de desenho: cor (cor média, usada se a imagem não carregar e no fio de brilho), brilho (cor do realce),
  * tam (tamanho da peça em unidades do palco: o copo de 500 ml tem 360 de boca), qtd (peças no topo),
+ * densidade (recheio/fruta: quantas peças a mais na faixa; padrão 1), tamVar ([mín, máx] da variação de tamanho das
+ * peças na faixa; padrão [0.75, 1.15]), giroFaixa (giro máximo das peças na faixa, em radianos; padrão 2.6),
  * pose ('apoiado' = deitada na superfície, padrão; 'espetado' = em pé, enfiada no creme, em leque; 'enfiado' = em
  * pé, quase reta, com a base escondida dentro do creme), giro (rotação base em radianos para deixar a peça da folha
  * em pé ou deitada), giroVar (variação aleatória do giro nas apoiadas; padrão 0.5), semEspelho (não espelhar),
@@ -41,16 +42,16 @@
     },
 
     recheio: {
-      brownie: { nome: 'brownie', chaves: ['brownie'], ordem: 0, tapete: 'brownie-tapete.webp', pecas: P('brownie-pecas.webp'), tam: 50, cor: '#3a1d10', brilho: '#8a5534' },
-      oreo: { nome: 'pedaços de Oreo', chaves: ['oreo', 'pedacos de oreo'], ordem: 1, tapete: 'oreo-tapete.webp', pecas: P('oreo-pecas.webp'), tam: 46, cor: '#1e1817', brilho: '#6a5e5a' },
-      kitkat: { nome: 'KitKat', chaves: ['kitkat', 'kit kat'], ordem: 1, tapete: 'kitkat-tapete.webp', pecas: P('kitkat-pecas.webp'), tam: 54, cor: '#5a2e17', brilho: '#a26a40' },
-      bis: { nome: 'Bis', chaves: ['bis'], ordem: 1, tapete: 'bis-tapete.webp', pecas: P('bis-pecas.webp'), tam: 46, cor: '#6a3c1f', brilho: '#b07a4a' }
+      brownie: { nome: 'brownie', chaves: ['brownie'], ordem: 0, pecas: P('brownie-pecas.webp'), tam: 50, tamVar: [0.5, 1.45], cor: '#3a1d10', brilho: '#8a5534' },
+      oreo: { nome: 'pedaços de Oreo', chaves: ['oreo', 'pedacos de oreo'], ordem: 1, pecas: P('oreo-pecas.webp'), tam: 50, densidade: 2.6, tamVar: [0.6, 1.25], cor: '#1e1817', brilho: '#6a5e5a' },
+      kitkat: { nome: 'KitKat', chaves: ['kitkat', 'kit kat'], ordem: 1, pecas: P('kitkat-pecas.webp'), tam: 54, cor: '#5a2e17', brilho: '#a26a40' },
+      bis: { nome: 'Bis', chaves: ['bis'], ordem: 1, pecas: P('bis-pecas.webp'), tam: 46, cor: '#6a3c1f', brilho: '#b07a4a' }
     },
 
     fruta: {
-      morango: { nome: 'morango', chaves: ['morango', 'morangos'], tapete: 'morango-tapete.webp', pecas: P('morango-pecas.webp'), tam: 50, cor: '#c81d31', brilho: '#ffb3b8' },
-      uva: { nome: 'uva', chaves: ['uva', 'uvas'], tapete: 'uva-tapete.webp', pecas: P('uva-pecas.webp'), tam: 54, cor: '#9cbf45', brilho: '#eef7c6' },
-      banana: { nome: 'banana', chaves: ['banana', 'bananas'], tapete: 'banana-tapete.webp', pecas: P('banana-pecas.webp'), tam: 50, cor: '#efdc95', brilho: '#fffbe6' }
+      morango: { nome: 'morango', chaves: ['morango', 'morangos'], pecas: P('morango-pecas.webp'), tam: 50, giroFaixa: 1.6, cor: '#c81d31', brilho: '#ffb3b8' },
+      uva: { nome: 'uva', chaves: ['uva', 'uvas'], pecas: P('uva-pecas.webp'), tam: 54, cor: '#9cbf45', brilho: '#eef7c6' },
+      banana: { nome: 'banana', chaves: ['banana', 'bananas'], pecas: P('banana-pecas.webp'), tam: 50, cor: '#efdc95', brilho: '#fffbe6' }
     },
 
     topping: {

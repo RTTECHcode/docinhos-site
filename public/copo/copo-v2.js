@@ -11,7 +11,8 @@
  * Camadas (baixo -> cima): brigadeiro(s) -> recheio(s) -> fruta(s, misturadas numa faixa só) -> topping(s) no topo.
  * Cada camada é uma faixa que preenche a largura interna do copo; as alturas dividem o copo (sempre cheio).
  *
- * Cada ingrediente aparece numa versão só: o tapete da faixa (v7: sem peças soltas repetidas na borda entre faixas).
+ * Recheio e fruta (v7): a faixa é cheia de pedaços soltos (tamanho, giro e posição variados, encavalados como montado
+ * à mão) sobre o creme do brigadeiro. Cada ingrediente aparece numa versão só: as peças da sua folha (sem tapete).
  *
  * Desempenho: parado, nada roda. Numa mudança, cada faixa é pré-renderizada em canvas fora da tela (preenchimento,
  * decoração e superfície) e a animação só compõe esses canvas + o que está caindo; vidro de trás e da frente
@@ -26,6 +27,7 @@
   var FUNDO = 12;        // espessura do fundo
   var TEX = 0.5;         // unidades por pixel de textura (as texturas são 2x)
   var DUR = 520;         // ms de cada animação
+  var FUNDO_NEUTRO = '#c9ae8c'; // fundo das peças de recheio/fruta enquanto não há brigadeiro
 
   // ---------- utilidades ----------
   function rng(seed) {
@@ -177,9 +179,11 @@
       f.i = i;
     });
     var nivel = faixas.length ? g.cheio : g.yBi;
-    var m = { g: g, faixas: faixas, nivel: nivel, toppings: tops, cp: cp, estado: estado };
-    // v7: cada ingrediente aparece numa versão só (o tapete). Sem peças soltas na fronteira entre faixas (pareciam uma
-    // segunda versão do mesmo ingrediente); na superfície, só as peças da 2ª fruta (a 1ª já está no tapete visto de cima).
+    var brig0 = lista('brigadeiro')[0];
+    // fundo atrás das peças de recheio/fruta: o creme do 1º brigadeiro (sem brigadeiro ainda, uma cor neutra)
+    var m = { g: g, faixas: faixas, nivel: nivel, toppings: tops, cp: cp, estado: estado, fundo: brig0 ? brig0.def : null, fundoId: brig0 ? brig0.id : '' };
+    // v7: cada ingrediente aparece numa versão só (as peças da folha). Sem peças soltas na fronteira entre faixas;
+    // a faixa de cima mostra as mesmas peças vistas de cima na superfície.
     faixas.forEach(function (f, i) { f.pecasBorda = { dono: null, lista: [] }; f.pecasSup = i === faixas.length - 1 ? pecasDaSuperficie(m, f) : []; });
     m.topo = planejarToppings(m);
     return m;
@@ -188,14 +192,55 @@
   function onda(f, x) { var o = f.onda; return o.a * (Math.sin(x * o.f1 + o.p1) * 0.65 + Math.sin(x * o.f1 * 2.7 + o.p2) * 0.35); }
   function curva(g, f, L, x) { return g.frente(L, x) + (f ? onda(f, x) : 0); }
 
-  // Peças da 2ª fruta espalhadas na superfície (frutas misturadas): a 1ª fruta é o tapete visto de cima.
+  // Tamanho médio e densidade das peças de uma faixa (mapa: tam, densidade).
+  function medidaPecas(f) {
+    var base = 0, dens = 0;
+    f.itens.forEach(function (it) { base += it.def.tam || 48; dens += it.def.densidade || 1; });
+    return { base: base / f.itens.length, dens: dens / f.itens.length };
+  }
+  function novaPeca(r, d, esc, x, y, extra) {
+    var tv = d.tamVar || [0.75, 1.15];
+    var p = { src: d.pecas, idx: (r() * 1000) | 0, x: x, y: y, s: (d.tam || 48) * esc * (tv[0] + r() * (tv[1] - tv[0])),
+      rot: (r() - 0.5) * (d.giroFaixa || 2.6), flip: r() < 0.5 ? -1 : 1 };
+    for (var k in extra) p[k] = extra[k];
+    return p;
+  }
+
+  // Peças que enchem uma faixa de recheio/fruta, vista pela parede (v7, sem tapete): grade solta com sorteio de
+  // ingrediente, tamanho, giro e posição; as peças se encavalam e o creme aparece em alguns vãos. Frutas misturadas
+  // entram intercaladas. Cada peça segue a curva da faixa (frente da elipse + onda) na sua coluna.
+  function pecasDaFaixa(g, f) {
+    if (f.tipo !== 'pecas') return [];
+    var r = rng(f.semente ^ 0x2c1b), mp = medidaPecas(f), alt = f.bot - f.top;
+    var esc = clamp(alt / (mp.base * 1.1), 0.6, 1);           // faixa baixa (2 andares, copo pequeno): peças menores
+    var passo = mp.base * esc * 0.44 / Math.sqrt(mp.dens), out = [];
+    var x0 = g.cx - g.topo - passo * 0.4, x1 = g.cx + g.topo + passo * 0.4;
+    var linhas = Math.max(1, Math.round(alt / (passo * 0.72)));
+    for (var lin = -1; lin <= linhas; lin++) {
+      for (var x = x0 + (lin & 1) * passo * 0.5; x < x1; x += passo) {
+        if (r() < 0.05) continue;                                // alguns vãos mostram o creme
+        var d = f.itens[(r() * f.itens.length) | 0].def;
+        var xx = x + (r() - 0.5) * passo * 0.9, u = (lin + 0.5 + (r() - 0.5) * 0.8) / linhas;
+        var yy = lerp(curva(g, f, f.top, xx), curva(g, f, f.bot, xx), u);
+        out.push(novaPeca(r, d, esc, xx, yy, { z: r() }));
+      }
+    }
+    // ordem de desenho: de cima para baixo, com sorteio (encavaladas, não em fileiras)
+    out.sort(function (a, b) { return (a.y + a.z * passo) - (b.y + b.z * passo); });
+    return out;
+  }
+
+  // As mesmas peças vistas de cima na superfície da faixa mais alta (achatadas), cobrindo a elipse.
   function pecasDaSuperficie(m, f) {
-    if (f.tipo !== 'pecas' || f.itens.length < 2) return [];
+    if (f.tipo !== 'pecas') return [];
     var g = m.g, r = rng(f.semente ^ 0x5bd1), L = f.top, rx = g.ihw(L), ry = rx * K, out = [];
-    for (var i = 0; i < 9; i++) {
-      var a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.86, u = Math.cos(a) * d, v = Math.sin(a) * d;
-      var it = f.itens[1 + i % (f.itens.length - 1)], s = (it.def.tam || 48) * (0.8 + r() * 0.2) * (0.88 + v * 0.12);
-      out.push({ src: it.def.pecas, idx: (r() * 1000) | 0, x: g.cx + u * rx, y: L + v * ry - s * 0.12, s: s, rot: (r() - 0.5) * 1.6, flip: r() < 0.5 ? -1 : 1, achata: 0.82 });
+    var mp = medidaPecas(f), n = Math.round(Math.PI * rx * ry * 1.7 * mp.dens / (0.3 * mp.base * mp.base));
+    for (var i = 0; i < n; i++) {
+      var a = r() * Math.PI * 2, dd = Math.sqrt(r()) * 0.94, u = Math.cos(a) * dd, v = Math.sin(a) * dd;
+      var d = f.itens[(r() * f.itens.length) | 0].def;
+      var p = novaPeca(r, d, 0.88 + v * 0.1, g.cx + u * rx, 0, { achata: 0.82 });
+      p.y = L + v * ry - p.s * 0.12;
+      out.push(p);
     }
     out.sort(function (a, c) { return a.y - c.y; });
     return out;
@@ -321,26 +366,17 @@
       ctx.closePath();
     }
 
-    // Preenchimento da faixa: textura contínua (frutas misturadas = duas texturas intercaladas em manchas).
+    // Preenchimento da faixa: creme = textura contínua; recheio/fruta (v7) = creme do brigadeiro + peças soltas.
     function faixaFill(ctx, m, f, baixo) {
       var g = m.g, r = rng(f.semente);
       faixaPath(ctx, g, f, baixo, f.top, f.bot);
       var a = f.itens[0].def, ox = r() * 400, oy = r() * 400;
-      preencher(ctx, f.tipo === 'creme' ? a.lado : a.tapete, a.cor, ox, oy);
-      if (f.itens.length > 1) {
-        // frutas misturadas (v7): a 1ª é o tapete; as outras entram só como peças do mesmo tamanho e desenho das do
-        // tapete, espalhadas em grade solta (sem manchas recortadas do outro tapete nem peças repetidas da 1ª).
+      if (f.tipo === 'creme') preencher(ctx, a.lado, a.cor, ox, oy);
+      else {
+        if (m.fundo) preencher(ctx, m.fundo.lado, m.fundo.cor, ox, oy); else { ctx.fillStyle = FUNDO_NEUTRO; ctx.fill(); }
+        ctx.fillStyle = 'rgba(30,12,4,0.18)'; ctx.fill();       // vãos mais fundos: as peças saltam
         ctx.save(); faixaPath(ctx, g, f, baixo, f.top, f.bot); ctx.clip();
-        var alt = f.bot - f.top, pr = rng(f.semente ^ 0x77), lst = [];
-        var outras = f.itens.slice(1), passo = (outras[0].def.tam || 48) * 0.62;
-        for (var yy0 = f.top + passo * 0.35, lin = 0; yy0 < f.bot + passo * 0.3; yy0 += passo * 0.8, lin++) {
-          for (var xx0 = g.cx - g.topo - 6 + (lin % 2) * passo * 0.6; xx0 < g.cx + g.topo + 6; xx0 += passo * 1.2) {
-            if (pr() < 0.12) continue;
-            var it = outras[(pr() * outras.length) | 0].def, sz = (it.tam || 48) * (0.8 + pr() * 0.2);
-            lst.push({ src: it.pecas, idx: (pr() * 1000) | 0, x: xx0 + (pr() - 0.5) * passo * 0.5, y: yy0 + (pr() - 0.5) * passo * 0.4, s: sz, rot: (pr() - 0.5) * 2, flip: pr() < 0.5 ? -1 : 1 });
-          }
-        }
-        lst.sort(function (p1, p2) { return p1.y - p2.y; });
+        var lst = pecasDaFaixa(g, f);
         for (var z = 0; z < lst.length; z++) peca(ctx, lst[z], true);
         ctx.restore();
       }
@@ -374,9 +410,10 @@
         ctx.strokeStyle = rgba(a.brilho, 0.5); ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.ellipse(g.cx - rx * 0.08, L - ry * 0.25, rx * 0.62, ry * 0.75, -0.05, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
         ctx.beginPath(); ctx.ellipse(g.cx - rx * 0.1, L - ry * 0.32, rx * 0.3, ry * 0.36, 0, Math.PI * 1.1, Math.PI * 1.8); ctx.stroke();
-      } else {
-        preencher(ctx, a.tapete, a.cor, g.cx, L, TEX, TEX * 0.55);
-      }
+      } else if (m.fundo) {
+        preencher(ctx, m.fundo.cima, m.fundo.cor, g.cx, L, TEX, TEX * 0.42);
+        ctx.fillStyle = 'rgba(30,12,4,0.16)'; ctx.fill();
+      } else { ctx.fillStyle = FUNDO_NEUTRO; ctx.fill(); }
       ctx.restore();
       // sombra no fundo da superfície (perto da parede de trás)
       ctx.save(); ctx.beginPath(); ctx.ellipse(g.cx, L, rx + 1, ry + 1, 0, 0, Math.PI * 2); ctx.clip();
@@ -626,7 +663,7 @@
     // topping, por exemplo, não redesenha nenhuma faixa.
     function assinatura(m, f, i) {
       var b = m.faixas[i - 1], l = f.pecasBorda.lista, p = l[0], s = f.pecasSup, q = s[0];
-      return [f.chave, f.semente, f.top, f.bot, b ? b.chave + ':' + b.top : '', i === m.faixas.length - 1 ? 1 : 0, m.cp.altura,
+      return [f.chave, f.semente, f.top, f.bot, f.tipo === 'pecas' ? m.fundoId : '', b ? b.chave + ':' + b.top : '', i === m.faixas.length - 1 ? 1 : 0, m.cp.altura,
         f.pecasBorda.dono || '', l.length, p ? p.x.toFixed(1) + ',' + p.y.toFixed(1) : '',
         s.length, q ? q.x.toFixed(1) + ',' + q.y.toFixed(1) : ''].join('|');
     }
@@ -746,8 +783,9 @@
 
     function srcs(m) {
       var l = [];
-      // folha de peças da faixa só para a 2ª fruta em diante (v7: a faixa em si é só o tapete)
-      m.faixas.forEach(function (f) { f.itens.forEach(function (it, j) { var d = it.def; l.push(d.lado, d.cima, d.tapete, j && d.pecas && d.pecas.src); }); });
+      // v7: recheio e fruta são só peças (folha); o fundo delas é o creme do brigadeiro (já está nas faixas creme)
+      m.faixas.forEach(function (f) { f.itens.forEach(function (it) { var d = it.def; l.push(d.lado, d.cima, d.pecas && d.pecas.src); }); });
+      if (m.fundo) l.push(m.fundo.lado, m.fundo.cima);
       m.toppings.forEach(function (it) { var d = it.def; l.push(d.cima, d.escorre, d.pecas && d.pecas.src); });
       return l.filter(Boolean);
     }
@@ -854,7 +892,7 @@
     if (!itens) { itens = []; mapa.camadas.forEach(function (c) { Object.keys(mapa[c] || {}).forEach(function (id) { itens.push({ camada: c, id: id }); }); }); }
     itens.forEach(function (it) {
       var d = mapa[it.camada] && mapa[it.camada][it.id]; if (!d) return;
-      [d.lado, d.cima, d.tapete, d.escorre].forEach(function (s) { if (s && !vistos[s]) { vistos[s] = 1; fila.push({ src: s }); } });
+      [d.lado, d.cima, d.escorre].forEach(function (s) { if (s && !vistos[s]) { vistos[s] = 1; fila.push({ src: s }); } });
       if (d.pecas && !vistos[d.pecas.src]) { vistos[d.pecas.src] = 1; fila.push({ src: d.pecas.src, folha: d.pecas }); }
     });
     var ocioso = root.requestIdleCallback ? function (fn) { root.requestIdleCallback(fn, { timeout: 800 }); } : function (fn) { setTimeout(fn, 30); };

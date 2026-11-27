@@ -52,7 +52,7 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
 
   await t('imagens: todo arquivo do mapa existe, é WebP e tem até 60 KB; nada sobrando na pasta', () => {
     const usados = arquivosDoMapa();
-    assert.ok(usados.size >= 30, 'poucos arquivos no mapa: ' + usados.size);
+    assert.ok(usados.size >= 25, 'poucos arquivos no mapa: ' + usados.size); // v7: recheio e fruta sem tapete (só folhas de peças)
     for (const f of usados) {
       const p = path.join(IMG, f);
       assert.ok(fs.existsSync(p), 'falta ' + f);
