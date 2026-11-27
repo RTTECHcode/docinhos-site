@@ -137,6 +137,11 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
     assert.ok(Math.abs((m.faixas[0].bot - meio) - util / 2) < 1, 'cada andar com metade da altura útil');
     assert.ok(m.faixas.every(f => f.tipo === 'creme' || !f.itens.some(i => i.def.tapete)), 'recheio e fruta sem tapete');
     assert.ok(!/#2/.test(JSON.stringify(m.faixas.filter(f => f.andar === 1).map(f => f.chave))));
+    const est = { tamanho: '300', brigadeiro: ['chocolate'], recheio: ['brownie'], fruta: ['morango'] };
+    assert.equal(MAPA.variante, 'a', 'variante A por padrão');
+    assert.equal(V2._montar(MAPA, est).faixas.length, 6, 'A: dois andares');
+    assert.equal(V2._montar(MAPA, Object.assign({ variante: 'b' }, est)).faixas.length, 6, 'B: dois andares');
+    assert.equal(V2._montar(MAPA, Object.assign({ variante: 'c' }, est)).faixas.length, 3, 'C: um andar');
     for (let i = 1; i < m.faixas.length; i++) assert.ok(m.faixas[i].bot <= m.faixas[i - 1].top + 0.5, 'faixa ' + i + ' acima da anterior');
     assert.deepEqual(m.toppings.map(x => x.id), ['nutella', 'kinderBueno']);
     assert.ok(m.topo.pecas.length > 0, 'peças no topo');
