@@ -7,12 +7,41 @@ de verdade, uma de cada vez, **sem mexer em código**: a foto vira uma imagem co
 ## Passo a passo
 
 1. Tire a foto (veja "Como fotografar" abaixo).
-2. Salve a foto em `assets-copo/` (na raiz do repositório) com o nome certo: `<nome>-<tipo>.jpg`.
-   Para ver todos os nomes certos: `node scripts/copo-assets.js --lista`.
-3. Rode `node scripts/copo-assets.js` (ou `--so morango` para processar só uma).
-4. Abra o site local (`node -r ./scripts/dev-env.js scripts/dev-server.js`), monte um copo com o item e confira.
-5. Gostou? Comite só o WebP novo em `public/images/copo-v2/`. As fotos de `assets-copo/` ficam fora do Git
-   (são pesadas; estão no `.gitignore`). Guarde-as numa pasta do Drive se quiser refazer depois.
+2. Diga ao script o que é cada foto, de um destes dois jeitos:
+   - **Pelo nome do arquivo:** salve em `assets-copo/` como `<nome>-<tipo>.jpg`. Nomes certos: `node scripts/copo-assets.js --lista`.
+   - **Pelo manifesto `assets-copo/fotos.json`** (recomendado para foto de celular, que vem como `20261126_155600.jpg`): veja "Manifesto" abaixo. Dá para recortar a foto sem editor.
+3. Rode `node scripts/copo-assets.js` (ou `--so morango`). Isso é só a **prévia**: grava em `assets-copo/_previa/` e gera
+   `assets-copo/_previa/conferencia.html` (foto de origem com o recorte em vermelho, imagem atual do site e imagem nova lado a lado). Nada vai para `public/`.
+4. Abra a conferência no navegador. Ajuste o recorte no `fotos.json` e rode de novo até ficar bom.
+5. Gostou? Rode `node scripts/copo-assets.js --aplicar` (grava em `public/images/copo-v2/`). Abra o site local
+   (`node -r ./scripts/dev-env.js scripts/dev-server.js`), monte um copo com o item e confira.
+6. Comite só o WebP novo em `public/images/copo-v2/`. As fotos de `assets-copo/` ficam fora do Git
+   (são pesadas; estão no `.gitignore`, incluindo `fotos.json` e `_previa/`). Guarde-as numa pasta do Drive se quiser refazer depois.
+
+## Manifesto `assets-copo/fotos.json` (opcional)
+
+Liga cada foto a um nome final e, se quiser, a um recorte. Fotos que não aparecem nele continuam valendo pelo nome do arquivo.
+
+```json
+{
+  "20261126_155600.jpg": { "nome": "brownie-pecas" },
+  "20261126_154943.jpg": { "nome": "uva-tapete", "recorte": { "x": 0.15, "y": 0.32, "lado": 0.6 } },
+  "20261126_160713.jpg": { "nome": "morango-tapete", "recorte": { "x": 0.05, "y": 0.3, "w": 0.7, "h": 0.4 } },
+  "20261126_153708.jpg": "banana-tapete",
+  "sem-fundo.png":       { "nome": "topping-oreo-pecas", "semFundo": true },
+  "20261126_162210.jpg": { "ignorar": true }
+}
+```
+
+- **Chave** = arquivo (relativo a `assets-copo/`; caminho absoluto também vale, então dá para apontar direto para a pasta do celular copiado).
+- **`nome`** = nome final, igual ao de `--lista` (sem extensão). Várias fotos com o mesmo `nome` de `-pecas` se somam.
+- **`recorte`** = frações de 0 a 1 da foto **já girada pelo EXIF** (como ela aparece na tela), a partir do canto de cima à esquerda:
+  `{ x, y, lado }` (quadrado; `lado` é fração da **largura**) ou `{ x, y, w, h }` (`w` fração da largura, `h` da altura).
+  Para texturas (`-tapete`, `-cima`, `-lado`) use um recorte só com comida, sem borda de pote nem mesa.
+- **`semFundo`** (ou PNG/WebP que já tenha transparência) pula a detecção de fundo de `-pecas` e da calda `-lado`.
+  Serve para peças que você recortou fora (editor, `rembg`): salve como PNG transparente e aponte no manifesto
+  (ou nomeie `<nome>-pecas.png`). Dispensa o fundo branco liso.
+- **`ignorar`: true** deixa a foto de lado. Item com erro de digitação (recorte fora de 0 a 1, arquivo que não existe, nome desconhecido) vira AVISO e é pulado.
 
 Precisa de: Node, `playwright-core` (o mesmo de `scripts/copo-arte/gerar.js`) e Chrome ou Edge instalado.
 Nada disso vai para o deploy (o Netlify publica só `public/`).
@@ -62,13 +91,15 @@ arquivos) e rode `--lista` para ver os nomes de foto que ele passa a esperar.
 ## Opções do script
 
 ```
-node scripts/copo-assets.js [--entrada assets-copo] [--saida public/images/copo-v2] [--so texto] [--lista]
+node scripts/copo-assets.js [--aplicar] [--entrada assets-copo] [--saida pasta] [--so texto] [--lista]
 ```
 
-- `--entrada`: pasta das fotos (padrão `assets-copo/`).
-- `--saida`: pasta das imagens prontas (padrão `public/images/copo-v2/`). Use outra pasta para testar sem sobrescrever.
+- (sem opção): **prévia** em `assets-copo/_previa/` + `conferencia.html`. Não mexe em `public/`.
+- `--aplicar`: grava em `public/images/copo-v2/` (o que vai para o site). A conferência também é gerada.
+- `--entrada`: pasta das fotos e do `fotos.json` (padrão `assets-copo/`).
+- `--saida`: pasta de saída qualquer; vale mais que a prévia e que `--aplicar`.
 - `--so`: só as fotos cujo nome contém o texto.
-- `--lista`: mostra os nomes que o mapa espera e quais já têm foto; não processa nada.
+- `--lista`: mostra os nomes que o mapa espera e quais já têm foto (por nome ou pelo manifesto); não processa nada.
 
 ## Teste feito (K2, V11)
 
