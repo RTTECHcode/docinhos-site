@@ -5,7 +5,6 @@
  *   copo.definir({ tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: ['brownie', 'kitkat'],
  *                  fruta: ['morango', 'uva'], topping: ['nutella', 'ferrero'] }, { animar: true });
  *   copo.descricao()            -> "Seu copo de 500 ml: ..."
- *   copo.foto({ logo, arroba }) -> Promise<Blob> PNG 1080x1350 para Instagram
  *
  * Desenho em "unidades do palco" (PALCO_W x PALCO_H), escalado para o tamanho do canvas e o devicePixelRatio.
  * Camadas (baixo -> cima): brigadeiro(s) -> recheio(s) -> fruta(s, misturadas numa faixa só) -> topping(s) no topo.
@@ -890,44 +889,11 @@
       return s + '.';
     }
 
-    // Foto 1080x1350 (4:5) com fundo da loja, logo e @.
-    function foto(op) {
-      op = op || {};
-      var m = atual; if (!m) return Promise.reject(new Error('copo vazio'));
-      var W = 1080, H = 1350, c = canvas(W, H), x = c.getContext('2d');
-      var bg = x.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#ffe3ec'); bg.addColorStop(1, '#ffc7d8');
-      x.fillStyle = bg; x.fillRect(0, 0, W, H);
-      // B1: copo grande entre a logo (topo, até 190 px) e o @ (rodapé, a partir de ~1250 px)
-      var q = enquadre(mapa, m.cp), Y0 = 200, Y1 = H - 110;
-      var k = Math.min(W * 0.92 / q.w, (Y1 - Y0) / q.h);
-      var v = { k: k, ox: (W - q.w * k) / 2 - q.x0 * k, oy: Y0 + (Y1 - Y0 - q.h * k) / 2 - q.y0 * k, W: W, H: H };
-      x.setTransform(v.k, 0, 0, v.k, v.ox, v.oy);
-      D.vidroTras(x, m.g);
-      x.save(); pathInterior(x, m.g, m.g.yR - 300); x.clip();
-      m.faixas.forEach(function (f, i) { x.save(); pathInterior(x, m.g); x.clip(); D.faixaFill(x, m, f, m.faixas[i - 1]); x.restore(); });
-      m.faixas.forEach(function (f) { x.save(); pathInterior(x, m.g); x.clip(); D.faixaDeco(x, m, f); x.restore(); });
-      var topo = m.faixas[m.faixas.length - 1]; if (topo) D.superficie(x, m, topo);
-      x.restore();
-      D.caldas(x, m); D.toppingsPecas(x, m); D.vidroFrente(x, m.g);
-      x.setTransform(1, 0, 0, 1, 0, 0);
-      var fonte = op.fonte || 'Fredoka, system-ui, sans-serif';
-      x.fillStyle = '#9c2a40'; x.textAlign = 'center';
-      x.font = '600 46px ' + fonte; x.fillText(op.arroba || '@docinhosdagigioz', W / 2, H - 60);
-      var desenhaLogo = function (img) {
-        if (img) { var s = 150; x.save(); x.beginPath(); x.arc(W / 2, 40 + s / 2, s / 2, 0, Math.PI * 2); x.clip(); x.drawImage(img, W / 2 - s / 2, 40, s, s); x.restore(); }
-        return new Promise(function (res) { c.toBlob(res, 'image/png'); });
-      };
-      if (!op.logo) return desenhaLogo(null);
-      return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = op.logo; }).then(desenhaLogo);
-    }
-
     function redimensionar() { if (!atual) return; medir(); sprites = spritesDe(atual); quadro(performance.now()); }
 
     return {
       definir: definir,
       descricao: descricao,
-      foto: foto,
       redimensionar: redimensionar,
       animando: function () { return !!anim; },
       destruir: function () { versao++; if (raf) root.cancelAnimationFrame(raf); raf = 0; anim = null; atual = null; sprites = {}; cacheVidro = {}; },

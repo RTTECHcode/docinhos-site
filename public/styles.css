@@ -1128,20 +1128,6 @@ button.store-badge[hidden] { display: none; }
   .pm-lado .pm-foot { padding-top: 10px; }
 }
 .cp-canvas { display: block; width: 100%; height: 100%; }
-.cp-salvar {
-  position: absolute; left: 0; top: 4px; /* canto de cima: o copo fica embaixo do palco e o X do modal à direita */
-  min-height: 36px; padding: 5px 12px;
-  border: 2px solid var(--cacau); border-radius: 999px;
-  background: #fff; color: var(--cacau);
-  font: inherit; font-weight: 800; font-size: .78rem; line-height: 1.15;
-  box-shadow: 0 2px 0 var(--cacau);
-  cursor: pointer;
-}
-.cp-salvar:active { transform: translateY(2px); box-shadow: 0 0 0 var(--cacau); }
-.cp-salvar:disabled { opacity: .6; cursor: progress; }
-.cp-salvar:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-@media (hover: hover) { .cp-salvar:hover { background: var(--brand-soft); } }
-@media (max-width: 379px) { .cp-salvar { font-size: .72rem; padding-inline: 10px; } }
 
 /* Duas colunas (copo à esquerda, opções e rodapé à direita): computador e celular deitado (K3, A0).
    O rodapé fica só na coluna das opções, então o copo usa a altura toda do painel e nunca fica atrás dele (A2).
@@ -1157,12 +1143,10 @@ button.store-badge[hidden] { display: none; }
   }
   /* painel (94% da janela) menos o respiro de cima e de baixo */
   .pm-lado .cp-palco { height: clamp(240px, calc(94vh - 64px), 760px); height: clamp(240px, calc(94dvh - 64px), 760px); min-height: 0; max-height: none; }
-  .pm-lado .cp-salvar { font-size: .84rem; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
   .pm-lado #product-modal-body { --cp-col: min(40vw, 340px); column-gap: 18px; }
   .pm-lado .cp-palco { height: calc(94dvh - 60px); min-height: 0; }
-  .pm-lado .cp-salvar { font-size: .74rem; }
   .pm-lado .pm-foot .pm-total-row { display: none; }
   .pm-lado .pm-foot { padding-top: 10px; }
 }
