@@ -429,8 +429,7 @@
         ctx.beginPath(); ctx.ellipse(g.cx - t.rx * 0.04, hy, t.rx * 0.6 * rr, t.ry * 0.8 * rr, 0, Math.PI * 1.12, Math.PI * 1.55); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.ellipse(g.cx - t.rx * 0.04, hy, t.rx * 0.6 * rr, t.ry * 0.8 * rr, 0, Math.PI * 1.18, Math.PI * 1.45); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(g.cx + t.rx * 0.1, L + t.ry * 0.2, t.rx * 0.85 * rr, t.ry * 0.7 * rr, 0, Math.PI * 0.2, Math.PI * 0.45); ctx.stroke();
+        // (v7: sem o fio branco na frente da poça; ele caía abaixo do aro, sobre o escorrido e a faixa de cima)
         ctx.restore();
         ctx.beginPath();
         for (var j2 = 0; j2 <= n; j2++) {
@@ -534,8 +533,8 @@
       ctx.beginPath(); ctx.ellipse(g.cx, g.yR, g.topo + 1, g.rimRy + 1, 0, 0, Math.PI);
       ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4.5; ctx.stroke();
       ctx.strokeStyle = 'rgba(110,90,110,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(g.cx, g.yR + 2.6, g.topo + 1, g.rimRy + 1, 0, 0.02, Math.PI - 0.02); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(g.cx, g.yR, g.topo + 1, g.rimRy + 1, 0, Math.PI, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+      // v7: a metade de trás do aro fica só no vidro de trás (vidroTras). Desenhada aqui, ela passava por cima do
+      // montinho de calda e dos toppings como uma linha branca cortando o topo.
     }
 
     return { faixaFill: faixaFill, faixaDeco: faixaDeco, superficie: superficie, caldas: caldas, toppingsPecas: toppingsPecas,
