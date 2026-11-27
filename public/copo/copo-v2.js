@@ -25,6 +25,7 @@
   var PAREDE = 5;        // espessura da parede do copo
   var FUNDO = 12;        // espessura do fundo
   var TEX = 0.5;         // unidades por pixel de textura (as texturas são 2x)
+  var COBERTURA = 0.06;  // altura da camada de brigadeiro do topo sem calda (fração da altura útil)
   var DUR = 520;         // ms de cada animação
   var FUNDO_NEUTRO = '#c9ae8c'; // fundo das peças de recheio/fruta enquanto não há brigadeiro
 
@@ -211,6 +212,18 @@
       }
     }
 
+    // v7: topo sem calda. Sem Nutella nem Ovomaltine, os toppings de peça se apoiam numa camada fina do 1º brigadeiro
+    // por cima das frutas (superfície de creme vista de cima). Sem brigadeiro, nada. Com calda, a calda faz esse papel.
+    // É só desenho: não entra no pedido, no preço nem na descrição.
+    var brig0 = lista('brigadeiro')[0], ult = faixas[faixas.length - 1];
+    var temCalda = tops.some(function (t) { return t.def.tipo === 'calda'; });
+    var temPeca = tops.some(function (t) { return t.def.tipo !== 'calda'; });
+    if (brig0 && temPeca && !temCalda && ult && ult.tipo === 'pecas') {
+      var pt = faixas.reduce(function (s, f) { return s + f.peso; }, 0);
+      faixas.push({ chave: 'cobertura:' + brig0.id, tipo: 'creme', itens: [brig0], andar: ult.andar, cobertura: true,
+        peso: pt * COBERTURA / (1 - COBERTURA) });
+    }
+
     // níveis: faixas dividem do fundo até o nível cheio
     var total = faixas.reduce(function (s, f) { return s + f.peso; }, 0);
     var y = g.yBi, alturaUtil = g.yBi - g.cheio;
@@ -226,7 +239,6 @@
       f.i = i;
     });
     var nivel = faixas.length ? g.cheio : g.yBi;
-    var brig0 = lista('brigadeiro')[0];
     // fundo atrás das peças de recheio/fruta: o creme do 1º brigadeiro (sem brigadeiro ainda, uma cor neutra)
     var m = { g: g, faixas: faixas, nivel: nivel, toppings: tops, cp: cp, estado: estado, v: V, fundo: brig0 ? brig0.def : null, fundoId: brig0 ? brig0.id : '' };
     // v7: cada ingrediente aparece numa versão só (as peças da folha). Sem peças soltas na fronteira entre faixas;
@@ -883,7 +895,7 @@
     function descricao() {
       var m = atual; if (!m) return '';
       var nomes = [];
-      m.faixas.forEach(function (f) { if (f.andar === 2) return; var n = f.itens.map(function (i) { return i.def.nome; }); nomes.push(n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0]); });
+      m.faixas.forEach(function (f) { if (f.andar === 2 || f.cobertura) return; var n = f.itens.map(function (i) { return i.def.nome; }); nomes.push(n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0]); });
       var tops = m.toppings.map(function (t) { return t.def.nome; });
       var s = 'Seu ' + m.cp.nome;
       if (!nomes.length && !tops.length) return s + ', ainda vazio.';

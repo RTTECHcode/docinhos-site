@@ -151,6 +151,22 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
     assert.equal(V2._montar(MAPA, { tamanho: '300' }).faixas.length, 0, 'copo vazio');
   });
 
+  await t('motor: topo sem calda ganha camada fina do 1º brigadeiro (só visual)', () => {
+    const est = { tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: ['brownie'], fruta: ['morango'] };
+    const chaves = (tp, e) => V2._montar(MAPA, Object.assign({}, e || est, { topping: tp })).faixas.map(f => f.chave);
+    const sem = V2._montar(MAPA, Object.assign({}, est, { topping: ['ferrero'] }));
+    const ult = sem.faixas[sem.faixas.length - 1];
+    assert.equal(ult.chave, 'cobertura:ninho', 'usa o 1º brigadeiro');
+    assert.equal(ult.tipo, 'creme');
+    const util = sem.faixas[0].bot - ult.top;
+    assert.ok((ult.bot - ult.top) < util * 0.1, 'camada fina');
+    assert.ok(!chaves(['nutella', 'ferrero']).some(c => /^cobertura/.test(c)), 'com calda: regra atual');
+    assert.ok(!chaves(['ovomaltine']).some(c => /^cobertura/.test(c)), 'com calda (Ovomaltine)');
+    assert.ok(!chaves(['ferrero'], { tamanho: '500', recheio: ['brownie'], fruta: ['morango'] }).some(c => /^cobertura/.test(c)), 'sem brigadeiro: nada');
+    assert.ok(!chaves([]).some(c => /^cobertura/.test(c)), 'sem topping: nada');
+    assert.deepEqual(sem.toppings.map(x => x.id), ['ferrero'], 'toppings do pedido não mudam');
+  });
+
   await t('motor: quantidade de peças de cada topping (sozinho e combinado)', () => {
     const pecas = (tp, tam) => V2._montar(MAPA, { tamanho: tam || '500', brigadeiro: ['chocolate'], topping: tp }).topo.pecas;
     const conta = (lista) => lista.reduce((o, p) => { o[p.id] = (o[p.id] || 0) + 1; return o; }, {});
