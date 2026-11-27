@@ -464,27 +464,7 @@
     ctx.restore();
   }
 
-  // ---------- FRUTAS ----------
-  // Morango cortado ao meio (de comprido): casca vermelha, polpa clara com veios, miolo branco.
-  // Folhinhas verdes (cálice) no topo do morango: o que mais diferencia morango de semente de romã no copo pequeno.
-  function strawberryLeaves(ctx, r, s, y, abre) {
-    ctx.save(); ctx.translate(0, y);
-    var n = 6;
-    for (var k = 0; k < n; k++) {
-      var a = -Math.PI / 2 + (k / (n - 1) - 0.5) * (abre || 2.6) + (r() - 0.5) * 0.25, L = s * (0.2 + r() * 0.08), lw = s * 0.07;
-      ctx.save(); ctx.rotate(a + Math.PI / 2);
-      ctx.beginPath(); ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(lw, -L * 0.45, 0, -L); ctx.quadraticCurveTo(-lw, -L * 0.45, 0, 0); ctx.closePath();
-      var g = ctx.createLinearGradient(0, 0, 0, -L); g.addColorStop(0, '#2f7a22'); g.addColorStop(1, '#5fb83c');
-      ctx.fillStyle = g; ctx.fill();
-      ctx.strokeStyle = 'rgba(190,240,150,0.55)'; ctx.lineWidth = Math.max(1, s * 0.01);
-      ctx.beginPath(); ctx.moveTo(0, -L * 0.1); ctx.lineTo(0, -L * 0.8); ctx.stroke();
-      ctx.restore();
-    }
-    ctx.fillStyle = '#3d8a2a'; ctx.beginPath(); ctx.ellipse(0, -s * 0.02, s * 0.06, s * 0.035, 0, 0, 7); ctx.fill();
-    ctx.restore();
-  }
-  function strawberryHalf(ctx, r, s, folhas) {
+  function strawberryHalf(ctx, r, s) {
     var w = s * (0.78 + r() * 0.12), h = s;
     ctx.save();
     function shape(k) {
@@ -520,12 +500,11 @@
     ctx.restore();
     // brilho de suco
     gloss(ctx, -w * 0.15, -h * 0.18, w * 0.16, h * 0.08, -0.4, 0.3);
-    if (folhas) strawberryLeaves(ctx, r, s, -h * 0.47);
     ctx.restore();
   }
   // Quarto de morango (vista de lado): formato de cone do morango, metade com a casca cheia de sementes amarelas
   // e metade com a face cortada clara. Substitui o pedaço poligonal, que parecia semente de romã.
-  function strawberryWedge(ctx, r, s, folhas) {
+  function strawberryWedge(ctx, r, s) {
     var w = s * 0.62, h = s * 0.9;
     ctx.save();
     function shape() {
@@ -557,7 +536,6 @@
     }
     ctx.restore();
     gloss(ctx, -w * 0.25, -h * 0.2, w * 0.12, h * 0.1, -0.3, 0.55);
-    if (folhas) strawberryLeaves(ctx, r, s * 0.8, -h * 0.48, 2.2);
     ctx.restore();
   }
   // Fatia transversal (redonda): anel vermelho, centro claro em estrela.
@@ -977,7 +955,8 @@
   addSheet('morango-pecas', 5, 2, 128, function (ctx, r, s, i) {
     ctx.rotate((r() - 0.5) * 0.9);
     var tipo = i % 5;
-    if (tipo === 0 || tipo === 2) strawberryHalf(ctx, r, s * 0.84, tipo === 0); else if (tipo !== 4) strawberryWedge(ctx, r, s * 0.84, tipo === 1); else strawberrySlice(ctx, r, s * 0.8);
+    // v7: morango sempre cortado, sem o cálice verde (é assim que vai no copo)
+    if (tipo === 0 || tipo === 2) strawberryHalf(ctx, r, s * 0.84); else if (tipo !== 4) strawberryWedge(ctx, r, s * 0.84); else strawberrySlice(ctx, r, s * 0.8);
   });
   // só uva cortada ao meio, com a face do corte à mostra (v7: sem a metade no comprido, que parecia uva inteira)
   addSheet('uva-pecas', 5, 2, 128, function (ctx, r, s, i) { ctx.rotate((r() - 0.5) * 1.2); grapeCut(ctx, r, s * (0.56 + (i % 3) * 0.05), [0.5, 0.64, 0.42, 0.74, 0.58][i % 5]); });
