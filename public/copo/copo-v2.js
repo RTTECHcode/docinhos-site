@@ -41,11 +41,12 @@
   //  tinta    cor do ingrediente por cima do creme, no fundo da faixa (b: a faixa lê pela cor; só faixa de 1 item)
   //  fio      fio de brilho na borda de cima do creme: 'todos', 'primeiro' (só a 1ª fronteira) ou 'nenhum'
   //  ondaVar  ondulações diferentes em cada fronteira (amplitude e frequência sorteadas)
-  //  escorre  comprimento do escorrido da calda pela parede (cobre o andar de cima)
+  //  escorre  comprimento do escorrido da calda pela parede (curto: fica na parte de cima, sem cobrir a fruta do andar
+  //           de cima; além disso o escorrido nunca passa de 30% da altura da faixa do topo)
   var VARIANTES = {
-    a: { id: 'a', andares: 2, brig2: 0.6, passo: 0.6, densMax: 1.5, escPeca: 1.7, escMin: 0.8, desce: 0.3, corte: 0.3, sombra: 0.22, vaos: 0.07, tinta: 0, fio: 'primeiro', ondaVar: true, escorre: 1.5 },
-    b: { id: 'b', andares: 2, brig2: 0.6, passo: 1.1, densMax: 1, escPeca: 1.9, escMin: 0.9, desce: 0.3, corte: 0.4, sombra: 0.16, vaos: 0, tinta: 0.35, fio: 'nenhum', ondaVar: true, escorre: 1.5 },
-    c: { id: 'c', andares: 1, brig2: 1, passo: 0.44, densMax: 99, escPeca: 1, escMin: 0.6, desce: 0, corte: 0, sombra: 0.45, vaos: 0.18, tinta: 0, fio: 'todos', ondaVar: false, escorre: 1 }
+    a: { id: 'a', andares: 2, brig2: 0.6, passo: 0.6, densMax: 1.5, escPeca: 1.7, escMin: 0.8, desce: 0.3, corte: 0.3, sombra: 0.22, vaos: 0.07, tinta: 0, fio: 'primeiro', ondaVar: true, escorre: 0.5 },
+    b: { id: 'b', andares: 2, brig2: 0.6, passo: 1.1, densMax: 1, escPeca: 1.9, escMin: 0.9, desce: 0.3, corte: 0.4, sombra: 0.16, vaos: 0, tinta: 0.35, fio: 'nenhum', ondaVar: true, escorre: 0.5 },
+    c: { id: 'c', andares: 1, brig2: 1, passo: 0.44, densMax: 99, escPeca: 1, escMin: 0.6, desce: 0, corte: 0, sombra: 0.45, vaos: 0.18, tinta: 0, fio: 'todos', ondaVar: false, escorre: 0.6 }
   };
   function varianteDe(mapa, estado) {
     var q = '';
@@ -488,6 +489,8 @@
         if (e) {
           ctx.save(); pathInterior(ctx, g); ctx.clip();
           var W = e.img.width, H = e.img.height, passo = 8, sw = passo / TEX, alt = H * TEX * (t.caldas.length > 1 ? 0.5 : 0.58) * m.v.escorre;
+          var fTopo = m.faixas[m.faixas.length - 1];
+          if (fTopo) alt = Math.min(alt, Math.max(14, (fTopo.bot - fTopo.top) * 0.3));
           var off = Math.round(r() * (W / sw)) * sw;
           var x0 = g.cx - t.rx - 2, i = 0;
           for (var x = x0; x < g.cx + t.rx + 2; x += passo, i++) {
