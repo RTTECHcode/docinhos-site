@@ -72,7 +72,7 @@
         comOutros: { qtd: 1, pose: 'enfiado', giro: 0, celulas: [4, 5, 6, 7], tam: 130 } },
       tubesAvela: { nome: 'Tubes de avelã', chaves: ['tubes de avela', 'tubes'], tipo: 'peca', pecas: T('topping-tubes-avela-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, celulas: [0, 1, 2, 3], cor: '#c99a62',
         comOutros: { qtd: 1, pose: 'enfiado', giro: 0, celulas: [4, 5, 6, 7], tam: 130 } },
-      kinderBueno: { nome: 'Kinder Bueno', chaves: ['kinder bueno', 'bueno'], tipo: 'peca', pecas: T('topping-kinder-bueno-pecas.webp'), tam: 130, qtd: 2, giro: -0.28, giroVar: 0.2, cor: '#8a5a32' }
+      kinderBueno: { nome: 'Kinder Bueno', chaves: ['kinder bueno', 'bueno'], tipo: 'peca', pecas: T('topping-kinder-bueno-pecas.webp'), tam: 230, qtd: 1, giro: -0.22, giroVar: 0.16, comOutros: { tam: 185 }, cor: '#8a5a32' }
     },
 
     // Copos: altura e boca em unidades do palco (mesma escala para os 3, então o tamanho fica visível).

@@ -158,11 +158,11 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
       assert.deepEqual(conta(pecas(['ferrero'], tam)), { ferrero: 1 }, 'Ferrero: 1 no meio');
       assert.deepEqual(conta(pecas(['oreo'], tam)), { oreo: 1 }, 'Oreo: 1');
       assert.deepEqual(conta(pecas(['brownie'], tam)), { brownie: 1 }, 'brownie: 1 cubo');
-      assert.deepEqual(conta(pecas(['nutella', 'kinderBueno'], tam)), { kinderBueno: 2 }, 'Kinder: quebrado ao meio');
+      assert.deepEqual(conta(pecas(['nutella', 'kinderBueno'], tam)), { kinderBueno: 1 }, 'Kinder: um trecho só, com 2 gomos unidos');
       assert.deepEqual(conta(pecas(['tubesMorango'], tam)), { tubesMorango: 4 }, 'tubes sozinho: 4');
       assert.deepEqual(conta(pecas(['nutella', 'tubesAvela'], tam)), { tubesAvela: 4 }, 'tubes com calda continua 4');
       assert.deepEqual(conta(pecas(['ferrero', 'oreo'], tam)), { ferrero: 1, oreo: 1 }, 'Ferrero + Oreo');
-      assert.deepEqual(conta(pecas(['kinderBueno', 'brownie'], tam)), { kinderBueno: 2, brownie: 1 }, 'Kinder + brownie');
+      assert.deepEqual(conta(pecas(['kinderBueno', 'brownie'], tam)), { kinderBueno: 1, brownie: 1 }, 'Kinder + brownie: continua um só');
     }
     // tubes com outro topping de peça: 1 metade quebrada, enfiada, nas células das metades (4 a 7)
     const tb = pecas(['nutella', 'tubesMorango', 'ferrero']).filter(p => p.id === 'tubesMorango');

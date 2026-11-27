@@ -658,21 +658,20 @@
     ctx.restore();
   }
 
-  // Metade de Kinder Bueno (a barra quebrada ao meio), deitada e vista um pouco de cima: chocolate ao leite com
-  // corcovas, fios de chocolate mais escuro na diagonal e a ponta quebrada mostrando o wafer e o creme claro.
-  function kinderHalf(ctx, r, s) {
-    var L = s * (0.76 + r() * 0.04), cap = s * 0.05, part = s * (0.1 + r() * 0.04), hw = (L - cap - part) / 2;
-    var bump = s * 0.06, H = s * 0.24, x0 = -L / 2, x1 = L / 2, yt = -(H + bump) / 2 + bump, yb = yt + H, k, j;
-    var brk = [];
-    for (k = 0; k <= 7; k++) brk.push([x1 + (r() - 0.5) * s * 0.016 + (k % 2 ? -s * 0.005 : s * 0.004), yt - bump * 0.45 + (yb - yt + bump * 0.45) * k / 7]);
+  // Trecho de Kinder Bueno com 2 gomos unidos, inteiriço (v7: sem quebra e sem borda em zigue-zague), deitado e
+  // visto um pouco de cima: chocolate ao leite com as duas corcovas, fios de chocolate escuro na diagonal e as duas
+  // pontas arredondadas, como a ponta da barra.
+  function kinderBarra(ctx, r, s) {
+    var L = s * (0.84 + r() * 0.03), cap = s * 0.07, hw = (L - cap * 2) / 2;
+    var bump = s * 0.07, H = s * 0.27, x0 = -L / 2, x1 = L / 2, yt = -(H + bump) / 2 + bump, yb = yt + H, k, j;
     var p = new Path2D();
     p.moveTo(x0 + cap, yb);
-    p.quadraticCurveTo(x0, yb, x0, yb - H * 0.4);
+    p.quadraticCurveTo(x0, yb, x0, yb - H * 0.42);
     p.quadraticCurveTo(x0, yt, x0 + cap, yt);
     var xa = x0 + cap;
-    for (k = 0; k < 2; k++) { var xb = xa + hw; p.bezierCurveTo(xa + hw * 0.12, yt - bump * 1.3, xb - hw * 0.12, yt - bump * 1.3, xb, yt); xa = xb; }
-    p.quadraticCurveTo(xa + part * 0.4, yt - bump * 0.9, brk[0][0], brk[0][1]);
-    for (k = 1; k < brk.length; k++) p.lineTo(brk[k][0], brk[k][1]);
+    for (k = 0; k < 2; k++) { var xb = xa + hw; p.bezierCurveTo(xa + hw * 0.1, yt - bump * 1.35, xb - hw * 0.1, yt - bump * 1.35, xb, yt); xa = xb; }
+    p.quadraticCurveTo(x1, yt, x1, yb - H * 0.42);
+    p.quadraticCurveTo(x1, yb, x1 - cap, yb);
     p.closePath();
     ctx.save();
     var g = ctx.createLinearGradient(0, yt - bump, 0, yb);
@@ -680,47 +679,37 @@
     ctx.fillStyle = g; ctx.fill(p);
     ctx.shadowColor = 'rgba(0,0,0,0)';
     ctx.save(); ctx.clip(p);
-    // brilho em cada corcova e vinco entre elas
+    // brilho em cada corcova e vinco entre elas (só no meio: as pontas são lisas)
     xa = x0 + cap;
-    for (k = 0; k < 3; k++) {
-      var cxh = xa + hw * 0.5, w0 = k < 2 ? hw : part;
+    for (k = 0; k < 2; k++) {
+      var cxh = xa + hw * 0.5;
       var hg = ctx.createRadialGradient(cxh - hw * 0.1, yt - bump * 0.4, 1, cxh, yt, hw * 0.55);
-      hg.addColorStop(0, 'rgba(255,214,176,0.32)'); hg.addColorStop(1, 'rgba(255,214,176,0)');
-      ctx.fillStyle = hg; ctx.fillRect(xa - 2, yt - bump * 2, w0 + 4, H);
+      hg.addColorStop(0, 'rgba(255,214,176,0.34)'); hg.addColorStop(1, 'rgba(255,214,176,0)');
+      ctx.fillStyle = hg; ctx.fillRect(xa - 2, yt - bump * 2, hw + 4, H);
       if (k) { ctx.strokeStyle = 'rgba(40,16,6,0.45)'; ctx.lineWidth = Math.max(1, s * 0.012); ctx.beginPath(); ctx.moveTo(xa, yt - 1); ctx.quadraticCurveTo(xa - s * 0.01, yt + H * 0.3, xa - s * 0.005, yb); ctx.stroke(); }
       // fios de chocolate escuro na diagonal, contornando a corcova
       for (j = 0; j < 3; j++) {
-        var sx = xa + w0 * (0.18 + j * 0.32) + (r() - 0.5) * s * 0.01;
-        if (sx > x1 - s * 0.03) continue;
+        var sx = xa + hw * (0.2 + j * 0.3) + (r() - 0.5) * s * 0.01;
         ctx.lineCap = 'round';
         ctx.strokeStyle = '#3e1d0c'; ctx.lineWidth = s * (0.011 + r() * 0.004);
         ctx.beginPath(); ctx.moveTo(sx + s * 0.03, yt - bump * 1.1); ctx.quadraticCurveTo(sx - s * 0.03, yt + H * 0.15, sx - s * 0.05, yb + 2); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,206,168,0.22)'; ctx.lineWidth = Math.max(1, s * 0.005);
         ctx.beginPath(); ctx.moveTo(sx + s * 0.038, yt - bump * 1.1); ctx.quadraticCurveTo(sx - s * 0.022, yt + H * 0.15, sx - s * 0.042, yb + 2); ctx.stroke();
       }
-      xa += w0;
+      xa += hw;
     }
     // aresta entre o topo e a frente
     ctx.strokeStyle = 'rgba(255,200,160,0.16)'; ctx.lineWidth = Math.max(1, s * 0.01);
-    ctx.beginPath(); ctx.moveTo(x0, yt + H * 0.42); ctx.lineTo(x1, yt + H * 0.42); ctx.stroke();
-    // ponta quebrada: wafer em camadas e creme claro, com uma beirinha de chocolate
-    var ew = s * 0.075, face = new Path2D();
-    face.moveTo(brk[0][0] - ew * 0.9, brk[0][1] + s * 0.012);
-    for (k = 0; k < brk.length; k++) face.lineTo(brk[k][0] - s * 0.004, brk[k][1]);
-    face.lineTo(brk[brk.length - 1][0] - ew, yb - s * 0.01);
-    for (k = brk.length - 2; k > 0; k--) face.lineTo(brk[k][0] - ew + (r() - 0.5) * s * 0.012, brk[k][1]);
-    face.closePath();
-    ctx.fillStyle = '#d6aa68'; ctx.fill(face);
-    ctx.save(); ctx.clip(face);
-    var fy0 = brk[0][1], fy1 = yb;
-    ctx.fillStyle = '#f1e0b8'; ctx.fillRect(x1 - ew * 1.5, fy0 + (fy1 - fy0) * 0.3, ew * 2, (fy1 - fy0) * 0.3);
-    ctx.strokeStyle = 'rgba(150,100,48,0.7)'; ctx.lineWidth = Math.max(1, s * 0.006);
-    [0.14, 0.24, 0.7, 0.82].forEach(function (f) { ctx.beginPath(); ctx.moveTo(x1 - ew * 1.5, fy0 + (fy1 - fy0) * f); ctx.lineTo(x1 + 4, fy0 + (fy1 - fy0) * f + (r() - 0.5) * 2); ctx.stroke(); });
-    for (k = 0; k < 14; k++) { ctx.fillStyle = r() < 0.5 ? 'rgba(160,108,52,0.6)' : 'rgba(255,244,220,0.6)'; ctx.beginPath(); ctx.arc(x1 - r() * ew, fy0 + r() * (fy1 - fy0), s * (0.004 + r() * 0.006), 0, 7); ctx.fill(); }
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(60,28,12,0.7)'; ctx.lineWidth = Math.max(1, s * 0.008); ctx.stroke(face);
+    ctx.beginPath(); ctx.moveTo(x0 + cap * 0.4, yt + H * 0.42); ctx.lineTo(x1 - cap * 0.4, yt + H * 0.42); ctx.stroke();
+    // volume nas pontas: borda escurecendo para fora
+    [x0, x1].forEach(function (xe, i) {
+      var eg = ctx.createLinearGradient(xe, 0, xe + (i ? -cap * 1.6 : cap * 1.6), 0);
+      eg.addColorStop(0, 'rgba(30,12,4,0.45)'); eg.addColorStop(1, 'rgba(30,12,4,0)');
+      ctx.fillStyle = eg; ctx.fillRect(i ? xe - cap * 1.6 : xe, yt - bump * 2, cap * 1.6, H + bump * 2);
+    });
     ctx.restore();
     gloss(ctx, x0 + cap + hw * 0.45, yt - bump * 0.5, hw * 0.28, bump * 0.3, -0.1, 0.4);
+    gloss(ctx, x0 + cap + hw * 1.45, yt - bump * 0.5, hw * 0.22, bump * 0.26, -0.1, 0.3);
     ctx.restore();
   }
 
@@ -972,7 +961,7 @@
   addSheet('topping-ferrero-pecas', 4, 2, 192, function (ctx, r, s) { ferrero(ctx, r, s * 0.9); });
   addSheet('topping-tubes-morango-pecas', 4, 2, 192, function (ctx, r, s, i) { if (i < 4) tube(ctx, r, s, TUBE_MORANGO); else tubeHalf(ctx, r, s, TUBE_MORANGO); });
   addSheet('topping-tubes-avela-pecas', 4, 2, 192, function (ctx, r, s, i) { if (i < 4) tube(ctx, r, s, TUBE_AVELA); else tubeHalf(ctx, r, s, TUBE_AVELA); });
-  addSheet('topping-kinder-bueno-pecas', 4, 2, 192, function (ctx, r, s) { kinderHalf(ctx, r, s); });
+  addSheet('topping-kinder-bueno-pecas', 4, 2, 192, function (ctx, r, s) { kinderBarra(ctx, r, s); });
 
   root.COPO_ARTE = {
     lista: ARTE,
