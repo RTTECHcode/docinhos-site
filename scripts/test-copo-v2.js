@@ -142,6 +142,7 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
     assert.equal(V2._montar(MAPA, est).faixas.length, 6, 'A: dois andares');
     assert.equal(V2._montar(MAPA, Object.assign({ variante: 'b' }, est)).faixas.length, 6, 'B: dois andares');
     assert.equal(V2._montar(MAPA, Object.assign({ variante: 'c' }, est)).faixas.length, 3, 'C: um andar');
+    assert.equal(V2._montar(MAPA, { tamanho: '300', brigadeiro: ['ninho'] }).faixas.length, 1, 'um brigadeiro só: sem emenda de duas faixas iguais');
     for (let i = 1; i < m.faixas.length; i++) assert.ok(m.faixas[i].bot <= m.faixas[i - 1].top + 0.5, 'faixa ' + i + ' acima da anterior');
     assert.deepEqual(m.toppings.map(x => x.id), ['nutella', 'kinderBueno']);
     assert.ok(m.topo.pecas.length > 0, 'peças no topo');

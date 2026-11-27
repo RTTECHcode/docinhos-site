@@ -198,7 +198,8 @@
     // chave própria ('#2'): a semente muda (outra arrumação das peças) e as transições tratam cada faixa sozinha.
     var V = varianteDe(mapa, estado), n1 = faixas.length;
     faixas.forEach(function (f) { f.andar = 1; });
-    if (V.andares === 2 && n1) {
+    // andar de uma faixa só (só um brigadeiro, por exemplo): repetir daria duas faixas iguais com uma emenda no meio
+    if (V.andares === 2 && n1 > 1) {
       // 2º andar: brigadeiro mais fino (V.brig2); recheio e fruta crescem na mesma conta, e o andar fica com ~metade
       var p1 = 0, pc = 0, pp = 0;
       faixas.forEach(function (f) { p1 += f.peso; if (f.tipo === 'creme') pc += f.peso * V.brig2; else pp += f.peso; });
