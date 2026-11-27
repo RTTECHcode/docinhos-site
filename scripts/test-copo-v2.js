@@ -42,14 +42,17 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
         assert.ok(d.nome && Array.isArray(d.chaves) && d.chaves.length, `${camada}/${id}: nome e chaves`);
         assert.match(d.cor, /^#[0-9a-f]{6}$/i, `${camada}/${id}: cor`);
         if (d.pecas) assert.ok(d.pecas.cols > 0 && d.pecas.rows > 0, `${camada}/${id}: grade da folha`);
-        if (d.pose) assert.ok(['apoiado', 'espetado'].includes(d.pose), `${camada}/${id}: pose`);
+        for (const e of [d, d.comOutros || {}]) {
+          if (e.pose) assert.ok(['apoiado', 'espetado', 'enfiado'].includes(e.pose), `${camada}/${id}: pose`);
+          if (e.celulas) assert.ok(e.celulas.every(c => Number.isInteger(c) && c >= 0 && c < d.pecas.cols * d.pecas.rows), `${camada}/${id}: células da folha`);
+        }
       }
     }
   });
 
   await t('imagens: todo arquivo do mapa existe, é WebP e tem até 60 KB; nada sobrando na pasta', () => {
     const usados = arquivosDoMapa();
-    assert.ok(usados.size >= 30, 'poucos arquivos no mapa: ' + usados.size);
+    assert.ok(usados.size >= 25, 'poucos arquivos no mapa: ' + usados.size); // v7: recheio e fruta sem tapete (só folhas de peças)
     for (const f of usados) {
       const p = path.join(IMG, f);
       assert.ok(fs.existsSync(p), 'falta ' + f);
@@ -125,15 +128,70 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
     assert.deepEqual(e, { tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: [], fruta: [], topping: ['nutella'] });
   });
 
-  await t('motor: camadas de baixo para cima (brigadeiro, recheio com brownie embaixo, frutas numa faixa só) e toppings', () => {
+  await t('motor: dois andares de baixo para cima (brigadeiro, recheio com brownie embaixo, frutas numa faixa só) e toppings', () => {
     const m = V2._montar(MAPA, { tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: ['kitkat', 'brownie'], fruta: ['uva', 'morango'], topping: ['nutella', 'kinderBueno'] });
-    assert.deepEqual(m.faixas.map(f => f.chave), ['brig:ninho', 'brig:chocolate', 'rech:brownie', 'rech:kitkat', 'fruta:uva+morango']);
+    const andar = ['brig:ninho', 'brig:chocolate', 'rech:brownie', 'rech:kitkat', 'fruta:uva+morango'];
+    assert.deepEqual(m.faixas.map(f => f.chave), andar.concat(andar.map(c => c + '#2')));
+    assert.deepEqual(m.faixas.map(f => f.andar), [1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
+    const meio = m.faixas[4].top, util = m.faixas[0].bot - m.faixas[9].top;
+    assert.ok(Math.abs((m.faixas[0].bot - meio) - util / 2) < 1, 'cada andar com metade da altura útil');
+    assert.ok(m.faixas.every(f => f.tipo === 'creme' || !f.itens.some(i => i.def.tapete)), 'recheio e fruta sem tapete');
+    assert.ok(!/#2/.test(JSON.stringify(m.faixas.filter(f => f.andar === 1).map(f => f.chave))));
+    const est = { tamanho: '300', brigadeiro: ['chocolate'], recheio: ['brownie'], fruta: ['morango'] };
+    assert.equal(MAPA.variante, 'b', 'variante B por padrão');
+    assert.equal(V2._montar(MAPA, Object.assign({ variante: 'a' }, est)).faixas.length, 6, 'A: dois andares');
+    assert.equal(V2._montar(MAPA, Object.assign({ variante: 'b' }, est)).faixas.length, 6, 'B: dois andares');
+    assert.equal(V2._montar(MAPA, Object.assign({ variante: 'c' }, est)).faixas.length, 3, 'C: um andar');
+    assert.equal(V2._montar(MAPA, { tamanho: '300', brigadeiro: ['ninho'] }).faixas.length, 1, 'um brigadeiro só: sem emenda de duas faixas iguais');
     for (let i = 1; i < m.faixas.length; i++) assert.ok(m.faixas[i].bot <= m.faixas[i - 1].top + 0.5, 'faixa ' + i + ' acima da anterior');
     assert.deepEqual(m.toppings.map(x => x.id), ['nutella', 'kinderBueno']);
     assert.ok(m.topo.pecas.length > 0, 'peças no topo');
     const p = V2._montar(MAPA, { tamanho: '250', brigadeiro: ['chocolate'] });
     assert.ok(p.cp.altura < m.cp.altura, '250 ml menor que 500 ml');
     assert.equal(V2._montar(MAPA, { tamanho: '300' }).faixas.length, 0, 'copo vazio');
+  });
+
+  await t('motor: topo sem calda ganha camada fina do 1º brigadeiro (só visual)', () => {
+    const est = { tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: ['brownie'], fruta: ['morango'] };
+    const chaves = (tp, e) => V2._montar(MAPA, Object.assign({}, e || est, { topping: tp })).faixas.map(f => f.chave);
+    const sem = V2._montar(MAPA, Object.assign({}, est, { topping: ['ferrero'] }));
+    const ult = sem.faixas[sem.faixas.length - 1];
+    assert.equal(ult.chave, 'cobertura:ninho', 'usa o 1º brigadeiro');
+    assert.equal(ult.tipo, 'creme');
+    const util = sem.faixas[0].bot - ult.top;
+    assert.ok((ult.bot - ult.top) < util * 0.1, 'camada fina');
+    assert.ok(!chaves(['nutella', 'ferrero']).some(c => /^cobertura/.test(c)), 'com calda: regra atual');
+    assert.ok(!chaves(['ovomaltine']).some(c => /^cobertura/.test(c)), 'com calda (Ovomaltine)');
+    assert.ok(!chaves(['ferrero'], { tamanho: '500', recheio: ['brownie'], fruta: ['morango'] }).some(c => /^cobertura/.test(c)), 'sem brigadeiro: nada');
+    assert.ok(!chaves([]).some(c => /^cobertura/.test(c)), 'sem topping: nada');
+    assert.deepEqual(sem.toppings.map(x => x.id), ['ferrero'], 'toppings do pedido não mudam');
+  });
+
+  await t('motor: quantidade de peças de cada topping (sozinho e combinado)', () => {
+    const pecas = (tp, tam) => V2._montar(MAPA, { tamanho: tam || '500', brigadeiro: ['chocolate'], topping: tp }).topo.pecas;
+    const conta = (lista) => lista.reduce((o, p) => { o[p.id] = (o[p.id] || 0) + 1; return o; }, {});
+    for (const tam of ['250', '500']) {
+      assert.deepEqual(conta(pecas(['ferrero'], tam)), { ferrero: 1 }, 'Ferrero: 1 no meio');
+      assert.deepEqual(conta(pecas(['oreo'], tam)), { oreo: 1 }, 'Oreo: 1');
+      assert.deepEqual(conta(pecas(['brownie'], tam)), { brownie: 1 }, 'brownie: 1 cubo');
+      assert.deepEqual(conta(pecas(['nutella', 'kinderBueno'], tam)), { kinderBueno: 1 }, 'Kinder: um trecho só, com 2 gomos unidos');
+      assert.deepEqual(conta(pecas(['tubesMorango'], tam)), { tubesMorango: 4 }, 'tubes sozinho: 4');
+      assert.deepEqual(conta(pecas(['nutella', 'tubesAvela'], tam)), { tubesAvela: 4 }, 'tubes com calda continua 4');
+      assert.deepEqual(conta(pecas(['ferrero', 'oreo'], tam)), { ferrero: 1, oreo: 1 }, 'Ferrero + Oreo');
+      assert.deepEqual(conta(pecas(['kinderBueno', 'brownie'], tam)), { kinderBueno: 1, brownie: 1 }, 'Kinder + brownie: continua um só');
+    }
+    // tubes com outro topping de peça: 1 metade quebrada, enfiada, nas células das metades (4 a 7)
+    const tb = pecas(['nutella', 'tubesMorango', 'ferrero']).filter(p => p.id === 'tubesMorango');
+    assert.equal(tb.length, 1);
+    assert.equal(tb[0].enfiado, true);
+    assert.ok(tb[0].idx >= 4 && tb[0].idx <= 7, 'célula de meio tubes');
+    for (const p of pecas(['tubesMorango'])) assert.ok(p.idx <= 3 && p.espetado, 'sozinho: tubes inteiros em leque');
+    // peça única fica no meio (perto do centro da boca)
+    const m = V2._montar(MAPA, { tamanho: '500', brigadeiro: ['chocolate'], topping: ['oreo'] });
+    assert.ok(Math.abs(m.topo.pecas[0].x - m.g.cx) < m.topo.rx * 0.1, 'Oreo centralizado');
+    // duas peças únicas não ficam uma em cima da outra
+    const fo = pecas(['ferrero', 'oreo']);
+    assert.ok(Math.hypot(fo[0].x - fo[1].x, fo[0].ys - fo[1].ys) > 40, 'Ferrero e Oreo separados');
   });
 
   await t('CSP: módulos sem innerHTML/eval/estilo inline', () => {
