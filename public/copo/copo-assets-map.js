@@ -32,10 +32,10 @@
   root.COPO_V2_ASSETS = {
     base: '/images/copo-v2/',
     camadas: ['brigadeiro', 'recheio', 'fruta', 'topping'],
-    // Visual das camadas (v7, para o Renan escolher): 'a' dois andares limpos, 'b' dois andares mínimos (quase só a
+    // Visual das camadas (v7, para o Renan escolher): 'a' dois andares limpos, 'b' dois andares mínimos (padrão) (quase só a
     // cor, poucas peças grandes), 'c' um andar só. Os parâmetros de cada uma ficam em VARIANTES, no copo-v2.js.
     // Para comparar sem mexer aqui: ?variante=b na URL.
-    variante: 'a',
+    variante: 'b',
 
     brigadeiro: {
       chocolate: { nome: 'brigadeiro de chocolate', chaves: ['chocolate', 'tradicional'], lado: 'brigadeiro-chocolate-lado.webp', cima: 'brigadeiro-chocolate-cima.webp', cor: '#4a2516', brilho: '#b98364' },

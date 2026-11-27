@@ -138,8 +138,8 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
     assert.ok(m.faixas.every(f => f.tipo === 'creme' || !f.itens.some(i => i.def.tapete)), 'recheio e fruta sem tapete');
     assert.ok(!/#2/.test(JSON.stringify(m.faixas.filter(f => f.andar === 1).map(f => f.chave))));
     const est = { tamanho: '300', brigadeiro: ['chocolate'], recheio: ['brownie'], fruta: ['morango'] };
-    assert.equal(MAPA.variante, 'a', 'variante A por padrão');
-    assert.equal(V2._montar(MAPA, est).faixas.length, 6, 'A: dois andares');
+    assert.equal(MAPA.variante, 'b', 'variante B por padrão');
+    assert.equal(V2._montar(MAPA, Object.assign({ variante: 'a' }, est)).faixas.length, 6, 'A: dois andares');
     assert.equal(V2._montar(MAPA, Object.assign({ variante: 'b' }, est)).faixas.length, 6, 'B: dois andares');
     assert.equal(V2._montar(MAPA, Object.assign({ variante: 'c' }, est)).faixas.length, 3, 'C: um andar');
     assert.equal(V2._montar(MAPA, { tamanho: '300', brigadeiro: ['ninho'] }).faixas.length, 1, 'um brigadeiro só: sem emenda de duas faixas iguais');
