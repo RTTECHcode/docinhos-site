@@ -168,6 +168,14 @@
     var fr = lista('fruta');
     if (fr.length) faixas.push({ chave: 'fruta:' + fr.map(function (f) { return f.id; }).join('+'), tipo: 'pecas', itens: fr, peso: fr.length > 1 ? 1.15 : 1 });
     var tops = lista('topping');
+    // v7: dois andares com as mesmas escolhas (brigadeiros, recheios, frutas, de novo, e por fim o topping), como o copo
+    // é montado de verdade. Cada andar ocupa cerca de metade da altura útil (mesmos pesos). As faixas do 2º andar têm
+    // chave própria ('#2'): a semente muda (outra arrumação das peças) e as transições tratam cada faixa sozinha.
+    var n1 = faixas.length;
+    for (var a2 = 0; a2 < n1; a2++) {
+      var o = faixas[a2]; o.andar = 1;
+      faixas.push({ chave: o.chave + '#2', tipo: o.tipo, itens: o.itens, peso: o.peso, andar: 2 });
+    }
 
     // níveis: faixas dividem do fundo até o nível cheio
     var total = faixas.reduce(function (s, f) { return s + f.peso; }, 0);
@@ -827,7 +835,7 @@
     function descricao() {
       var m = atual; if (!m) return '';
       var nomes = [];
-      m.faixas.forEach(function (f) { var n = f.itens.map(function (i) { return i.def.nome; }); nomes.push(n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0]); });
+      m.faixas.forEach(function (f) { if (f.andar === 2) return; var n = f.itens.map(function (i) { return i.def.nome; }); nomes.push(n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0]); });
       var tops = m.toppings.map(function (t) { return t.def.nome; });
       var s = 'Seu ' + m.cp.nome;
       if (!nomes.length && !tops.length) return s + ', ainda vazio.';

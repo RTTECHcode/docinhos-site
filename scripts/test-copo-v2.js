@@ -128,9 +128,15 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
     assert.deepEqual(e, { tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: [], fruta: [], topping: ['nutella'] });
   });
 
-  await t('motor: camadas de baixo para cima (brigadeiro, recheio com brownie embaixo, frutas numa faixa só) e toppings', () => {
+  await t('motor: dois andares de baixo para cima (brigadeiro, recheio com brownie embaixo, frutas numa faixa só) e toppings', () => {
     const m = V2._montar(MAPA, { tamanho: '500', brigadeiro: ['ninho', 'chocolate'], recheio: ['kitkat', 'brownie'], fruta: ['uva', 'morango'], topping: ['nutella', 'kinderBueno'] });
-    assert.deepEqual(m.faixas.map(f => f.chave), ['brig:ninho', 'brig:chocolate', 'rech:brownie', 'rech:kitkat', 'fruta:uva+morango']);
+    const andar = ['brig:ninho', 'brig:chocolate', 'rech:brownie', 'rech:kitkat', 'fruta:uva+morango'];
+    assert.deepEqual(m.faixas.map(f => f.chave), andar.concat(andar.map(c => c + '#2')));
+    assert.deepEqual(m.faixas.map(f => f.andar), [1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
+    const meio = m.faixas[4].top, util = m.faixas[0].bot - m.faixas[9].top;
+    assert.ok(Math.abs((m.faixas[0].bot - meio) - util / 2) < 1, 'cada andar com metade da altura útil');
+    assert.ok(m.faixas.every(f => f.tipo === 'creme' || !f.itens.some(i => i.def.tapete)), 'recheio e fruta sem tapete');
+    assert.ok(!/#2/.test(JSON.stringify(m.faixas.filter(f => f.andar === 1).map(f => f.chave))));
     for (let i = 1; i < m.faixas.length; i++) assert.ok(m.faixas[i].bot <= m.faixas[i - 1].top + 0.5, 'faixa ' + i + ' acima da anterior');
     assert.deepEqual(m.toppings.map(x => x.id), ['nutella', 'kinderBueno']);
     assert.ok(m.topo.pecas.length > 0, 'peças no topo');
