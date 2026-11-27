@@ -19,6 +19,8 @@
  * celulas (quais células da folha sortear; padrão todas) e comOutros (campos que valem no lugar dos normais quando o
  * copo tem outro topping de peça junto; ex.: tubes vai 4 sozinho e 1 quebrado enfiado no centro com outro topping).
  * Com vários toppings de peça, cada um mantém a própria qtd; as peças únicas ficam nas vagas do centro.
+ * Peça única no topo (copo sem outro topping de peça) usa o tam exato, sem sorteio: Ferrero, Oreo e cubo de brownie
+ * são o destaque e a parte visível ocupa cerca de 33% da boca (a peça ocupa só parte da célula da folha).
  * Ordem das camadas (baixo -> cima): brigadeiro, recheio (ordem menor embaixo), fruta, topping.
  */
 (function (root) {
@@ -55,9 +57,12 @@
       nutella: { nome: 'Nutella', chaves: ['nutella'], tipo: 'calda', cima: 'calda-nutella-cima.webp', escorre: 'calda-nutella-lado.webp', cor: '#3f1f10', brilho: '#c8957a' },
       ovomaltine: { nome: 'creme de Ovomaltine', chaves: ['ovomaltine'], tipo: 'calda', cima: 'calda-ovomaltine-cima.webp', escorre: 'calda-ovomaltine-lado.webp', cor: '#9b6936', brilho: '#f0d2a8' },
       // Só os ingredientes (sem embalagem). Folhas de tubes: células 0-3 = tubes inteiros, 4-7 = metades quebradas.
-      brownie: { nome: 'pedaço de brownie', chaves: ['pedaco de brownie', 'brownie'], tipo: 'peca', pecas: T('topping-brownie-pecas.webp'), tam: 150, qtd: 1, giro: 0.2, giroVar: 0.12, semEspelho: true, cor: '#3a1d10' },
-      oreo: { nome: 'biscoito Oreo', chaves: ['biscoito oreo', 'oreo'], tipo: 'peca', pecas: T('topping-oreo-pecas.webp'), tam: 130, qtd: 1, pose: 'enfiado', cor: '#1e1817' },
-      ferrero: { nome: 'Ferrero Rocher', chaves: ['ferrero'], tipo: 'peca', pecas: T('topping-ferrero-pecas.webp'), tam: 112, qtd: 1, cor: '#7a4a22' },
+      brownie: { nome: 'pedaço de brownie', chaves: ['pedaco de brownie', 'brownie'], tipo: 'peca', pecas: T('topping-brownie-pecas.webp'), tam: 240, qtd: 1, giro: 0.2, giroVar: 0.12, semEspelho: true, cor: '#3a1d10',
+        comOutros: { tam: 195 } },
+      oreo: { nome: 'biscoito Oreo', chaves: ['biscoito oreo', 'oreo'], tipo: 'peca', pecas: T('topping-oreo-pecas.webp'), tam: 160, qtd: 1, pose: 'enfiado', cor: '#1e1817',
+        comOutros: { tam: 135 } },
+      ferrero: { nome: 'Ferrero Rocher', chaves: ['ferrero'], tipo: 'peca', pecas: T('topping-ferrero-pecas.webp'), tam: 210, qtd: 1, cor: '#7a4a22',
+        comOutros: { tam: 170 } },
       tubesMorango: { nome: 'Tubes de morango', chaves: ['tubes de morango'], tipo: 'peca', pecas: T('topping-tubes-morango-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, celulas: [0, 1, 2, 3], cor: '#f0b7a8',
         comOutros: { qtd: 1, pose: 'enfiado', giro: 0, celulas: [4, 5, 6, 7], tam: 130 } },
       tubesAvela: { nome: 'Tubes de avelã', chaves: ['tubes de avela', 'tubes'], tipo: 'peca', pecas: T('topping-tubes-avela-pecas.webp'), tam: 150, qtd: 4, pose: 'espetado', giro: -0.72, celulas: [0, 1, 2, 3], cor: '#c99a62',

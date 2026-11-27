@@ -236,8 +236,8 @@
             : [[-0.55, -0.2], [0.05, -0.5], [0.55, -0.25], [-0.25, 0.35], [0.32, 0.38]];
       } else {
         // vários tipos: vagas do centro para fora; as peças únicas (qtd 1) ficam com as do centro, sem se encavalar
-        slots = n === 2 ? [[-0.1, -0.24], [0.36, 0.16]]
-          : n === 3 ? [[0, -0.24], [-0.48, 0.1], [0.48, 0.02]]
+        slots = n === 2 ? [[-0.34, -0.2], [0.38, 0.1]]
+          : n === 3 ? [[0, -0.24], [-0.56, 0.1], [0.56, 0.02]]
           : n === 4 ? [[-0.14, -0.3], [0.22, 0.2], [-0.54, 0.08], [0.56, -0.12]]
             : [[0.02, -0.14], [-0.5, -0.3], [0.48, -0.38], [-0.26, 0.34], [0.32, 0.36], [0.04, -0.55]];
         lista.sort(function (a, b) { return (a.d.qtd || 1) - (b.d.qtd || 1); });
@@ -245,7 +245,9 @@
       lista.slice(0, slots.length).forEach(function (o, i) {
         var sl = slots[i], it = o.it, d = o.d;
         // copo menor, topping proporcional (e cabe no enquadramento do copo: ver enquadre)
-        var s = (d.tam || 90) * (0.9 + r() * 0.15) * (0.9 + sl[1] * 0.15) * Math.min(1, m.cp.boca / 360);
+        // peça única: tam exato (é o destaque do topo); várias: leve variação e as de trás um pouco menores
+        var jit = (0.9 + r() * 0.15) * (0.9 + sl[1] * 0.15);
+        var s = (d.tam || 90) * (n === 1 ? 1 : jit) * Math.min(1, m.cp.boca / 360);
         var espetado = d.pose === 'espetado', enfiado = d.pose === 'enfiado';
         var monte = caldas.length ? (1 - Math.min(1, Math.hypot(sl[0] / 0.7, sl[1]))) * ry * 0.9 + 3 : 0;
         var x = g.cx + sl[0] * rx, ys = L + sl[1] * ry * 1.7 - monte;
@@ -545,7 +547,8 @@
   // Enquadramento (K3, M1): a parte do palco que aparece no canvas. Em vez do palco inteiro (o copo de 250 ml ficava
   // com metade da altura vazia), mostra o copo com folga só para os toppings em cima e a sombra embaixo. Para o
   // tamanho continuar perceptível, o enquadramento de um copo menor nunca fica abaixo de 75% do maior.
-  var RESERVA_TOPO = 100, RESERVA_BASE = 22, FOLGA_LADO = 30, MIN_REL = 0.75;
+  // v7: folga do topo maior (era 100) para a peça única do topo, que agora é grande, caber no quadro.
+  var RESERVA_TOPO = 135, RESERVA_BASE = 22, FOLGA_LADO = 30, MIN_REL = 0.75;
   function enquadre(mapa, cp) {
     var copos = (mapa && mapa.copo) || {}, maxH = 0, maxW = 0;
     Object.keys(copos).forEach(function (k) {
