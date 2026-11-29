@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Docinhos da Gigi — Doces artesanais em Osasco, peça online</title>
-<meta name="description" content="Doces artesanais em Osasco/SP: copos da felicidade, geladinhos gourmet, açaí, brigadeiros e sobremesas. Peça pelo site, pague com Pix ou cartão e receba em casa ou retire na loja.">
+<title>Monte seu copo, do seu jeito | Docinhos da Gigi, Osasco</title>
+<meta name="description" content="Monte seu copo de brigadeiro com recheio, fruta e calda. Doceria artesanal no Ayrosa, Osasco/SP. Peça online, pague com Pix ou cartão e receba em casa.">
 <link rel="canonical" href="https://docinhosdagigioz.com.br/">
+<!-- v8 R7: o domínio aparece em canonical, og:url, og:image, twitter:image e no JSON-LD abaixo; para trocar, rode scripts/trocar-dominio.js (ver o cabeçalho dele). -->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Docinhos da Gigi">
-<meta property="og:title" content="Docinhos da Gigi — Doces artesanais em Osasco">
-<meta property="og:description" content="Doces artesanais em Osasco/SP: copos da felicidade, geladinhos gourmet, açaí, brigadeiros e sobremesas. Peça pelo site, pague com Pix ou cartão e receba em casa ou retire na loja.">
+<meta property="og:title" content="Monte seu copo, do seu jeito | Docinhos da Gigi, Osasco">
+<meta property="og:description" content="Escolha tamanho, brigadeiro, recheio, fruta e calda. Doceria artesanal no Ayrosa, em Osasco. Pague com Pix ou cartão, retire ou receba em casa.">
 <meta property="og:url" content="https://docinhosdagigioz.com.br/">
 <meta property="og:image" content="https://docinhosdagigioz.com.br/images/branding/compartilhar.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -18,6 +19,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Logo da Docinhos da Gigi ao lado de um Copo da Felicidade">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Monte seu copo, do seu jeito | Docinhos da Gigi, Osasco">
+<meta name="twitter:description" content="Escolha tamanho, brigadeiro, recheio, fruta e calda. Doceria artesanal no Ayrosa, em Osasco. Pague com Pix ou cartão, retire ou receba em casa.">
+<meta name="twitter:image" content="https://docinhosdagigioz.com.br/images/branding/compartilhar.jpg">
+<meta name="twitter:image:alt" content="Logo da Docinhos da Gigi ao lado de um Copo da Felicidade">
 <meta name="theme-color" content="#3b1a12">
 <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
@@ -25,24 +30,62 @@
 <link rel="apple-touch-icon" href="/images/branding/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/styles.css">
-<!-- v4 P-08: dados estruturados (JSON, não executa). Única exceção à regra de script inline; sem horário fixo porque o site só mostra o horário do dia pelo painel. -->
+<!-- v8 R7: dados estruturados (JSON, não executa; única exceção à regra de script inline). Horário fixo definido pelo Renan (dom a sex, 10h às 22h; sábado fechado, sem linha no sábado); se mudar no painel, atualize aqui. Sem consumo no local: só entrega e retirada. Instagram (sameAs) e coordenadas omitidos: ainda não estão no site. -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Bakery",
+  "@type": [
+    "Bakery",
+    "LocalBusiness"
+  ],
+  "@id": "https://docinhosdagigioz.com.br/#loja",
   "name": "Docinhos da Gigi",
   "url": "https://docinhosdagigioz.com.br/",
   "image": "https://docinhosdagigioz.com.br/images/branding/compartilhar.jpg",
+  "description": "Doceria artesanal no Ayrosa, em Osasco/SP. Monte seu copo de brigadeiro e peça online, com retirada ou entrega.",
   "telephone": "+5511987882303",
+  "taxID": "59.101.155/0001-67",
   "servesCuisine": "Doces artesanais",
+  "hasMenu": "https://docinhosdagigioz.com.br/#cardapio",
   "address": {
     "@type": "PostalAddress",
-    "streetAddress": "Manoel Hare Peralta, 101",
+    "streetAddress": "Rua Manoel Hare Peralta, 101",
     "addressLocality": "Osasco",
     "addressRegion": "SP",
+    "postalCode": "06290-120",
     "addressCountry": "BR"
   },
-  "areaServed": { "@type": "City", "name": "Osasco", "containedInPlace": { "@type": "State", "name": "São Paulo" } }
+  "openingHoursSpecification": [
+    {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday"
+      ],
+      "opens": "10:00:00",
+      "closes": "22:00:00"
+    }
+  ],
+  "areaServed": {
+    "@type": "City",
+    "name": "Osasco",
+    "containedInPlace": {
+      "@type": "State",
+      "name": "São Paulo"
+    }
+  },
+  "potentialAction": {
+    "@type": "OrderAction",
+    "target": "https://docinhosdagigioz.com.br/#cardapio",
+    "deliveryMethod": [
+      "http://purl.org/goodrelations/v1#DeliveryModeOwnFleet",
+      "http://purl.org/goodrelations/v1#DeliveryModePickUp"
+    ]
+  }
 }
 </script>
 </head>
@@ -297,6 +340,7 @@
 <script src="/copo/copo-assets-map.js" defer></script>
 <script src="/copo/copo-v2.js" defer></script>
 <script src="/copo/copo-modal.js" defer></script>
+<script src="/funil.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

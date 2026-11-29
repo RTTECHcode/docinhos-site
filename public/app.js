@@ -115,6 +115,7 @@ function openModal(id, opts = {}) {
   if (!modal || modalStack.includes(id)) return;
   // Antes: o toque era descartado se algum modal estava fechando. Agora fica na fila e abre quando o fechamento termina.
   if (closing.size) { pendingOpen = [id, opts]; return; }
+  if (id === '#checkout-modal') window.Funil && Funil.evento('checkout_iniciou'); // v8 R7: medição anônima
   clearTimeout(modal._hideTimer);
   modal._opener = opts.opener || document.activeElement;
   modalStack.push(id);
@@ -554,6 +555,7 @@ document.addEventListener('click', e => {
 function addToCart(product, sel2) {
   if (product.unavailable) { toast('Este produto está indisponível no momento.'); return; }
   if ((product.complements || []).some(c => c.kind === 'size') && !sel2.size) { toast('Escolha um tamanho disponível.'); return; }
+  window.Funil && Funil.evento('carrinho_adicionou'); // v8 R7: medição anônima
   const extras = Object.entries(sel2.extras).map(([cid, q]) => {
     const c = (product.complements || []).find(x => x.id === Number(cid));
     return { id: c.id, name: c.name, qty: q, priceCents: c.priceCents };
@@ -1720,6 +1722,7 @@ function renderOrderStep(order, { title, text, watchNow } = {}) {
   if (type === 'card') payEls.card.href = pay.url;
   if (type === 'pix') {
     payEls.pixCode.value = pay.qr_code;
+    window.Funil && Funil.evento('pix_gerado'); // v8 R7: medição anônima
     // v4 U-02: valor em destaque (total do servidor) e QR recolhido em "Pagar por outro aparelho".
     const total = Number.isInteger(order.total) ? order.total : order.summary && Number.isInteger(order.summary.total) ? order.summary.total : null;
     payEls.amountRow.hidden = total === null;

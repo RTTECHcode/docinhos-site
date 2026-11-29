@@ -162,6 +162,7 @@
     palco.appendChild(cv);
     raiz.appendChild(palco); raiz.appendChild(desc);
     container.appendChild(raiz);
+    if (root.Funil) root.Funil.evento('copo_abriu'); // v8 R7: medição anônima
 
     var copo;
     try { copo = root.CopoV2.criar(cv, { mapa: MAPA }); } catch (e) { raiz.remove(); throw e; }
