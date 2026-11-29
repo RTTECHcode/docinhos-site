@@ -3,6 +3,7 @@
 //   a=shipping  -> { bands, max_km, pickup_fee_cents }
 //   a=cep       -> endereço do CEP (v3 D3): ?cep=06000000  ->  { cep, street, district, city, uf }; 404 cep_not_found; 429 rate_limited
 //   a=quote     -> cotação de frete: ?cep=06000000&address=Rua X, 100[&number=100]  ->  { km, fee_cents, faixa, max_km }
+//   a=evento   -> v8 R7 (única ação POST): evento anônimo do funil. Corpo JSON { e, s, u?, c? }; ver api/_lib/funnel.js. 204 sem corpo.
 //   a=slots     -> v4 N10: janelas de 30 min de um dia: ?date=AAAA-MM-DD&mode=delivery|pickup
 //                  ->  { enabled, date, mode, slot_minutes, min_lead_min, max_days, slots: [{ start, end, label, available, reason }] }
 // Nada aqui altera dados. O pedido (api/order.js) recalcula o frete por conta própria: a cotação é só informativa.
@@ -20,14 +21,29 @@ const cepThrottled = (sql, ip) => hitExceeded(sql, 'cep_lookup', ip, { windowMin
 // Janelas de agendamento (v4 N10): consulta barata, mas também limitada por IP.
 const SLOTS_MAX_PER_IP = 120;     // por IP em 10 min
 const slotsThrottled = (sql, ip) => hitExceeded(sql, 'schedule_slots', ip, { windowMinutes: QUOTE_WINDOW_MINUTES, max: SLOTS_MAX_PER_IP });
+// Eventos do funil: teto por IP em 10 min (uma visita normal gera poucos).
+const FUNNEL_MAX_PER_IP = 200;
 const scheduling = require('./_lib/scheduling');
 const { clientIp } = require('./_lib/auth'); // x-real-ip (Vercel) primeiro; x-forwarded-for só como reserva
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Método não permitido' }); }
   const query = req.query || {};
   const action = typeof query.a === 'string' ? query.a : '';
+  // v8 R7: evento do funil. Só POST. Nome fora da lista = 400; limite por IP = 429; erro de banco = 204 (medir nunca quebra a loja).
+  if (action === 'evento') {
+    if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Método não permitido' }); }
+    const funnel = require('./_lib/funnel');
+    const parsed = funnel.parseEvent(req.body);
+    if (!parsed.ok) return res.status(400).json({ error: 'Evento inválido', code: parsed.error });
+    try {
+      const sql = require('./_lib/db');
+      if (await hitExceeded(sql, 'funnel_event', clientIp(req), { windowMinutes: QUOTE_WINDOW_MINUTES, max: FUNNEL_MAX_PER_IP })) return res.status(429).json({ error: 'Muitos eventos', code: 'rate_limited' });
+      await funnel.insertEvent(sql, parsed.row);
+    } catch (error) { console.error('Funil:', error.message); }
+    return res.status(204).end();
+  }
+  if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Método não permitido' }); }
   try {
     const sql = require('./_lib/db');
     if (action === 'state') {
@@ -61,4 +77,4 @@ module.exports = async (req, res) => {
   }
 };
 
-module.exports._internal = { throttled, QUOTE_MAX_PER_IP, cepThrottled, CEP_MAX_PER_IP, slotsThrottled, SLOTS_MAX_PER_IP };
+module.exports._internal = { throttled, QUOTE_MAX_PER_IP, cepThrottled, CEP_MAX_PER_IP, slotsThrottled, SLOTS_MAX_PER_IP, FUNNEL_MAX_PER_IP };

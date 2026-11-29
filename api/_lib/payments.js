@@ -157,6 +157,8 @@ async function syncPayment(sql, pay, { source = 'webhook' } = {}) {
   const [now] = await sql.query('select payment_status from orders where id = $1', [order.id]);
   // U-06 (v4): aviso de pedido pago nos aparelhos do admin (uma vez por pedido, nunca lança, desligado sem VAPID).
   if (now.payment_status === 'approved') await require('./push').notifyPaid(sql, order.id);
+  // v8 R7: evento "pago" do funil anônimo (idempotente por pedido, nunca lança, sem dado pessoal).
+  if (now.payment_status === 'approved') await require('./funnel').recordPaid(sql, { id: order.id, code: String(code) }, paymentMethodOf(pay));
   return { outcome: changed.length ? 'updated' : 'unchanged', order_id: order.id, payment_status: now.payment_status, payment_id: String(pay.id) };
 }
 

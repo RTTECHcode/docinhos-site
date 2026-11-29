@@ -480,3 +480,16 @@ create table if not exists whatsapp_campaign_targets (
      sent_by text,
      primary key (campaign_id, customer_id)
    );
+
+-- v8 R7: medição anônima do funil (sem IP nem dado pessoal). Migração: migrate-2026-11-29-v8-funnel.js
+create table if not exists funnel_events (
+  id bigserial primary key,
+  evento text not null,
+  momento timestamptz not null default now(),
+  sessao text,
+  utm_source text,
+  contexto text,
+  ref text
+);
+create index if not exists funnel_events_momento_idx on funnel_events (momento, evento);
+create unique index if not exists funnel_events_ref_uniq on funnel_events (ref) where ref is not null;
