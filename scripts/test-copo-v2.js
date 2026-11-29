@@ -234,10 +234,17 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
     const linha = app.split('\n').find(l => l.includes('<p class="hint">${g.min'));
     assert.ok(linha, 'linha da dica das etapas');
     const dica = new Function('g', 'return `' + linha.trim().replace(/^<p class="hint">/, '').replace(/<\/p>$/, '') + '`;');
-    assert.equal(dica({ min: 2, max: 2 }), 'Escolha 2');
-    assert.equal(dica({ min: 1, max: 2 }), 'Escolha 1 ou 2');
-    assert.equal(dica({ min: 1, max: 3 }), 'Escolha de 1 a 3');
-    assert.equal(dica({ min: 0, max: 2 }), 'Até 2, opcional');
+    assert.equal(dica({ min: 2, max: 2 }), 'Escolha 2 · obrigatório');
+    assert.equal(dica({ min: 1, max: 2 }), 'Escolha 1 ou 2 · obrigatório');
+    assert.equal(dica({ min: 1, max: 3 }), 'Escolha de 1 a 3 · obrigatório');
+    assert.equal(dica({ min: 0, max: 2 }), 'Até 2 · opcional');
+    // v8 R2-09: rótulo só de exibição (o nome cadastrado não muda)
+    assert.equal(M.rotulo('Recheio de Pedaços de Oreo'), 'Pedaços de Oreo');
+    assert.equal(M.rotulo('Brigadeiro de Chocolate'), 'Chocolate');
+    assert.equal(M.rotulo('Topping - Nutella'), 'Nutella');
+    assert.equal(M.rotulo('Fruta - Uva'), 'Uva');
+    assert.equal(M.rotulo('Recheio de'), 'Recheio de', 'sem sobrar nada, mantém o nome');
+    assert.equal(M.rotulo('Brigadeiro redondinho tradicional'), 'Brigadeiro redondinho tradicional');
     const upd = app.slice(app.indexOf('function updatePmTotal'), app.indexOf("modalHooks['#product-modal']"));
     assert.match(upd, /pmGroups\.some\(g => groupCount\(g\) < g\.min\)/);
     assert.match(upd, /add\.setAttribute\('aria-disabled', String\(falta\)\)/);

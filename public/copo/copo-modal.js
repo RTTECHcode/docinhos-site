@@ -9,13 +9,14 @@
  * API (global CopoModal; no Node, module.exports, para os testes):
  *   CopoModal.eligible(product)                  -> true se o produto tem grupo de brigadeiro
  *   CopoModal.sortGroups(groups, labelOf?)       -> etapas na ordem das camadas (brigadeiro, recheio, fruta, ..., topping)
- *   CopoModal.classifyGroup(label), classifyItem(nome, rotuloDoGrupo), stripPrefix(nome)
+ *   CopoModal.classifyGroup(label), classifyItem(nome, rotuloDoGrupo), stripPrefix(nome), rotulo(nome) (só exibição)
  *   CopoModal.idDe(camada, nome)                 -> chave do ingrediente no mapa (ou null)
  *   CopoModal.tamanhoDe(nomeDoTamanho)           -> '250' | '300' | '500' (o mais perto pelos ml)
  *   CopoModal.estadoDe(product, sel, ordem?)     -> estado do motor { tamanho, brigadeiro: [], recheio: [], fruta: [], topping: [] }
  *   CopoModal.fotoDe(camada, nome)               -> { src, folha } da miniatura da opção (ou null)
  *   CopoModal.precarregar(product, continuar?)   -> Promise (imagens das opções do produto, uma por vez, ocioso)
- *   CopoModal.mount(container, product, { aoFalhar }) -> { update(sel), destroy() } | null
+ *   CopoModal.mount(container, product, { aoFalhar }) -> { update(sel), destroy(), celebrar() } | null
+ *     celebrar(): momento "uau" quando as etapas obrigatórias ficam completas (no-op até o motor ter celebrar())
  */
 (function (root) {
   'use strict';
@@ -58,6 +59,15 @@
   function stripPrefix(name) {
     return String(name == null ? '' : name).replace(/^\s*(fruta|topping|complemento)\s*[-–:]\s*/i, '')
       .replace(/^\s*(brigadeiro|recheio)\s+de\s+/i, '').trim();
+  }
+  // Só exibição (v8 R2-09): tira o prefixo do nome cadastrado ("Recheio de Bis" -> "Bis", "Topping - Nutella" -> "Nutella").
+  // O nome cadastrado e o pedido não mudam. Sem sobrar nada, devolve o nome inteiro.
+  function rotulo(name) {
+    var o = String(name == null ? '' : name).trim();
+    var t = o.replace(/^(fruta|topping|toppings|cobertura|calda|complemento)\s*[-–:]\s*/i, '')
+      .replace(/^(brigadeiro|recheio|topping|cobertura|calda)\s+(de|do|da)\s+/i, '').trim();
+    if (!t) return o;
+    return t.charAt(0).toUpperCase() + t.slice(1);
   }
   // Ordena grupos (estável) pela ordem das camadas; grupo não reconhecido fica junto dos complementos.
   function sortGroups(groups, labelOf) {
@@ -204,12 +214,15 @@
       try { copo.destruir(); } catch (e) { /* nada */ }
       if (raiz.parentNode) raiz.parentNode.removeChild(raiz);
     }
-    return { update: update, destroy: destroy, _copo: copo };
+    return {
+      update: update, destroy: destroy, _copo: copo,
+      celebrar: function () { if (vivo && copo && typeof copo.celebrar === 'function') try { copo.celebrar(); } catch (e) { /* só enfeite */ } }
+    };
   }
 
   var api = {
     LAYER_ORDER: LAYER_ORDER, normalize: normalize, classifyGroup: classifyGroup, classifyItem: classifyItem,
-    stripPrefix: stripPrefix, sortGroups: sortGroups, idDe: idDe, tamanhoDe: tamanhoDe, eligible: eligible,
+    stripPrefix: stripPrefix, rotulo: rotulo, sortGroups: sortGroups, idDe: idDe, tamanhoDe: tamanhoDe, eligible: eligible,
     estadoDe: estadoDe, fotoDe: fotoDe, precarregar: precarregar,
     mount: function (container, product, op) {
       try {
