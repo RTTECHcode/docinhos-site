@@ -39,3 +39,5 @@ Confira no banco antes de rodar; todos são idempotentes. O estado final deles j
 | `migrate-2026-11-10-public-code-backfill.js` | Preenche `public_code` dos pedidos antigos. |
 
 `seed.js` e `catalog.js` ficaram em `scripts/` (usados por `npm run seed` e por testes).
+| `migrate-2026-11-29-v8-funnel.js` | Tabela `funnel_events` (funil anônimo). Rodar ANTES de publicar o código da v8. |
+| `migrate-2026-11-29-v8-precos.js` | Novos preços dos adicionais do Monte seu copo e dois toppings "Brigadeiro redondinho". Idempotente; `--simular` só mostra o antes x depois. |
