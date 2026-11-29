@@ -9,8 +9,8 @@
  *      write() e end(). Set-Cookie com várias linhas sai em multiValueHeaders. Corpo binário (imagem) sai em base64.
  *
  * Segurança:
- *  - IP do cliente: x-real-ip enviado pelo cliente é descartado. Vale o x-nf-client-connection-ip, que a Netlify preenche
- *    na borda (api/_lib/auth.js clientIp lê x-real-ip primeiro). Sem ele, sobra o x-forwarded-for (só reserva).
+ *  - IP do cliente: x-real-ip e x-forwarded-for enviados pelo cliente são descartados. Vale o x-nf-client-connection-ip,
+ *    que a Netlify preenche na borda (api/_lib/auth.js clientIp lê x-real-ip primeiro). Sem ele, IP = 'sem-ip-borda'.
  *  - Cabeçalhos do netlify.toml (segurança, CSP, Cache-Control) também valem na resposta da API, como na Vercel.
  *    O handler pode sobrescrever (ex.: Cache-Control: no-store que todos já mandam).
  *  - Erro não tratado no handler: 500 "Erro interno", sem detalhe para o cliente (só no log).
@@ -58,12 +58,21 @@ function headersOf(event) {
     const key = k.toLowerCase();
     if (Array.isArray(list) && list.length > 1) h[key] = list.join(key === 'cookie' ? '; ' : ', ');
   }
-  // IP: nunca confiar no x-real-ip que veio do cliente.
+  // IP (R6-01, v8): nunca confiar no x-real-ip nem no x-forwarded-for que vieram do cliente. Vale só o
+  // x-nf-client-connection-ip, que a borda da Netlify preenche. Sem ele, todos caem num balde único (fail-closed:
+  // trocar o x-forwarded-for a cada tentativa não escapa mais dos limites por IP) e o log avisa uma vez por instância.
   delete h['x-real-ip'];
-  const edgeIp = (h['x-nf-client-connection-ip'] || '').trim();
+  delete h['x-forwarded-for'];
+  const edgeIp = (h['x-nf-client-connection-ip'] || '').trim().slice(0, 64);
   if (edgeIp) h['x-real-ip'] = edgeIp;
+  else {
+    h['x-real-ip'] = NO_EDGE_IP;
+    if (!warnedNoEdgeIp) { warnedNoEdgeIp = true; console.warn('Requisição sem x-nf-client-connection-ip: IP do cliente desconhecido, limites por IP num balde único.'); }
+  }
   return h;
 }
+const NO_EDGE_IP = 'sem-ip-borda';
+let warnedNoEdgeIp = false;
 
 function buildRequest(event, name) {
   const headers = headersOf(event);
@@ -185,4 +194,4 @@ function createHandler(apiHandler, name, opts = {}) {
   };
 }
 
-module.exports = { createHandler, buildRequest, parseBody, parseQuery, FunctionResponse, toResult };
+module.exports = { NO_EDGE_IP, createHandler, buildRequest, parseBody, parseQuery, FunctionResponse, toResult };

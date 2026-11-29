@@ -68,6 +68,9 @@ async function handleApi(req, res, url) {
   req.query = Object.fromEntries(url.searchParams);
   req.rawBody = raw;
   req.body = parseBody(raw, req.headers['content-type']);
+  // R6-01 (v8): no servidor local o IP é o do socket. x-real-ip e x-forwarded-for enviados pelo cliente são descartados.
+  delete req.headers['x-forwarded-for'];
+  req.headers['x-real-ip'] = String((req.socket && req.socket.remoteAddress) || 'unknown').slice(0, 64);
   addHelpers(res);
   delete require.cache[require.resolve(file)];
   try {
