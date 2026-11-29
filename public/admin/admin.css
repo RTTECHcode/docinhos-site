@@ -507,3 +507,6 @@ div:has(> .empty-state:only-child) + .btn.block { margin-top: 12px; }
 .wa-row a.btn { text-decoration: none; }
 .wa-vars { gap: 6px; flex-wrap: wrap; }
 .tab-root { display: contents; } /* B-01: cada navegação ganha o seu próprio contêiner; render atrasado de outra aba cai num contêiner solto */
+
+/* v8 R6-03: aviso de pagamento duplicado no card do pedido (texto longo quebra a linha). */
+.pill.ord-dup-pay { white-space: normal; text-align: left; }

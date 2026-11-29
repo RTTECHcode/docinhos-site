@@ -480,3 +480,6 @@ create table if not exists whatsapp_campaign_targets (
      sent_by text,
      primary key (campaign_id, customer_id)
    );
+-- v8 R6-03: pagamentos aprovados a mais no mesmo pedido (cobrança dupla). O pedido segue com o 1º; o painel avisa para
+-- estornar. Migração: scripts/migracoes/migrate-2026-11-29-v8-pagamento-duplicado.js
+alter table orders add column if not exists duplicate_payment_ids text[] not null default '{}';

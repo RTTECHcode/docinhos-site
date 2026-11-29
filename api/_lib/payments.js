@@ -97,6 +97,47 @@ async function noteOldPaymentReversed(sql, orderId, paymentId, status) {
     [orderId, OLD_PAYMENT_REVERSED_ACTION, String(paymentId), status]);
 }
 
+// R6-03 (v8): segunda cobrança aprovada no mesmo pedido (ex.: cliente pagou o Pix duas vezes). Antes o 2º pagamento
+// trocava o payment_id em silêncio e a cobrança dupla passava despercebida. Agora o pedido segue com o 1º pagamento, o
+// 2º vai para orders.duplicate_payment_ids (o card do painel mostra "Pagamento duplicado") e a auditoria recebe um aviso
+// (um por pedido + pagamento). Estornado o duplicado no Mercado Pago, o aviso some do card. Sem a coluna (código
+// publicado antes da migração, erro 42703), fica só o aviso na auditoria; o webhook nunca falha por isso.
+const DUPLICATE_PAID_ACTION = 'pagamento_duplicado_aprovado';
+const DUPLICATE_GONE = ['refunded', 'charged_back', 'cancelled'];
+const ignoreNoColumn = e => { if (!e || e.code !== '42703') throw e; return []; };
+// Antes do update principal: estorno do pagamento ATUAL com duplicado ainda aprovado. O pedido segue pago pelo
+// duplicado (vira o payment_id), em vez de virar estornado. O aviso de estorno antigo (F5-S-02) registra a troca.
+async function promoteDuplicateOnReversal(sql, code, pay) {
+  if (pay.status !== 'refunded' && pay.status !== 'charged_back') return;
+  await sql.query(
+    `update orders set payment_id = duplicate_payment_ids[1], duplicate_payment_ids = duplicate_payment_ids[2:]
+      where code = $1 and payment_id = $2 and payment_status = 'approved' and cardinality(duplicate_payment_ids) > 0`,
+    [String(code), String(pay.id)]).catch(ignoreNoColumn);
+}
+// Depois do update principal (assim dois avisos aprovados ao mesmo tempo também caem aqui): marca ou desmarca o duplicado.
+async function noteDuplicatePayment(sql, code, pay) {
+  const id = String(pay.id);
+  if (DUPLICATE_GONE.includes(pay.status)) {
+    await sql.query(`update orders set duplicate_payment_ids = array_remove(duplicate_payment_ids, $2::text)
+                      where code = $1 and $2::text = any(duplicate_payment_ids)`, [String(code), id]).catch(ignoreNoColumn);
+    return;
+  }
+  if (pay.status !== 'approved') return;
+  await sql.query(`update orders set duplicate_payment_ids = array_append(duplicate_payment_ids, $2::text)
+                    where code = $1 and payment_status = 'approved' and payment_id is not null and payment_id <> $2::text
+                      and not ($2::text = any(duplicate_payment_ids))`, [String(code), id]).catch(ignoreNoColumn);
+  await sql.query(
+    `insert into admin_audit (username, action, detail)
+     select 'mercadopago', $3::text,
+            'Pedido ' || coalesce(public_code, code) || ': pagamento duplicado aprovado (pagamento ' || $2::text || '). '
+            || 'O pedido já estava pago pelo pagamento ' || payment_id || '. Confira e estorne no Mercado Pago.'
+       from orders
+      where code = $1 and payment_status = 'approved' and payment_id is not null and payment_id <> $2::text
+        and not exists (select 1 from admin_audit where action = $3::text
+                          and detail like 'Pedido ' || coalesce(orders.public_code, orders.code) || ': pagamento duplicado aprovado (pagamento ' || $2::text || ')%')`,
+    [String(code), id, DUPLICATE_PAID_ACTION]);
+}
+
 // Status do Mercado Pago em que o pagamento ainda pode acontecer (o Pix continua valendo).
 const PENDING_STATUSES = ['pending', 'in_process', 'authorized'];
 
@@ -134,15 +175,18 @@ async function syncPayment(sql, pay, { source = 'webhook' } = {}) {
   // vencido não pode marcar como cancelado o pedido que tem um Pix novo em aberto). Aprovado vale sempre.
   if (isSuperseded(pay, order)) return { outcome: 'stale', order_id: order.id, payment_id: String(pay.id) };
 
-  // Idempotente: só grava se algo mudou; um pagamento recusado não sobrescreve um já aprovado.
+  await promoteDuplicateOnReversal(sql, code, pay); // R6-03
+  // Idempotente: só grava se algo mudou. Pedido aprovado nunca troca de pagamento (R6-03: outro aprovado é duplicado,
+  // tratado em noteDuplicatePayment; recusado ou estorno de outro pagamento não sobrescreve).
   const changed = await sql.query(
     `update orders set payment_status = $2, payment_id = $3, payment_method = $4
      where code = $1
        and (payment_status is distinct from $2 or payment_id is distinct from $3)
-       and not (payment_status = 'approved' and payment_id is distinct from $3 and $2 <> 'approved')
+       and not (payment_status = 'approved' and payment_id is not null and payment_id is distinct from $3)
      returning id`,
     [String(code), String(pay.status), String(pay.id), paymentMethodOf(pay)]
   );
+  await noteDuplicatePayment(sql, code, pay); // R6-03
   // Pontos (O11): idempotente; aprovado credita e confirma o resgate, rejeitado/cancelado devolve a reserva,
   // estornado reverte. Roda sempre para consertar execução interrompida. Pedido já cancelado e pagamento aprovado
   // depois: não credita e avisa o admin na auditoria para estornar à mão (nada é estornado no Mercado Pago).
@@ -182,5 +226,5 @@ async function checkOrderPayment(sql, order, { source = 'check', timeoutMs } = {
 
 module.exports = {
   PaymentLookupError, MP_API, mpGet, fetchPayment, searchPaymentsByReference, pickPayment, paymentMethodOf,
-  CANCELLED_PAID_ACTION, noteCancelledPaid, isSuperseded, syncPayment, checkOrderPayment, PENDING_STATUSES, clearPix
+  CANCELLED_PAID_ACTION, noteCancelledPaid, DUPLICATE_PAID_ACTION, isSuperseded, syncPayment, checkOrderPayment, PENDING_STATUSES, clearPix
 };

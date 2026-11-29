@@ -149,13 +149,17 @@
     }
   }
 
+  // R6-03 (v8): cobrança aprovada a mais no mesmo pedido. O servidor manda os ids; a Gigi estorna no Mercado Pago.
+  const dupPay = o => Array.isArray(o.duplicate_payment_ids) && o.duplicate_payment_ids.length
+    ? el('span', { class: 'pill warn ord-dup-pay', role: 'note', text: 'Pagamento duplicado: conferir e estornar no Mercado Pago (' + o.duplicate_payment_ids.join(', ') + ')' }) : null;
+
   function badges(o) {
     const km = o.distance_km !== null && o.distance_km !== undefined && !isPickup(o) && Number.isFinite(Number(o.distance_km))
       ? ' (' + Number(o.distance_km).toFixed(1).replace('.', ',') + ' km)' : '';
     return el('div', { class: 'row wrap-row' },
       DG.statusPill(o),
       el('span', { class: 'pill ord-how', text: (isPickup(o) ? 'Retirada' : 'Entrega') + km }),
-      ...DG.orderFlags(o));
+      ...DG.orderFlags(o), dupPay(o));
   }
 
   function kanbanCard(o, fresh) {
@@ -262,6 +266,7 @@
           el('dt', { text: 'Pagamento' }), el('dd', { text: (PAY[o.payment_status] || o.payment_status) + (o.payment_method ? ' (' + (METHOD[o.payment_method] || o.payment_method) + ')' : '') }),
           el('dt', { text: 'Hora' }), el('dd', { text: DG.fmtDate(o.created_at) }))),
         DG.orderFlags(o).length ? el('div', { class: 'row wrap-row' }, ...DG.orderFlags(o)) : null,
+        dupPay(o) ? el('div', { class: 'a5-warn wrap', role: 'note', text: 'Pagamento duplicado: este pedido recebeu outra cobrança aprovada (' + o.duplicate_payment_ids.join(', ') + '). Conferir e estornar no Mercado Pago.' }) : null,
         DG.giftBox(o, () => { const c = byId(o.id); if (c) { c.gift = o.gift; renderAll(); } }),
         el('h3', { class: 'section-title', text: 'Itens' }),
         ...DG.orderItems(o.items),
