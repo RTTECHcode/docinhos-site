@@ -216,6 +216,7 @@ document.addEventListener('keydown', e => {
 fetch('/api/menu').then(r => { if (!r.ok) throw 0; return r.json(); }).then(data => {
   statusEl.remove();
   menu = data.categories;
+  setBestAndFee(data); // v8 R2-15/R2-04
   setStoreState(data.store);
   setClubInfo(data.club);
   setEta(data.delivery_eta_min, data.delivery_eta_max);
@@ -246,12 +247,13 @@ const catIcon = (c, idx) => {
   return `<img class="cat-ico anim-${anim} d${idx % 4}" src="${i.src}" alt="" width="26" height="26" decoding="async">`;
 };
 function renderCats() {
-  catsEl.innerHTML = menu.map((c, i) =>
+  const vis = visibleMenu();
+  catsEl.innerHTML = vis.map((c, i) =>
     `<a class="cat-chip${catIconOf(c) ? ' has-ico' : ''}" href="#cat-${c.id}" data-cat="${c.id}">${catIcon(c, i)}${esc(c.name)}</a>`).join('');
-  catList.innerHTML = menu.map((c, i) =>
+  catList.innerHTML = vis.map((c, i) =>
     `<li><a class="cat-item" href="#cat-${c.id}" data-cat="${c.id}">${catIcon(c, i)}<span>${esc(c.name)}</span><span class="cat-count">${c.products.length}</span></a></li>`).join('');
-  catFab.hidden = menu.length === 0;
-  if (menu.length) setActiveCat(menu[0].id);
+  catFab.hidden = vis.length === 0;
+  if (vis.length) setActiveCat(vis[0].id);
 }
 
 function setActiveCat(id) {
@@ -282,8 +284,9 @@ function observeCats() {
 
 // no fim da página, a última categoria pode nunca entrar na faixa de leitura
 window.addEventListener('scroll', () => {
-  if (!menu.length || Date.now() < navLockUntil) return;
-  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) setActiveCat(menu[menu.length - 1].id);
+  const vis = visibleMenu();
+  if (!vis.length || Date.now() < navLockUntil) return;
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) setActiveCat(vis[vis.length - 1].id);
 }, { passive: true });
 
 // Rola até o alvo sem criar entrada de histórico (href="#..." empilharia uma entrada por toque).
@@ -316,14 +319,15 @@ document.addEventListener('click', e => {
 
 function renderMenu() {
   let imgN = 0; // P-06: as primeiras fotos (acima da dobra) carregam já; as outras, sob demanda
-  menuEl.innerHTML = menu.map((c, ci) => `
+  renderBestStrip();
+  menuEl.innerHTML = visibleMenu().map((c, ci) => `
     <section class="category" id="cat-${c.id}">
       <h2>${catIcon(c, ci)}${esc(c.name)}</h2>
       <div class="grid">${c.products.map(p => `
         <button type="button" class="card${p.unavailable ? ' is-unavailable' : ''}${p.paused ? ' is-paused' : ''}" ${p.unavailable && !p.paused ? 'disabled aria-disabled="true"' : `data-pid="${p.id}"`}>
           ${p.imagePath ? `<img src="${esc(encodeURI(p.imagePath))}" alt="" width="104" height="104" ${imgN++ < 4 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">` : '<span class="placeholder" aria-hidden="true"></span>'}
           <span class="body">
-            ${p.best_seller === true ? '<span class="best-tag">Mais pedido</span>' : ''}
+            ${bestIds.includes(p.id) ? '<span class="best-tag">Mais pedido</span>' : ''}
             <span class="name">${esc(p.name)}</span>
             ${p.description ? `<span class="desc">${esc(p.description)}</span>` : ''}
             ${p.unavailable && !p.paused ? '<span class="unavail-tag">Indisponível no momento</span>' : ''}
@@ -336,6 +340,64 @@ function renderMenu() {
         </button>`).join('')}</div>
     </section>`).join('');
 }
+
+/* ---------- v8: cardápio do cliente (R2-20), Mais pedidos (R2-15), frete mínimo (R2-04), aviso do carrinho (R2-03) ---------- */
+// R2-20: o cliente não vê produto pausado. `menu` continua completo: pruneCart e o carrinho precisam dele.
+function visibleMenu() {
+  return menu.map(c => ({ ...c, products: c.products.filter(p => !p.paused) })).filter(c => c.products.length);
+}
+let bestIds = []; // ids em ordem de vendas, vindos do servidor (nada inventado no front)
+let minFeeCents = null; // menor frete das faixas do servidor; o valor final só vem da cotação
+function setBestAndFee(data) {
+  const ids = Array.isArray(data.best_sellers) ? data.best_sellers.filter(Number.isInteger) : [];
+  // só vale quem existe no cardápio visível; sem dados = sem faixa e sem selo
+  const ok = new Set(visibleMenu().flatMap(c => c.products.filter(p => !p.unavailable).map(p => p.id)));
+  bestIds = ids.filter(id => ok.has(id));
+  const bands = data.shipping && Array.isArray(data.shipping.bands) ? data.shipping.bands : [];
+  const fees = bands.map(b => b && b.fee_cents).filter(f => Number.isInteger(f) && f > 0);
+  minFeeCents = fees.length ? Math.min(...fees) : null;
+}
+function renderBestStrip() {
+  const el = document.querySelector('#best-strip');
+  if (!el) return;
+  const prods = bestIds.map(findProduct).filter(Boolean);
+  el.hidden = !prods.length;
+  if (!prods.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<h2 id="best-title">Mais pedidos</h2><div class="best-row">${prods.map(p => `
+    <button type="button" class="best-card" data-pid="${p.id}">
+      ${p.imagePath ? `<img src="${esc(encodeURI(p.imagePath))}" alt="" width="72" height="72" loading="lazy" decoding="async">` : ''}
+      <span class="best-name">${esc(p.name)}</span>
+      <span class="best-price">${p.priceCents != null ? (p.complements?.some(x => x.kind === 'size') ? 'a partir de ' : '') + brl(p.priceCents) : 'Consulte'}</span>
+    </button>`).join('')}</div>`;
+}
+// Aviso depois de adicionar: texto + "Ver carrinho". Fica no topo (não cobre os botões flutuantes).
+let addedBarEl = null;
+function showAddedNotice() {
+  if (!addedBarEl) {
+    addedBarEl = document.createElement('div');
+    addedBarEl.id = 'added-bar'; addedBarEl.className = 'added-bar'; addedBarEl.setAttribute('role', 'status');
+    addedBarEl.innerHTML = '<span>Adicionado ✓</span><button type="button" class="added-see"></button>';
+    addedBarEl.querySelector('button').addEventListener('click', () => { hideAddedNotice(); cartFab.click(); });
+    document.body.append(addedBarEl);
+  }
+  addedBarEl.querySelector('.added-see').textContent = `Ver carrinho · ${brl(cartTotal())}`;
+  addedBarEl.classList.add('show');
+  clearTimeout(showAddedNotice.t);
+  showAddedNotice.t = setTimeout(hideAddedNotice, 4500);
+}
+function hideAddedNotice() { if (addedBarEl) addedBarEl.classList.remove('show'); }
+// R2-05: chamada principal da home abre o "Monte seu copo" (produto cujo nome tem "monte seu copo"); sem ele, rola ao cardápio.
+function copoProduct() {
+  return visibleMenu().flatMap(c => c.products).find(p => !p.unavailable && /monte seu copo/i.test(p.name));
+}
+document.addEventListener('click', e => {
+  const best = e.target.closest('.best-card[data-pid]');
+  if (best) { openProduct(Number(best.dataset.pid), best); return; }
+  const cta = e.target.closest('#hero-copo');
+  if (!cta) return;
+  const p = copoProduct();
+  if (p) { e.preventDefault(); openProduct(p.id, cta); }
+});
 
 const findProduct = id => menu.flatMap(c => c.products).find(p => p.id === id);
 
@@ -612,7 +674,7 @@ document.addEventListener('click', e => {
     }
     addToCart(activeProduct, sel);
     requestClose('#product-modal');
-    toast('Adicionado ao carrinho ✓');
+    showAddedNotice(); // v8 R2-03: aviso com botão "Ver carrinho" (antes: toast sem ação)
   }
 });
 
@@ -684,6 +746,7 @@ function renderCart() {
     itemsEl.innerHTML = '<div class="cart-empty">Seu carrinho está vazio. Escolha um docinho no cardápio!</div>';
     document.querySelector('#checkout-btn').hidden = true;
     document.querySelector('#cart-total').innerHTML = '';
+    document.querySelector('#cart-fee-hint').hidden = true;
     renderInfo();
     return;
   }
@@ -705,6 +768,10 @@ function renderCart() {
     </div>`;
   }).join('');
   document.querySelector('#cart-total').innerHTML = `<span>Total</span><span>${brl(cartTotal())}</span>`;
+  // v8 R2-04: só estimativa (menor faixa do servidor). O frete final é calculado no servidor, no checkout, pelo endereço.
+  const hint = document.querySelector('#cart-fee-hint');
+  hint.hidden = minFeeCents == null;
+  hint.textContent = minFeeCents == null ? '' : `Entrega a partir de ${brl(minFeeCents)}. O valor final aparece no checkout, pelo seu endereço (retirada é grátis).`;
   renderInfo();
 }
 
@@ -1587,6 +1654,9 @@ function renderInfo() {
   const hours = todayHoursText();
   document.querySelector('#trust-hours').hidden = !hours;
   document.querySelector('#trust-hours-text').textContent = hours;
+  // v8 R2-04: "Entrega a partir de R$ X" = menor faixa do servidor; sem dado, não aparece
+  document.querySelector('#trust-fee').hidden = minFeeCents == null;
+  document.querySelector('#trust-fee-text').textContent = minFeeCents == null ? '' : brl(minFeeCents);
   document.querySelector('#trust-eta').hidden = !etaText();
   document.querySelector('#trust-eta-text').textContent = etaText() || '';
   // v5: o carrinho não mostra prazo nem frete; o frete aparece só no checkout, depois do endereço.
@@ -1724,7 +1794,23 @@ async function loadPrefill() {
     }
   } catch { /* sem pré-preenchimento: segue à mão */ }
 }
-modalHooks['#checkout-modal'] = { open() { refreshStore(); loadAccount(); loadPrefill(); loadPointsPreview(); couponOnOpen(); if (scheduling) { fillDays(); renderWhen(); loadSlots(); } }, close() { stopPayWatch(); closeThanks(); } };
+modalHooks['#checkout-modal'] = { open() { refreshStore(); loadAccount(); loadPrefill(); loadPointsPreview(); couponOnOpen(); syncExtras(); if (scheduling) { fillDays(); renderWhen(); loadSlots(); } }, close() { stopPayWatch(); closeThanks(); } };
+
+/* v8 R2-14: cupom, complemento e observações atrás do link. Abre sozinho se houver cupom (guardado ou aplicado) ou valor preenchido. */
+const extrasToggleEl = document.querySelector('#extras-toggle');
+const extrasBoxEl = document.querySelector('#extras-box');
+function setExtras(open) {
+  extrasBoxEl.hidden = !open;
+  checkoutFormEl.classList.toggle('extras-open', open);
+  extrasToggleEl.setAttribute('aria-expanded', String(open));
+  extrasToggleEl.hidden = open; // aberto, o link some (os campos já estão à vista)
+}
+function syncExtras() {
+  const filled = !!(coupon || couponInputEl.value.trim() || savedCoupon() || field('notes').value.trim() || field('complement').value.trim());
+  if (filled) setExtras(true);
+}
+extrasToggleEl.addEventListener('click', () => { setExtras(true); couponInputEl.focus(); });
+checkoutFormEl.addEventListener('input', e => { if (e.target.name === 'complement') syncExtras(); });
 
 function normalizePayment(p) {
   if (!p || typeof p !== 'object') return null;

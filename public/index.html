@@ -105,10 +105,13 @@
   <a class="hero-link" href="/quem-somos.html">Quem somos</a>
   <div class="hero-badge"><img src="/images/branding/logo.webp" alt="Docinhos da Gigi" class="hero-logo" width="121" height="121"></div>
   <p class="hero-name">Docinhos da Gigi</p>
-  <h1>Feito para adoçar seu dia</h1>
+  <h1>Monte seu copo, do seu jeito</h1>
+  <p class="hero-sub">Brigadeiro, recheio, fruta, calda e topping. Você escolhe, a Gigi capricha.</p>
   <div class="hero-actions">
-    <!-- href estático = funciona sem JS; whatsapp.js troca pelo número de config.js -->
-    <a class="button wa" data-wa href="https://wa.me/5511987882303?text=Ol%C3%A1!%20Gostaria%20de%20ver%20o%20card%C3%A1pio%20e%20fazer%20um%20pedido." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.27-1.38A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.13.82.84-3.05-.2-.31A8.2 8.2 0 1 1 12.04 20.1Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.09-.39-.12-.56.12-.16.25-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.7-.14-.25-.02-.38.1-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.42h-.47c-.16 0-.43.06-.65.31-.23.25-.86.84-.86 2.05 0 1.2.88 2.37 1 2.54.12.16 1.72 2.64 4.17 3.7.58.25 1.04.4 1.4.52.58.18 1.12.16 1.54.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.07.14-1.17-.06-.1-.23-.16-.48-.29Z"/></svg>Pedir pelo WhatsApp<span class="sr-only"> (abre em nova aba)</span></a>
+    <!-- v8 R2-05: chamada principal = Monte seu copo (app.js abre o produto; sem JS rola ao cardápio) -->
+    <a class="button hero-cta" id="hero-copo" href="#cardapio">Monte seu copo</a>
+    <!-- WhatsApp vira ação secundária discreta. href estático = funciona sem JS; whatsapp.js troca pelo número de config.js -->
+    <a class="hero-wa" data-wa href="https://wa.me/5511987882303?text=Ol%C3%A1!%20Gostaria%20de%20ver%20o%20card%C3%A1pio%20e%20fazer%20um%20pedido." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.27-1.38A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.13.82.84-3.05-.2-.31A8.2 8.2 0 1 1 12.04 20.1Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.09-.39-.12-.56.12-.16.25-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.7-.14-.25-.02-.38.1-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.42h-.47c-.16 0-.43.06-.65.31-.23.25-.86.84-.86 2.05 0 1.2.88 2.37 1 2.54.12.16 1.72 2.64 4.17 3.7.58.25 1.04.4 1.4.52.58.18 1.12.16 1.54.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.07.14-1.17-.06-.1-.23-.16-.48-.29Z"/></svg>Prefere pedir pelo WhatsApp?<span class="sr-only"> (abre em nova aba)</span></a>
     <!-- v5: Instagram logo abaixo do WhatsApp. Escondido até o painel ter o link (Ajustes > Links do Google e do Instagram); whatsapp.js preenche -->
     <a class="button ig" data-instagram href="#" target="_blank" rel="noopener noreferrer" hidden aria-label="Visite nosso Instagram (abre em nova aba)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".9" fill="currentColor"/></svg><span class="ig-label" aria-hidden="true">Visite nosso Instagram</span></a>
   </div>
@@ -116,10 +119,12 @@
 <!-- v5: faixa enxuta, só horário de hoje e prazo de entrega (o resto poluía a tela). O horário abre a semana inteira. -->
 <ul class="trust" id="trust" aria-label="Sobre a loja">
   <li id="trust-hours" hidden><button type="button" id="trust-hours-btn" class="trust-pill" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Hoje <strong id="trust-hours-text"></strong></span></button></li>
+  <li id="trust-fee" hidden><span class="trust-pill"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7"/></svg><span>Entrega a partir de <strong id="trust-fee-text"></strong></span></span></li>
   <li id="trust-eta" hidden><span class="trust-pill"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h3l3-7h4l2 7M12 10 10 6H7"/></svg><span>Entrega <strong id="trust-eta-text"></strong></span></span></li>
 </ul>
 <nav id="categorias" class="categorias" aria-label="Categorias"></nav>
 <main id="cardapio">
+  <section id="best-strip" class="best-strip" aria-labelledby="best-title" hidden></section>
   <div id="status">Carregando cardápio...</div>
   <div id="menu"></div>
 </main>
@@ -193,6 +198,7 @@
     <div id="cart-notice" class="cart-notice" role="alert" hidden></div>
     <div id="cart-items"></div>
     <div id="cart-total" class="cart-total"></div>
+    <p id="cart-fee-hint" class="cart-fee-hint" hidden></p>
     <button id="checkout-btn" class="button primary full">Finalizar pedido</button>
   </div>
 </div>
@@ -229,7 +235,7 @@
         <label>Rua<input name="address" required maxlength="120" autocomplete="address-line1" placeholder="Ex.: Rua das Flores"></label>
         <div class="field-row">
           <label>Número<input name="address_number" required inputmode="numeric" maxlength="10" autocomplete="off" placeholder="100"></label>
-          <label>Complemento<input name="complement" maxlength="60" autocomplete="address-line2" placeholder="Apto, bloco, referência"></label>
+          <label class="extra-field">Complemento<input name="complement" maxlength="60" autocomplete="address-line2" placeholder="Apto, bloco, referência"></label>
         </div>
         <div class="field-row">
           <label>Bairro<input name="district" maxlength="80" autocomplete="off" placeholder="Ex.: Centro"></label>
@@ -239,7 +245,20 @@
         <p id="quote-box" class="quote-box" role="status" aria-live="polite" hidden></p>
       </div>
       <div id="pickup-info" class="pickup-info" hidden><p class="pickup-where"><strong>Retire em:</strong> <span id="store-address"></span></p><p class="pickup-notice">Avisamos por aqui e pelo WhatsApp quando o pedido estiver pronto para retirar.</p></div>
-      <label>Observações<textarea name="notes" rows="2" placeholder="Ex.: sem açúcar, entregar às 15h"></textarea></label>
+      <!-- v8 R2-14: complemento, observações e cupom ficam atrás deste link (abre sozinho se já houver valor) -->
+      <button type="button" id="extras-toggle" class="link-btn extras-toggle" aria-expanded="false" aria-controls="extras-box">Adicionar cupom ou observação</button>
+      <div id="extras-box" class="extras-box" hidden>
+        <label>Observações<textarea name="notes" rows="2" placeholder="Ex.: sem açúcar, entregar às 15h"></textarea></label>
+        <div id="coupon-box" class="coupon-box">
+          <label for="coupon-code" class="coupon-label">Cupom de desconto</label>
+          <div class="coupon-row">
+            <input id="coupon-code" name="coupon_ui" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: GIGI10" aria-describedby="coupon-status">
+            <button type="button" id="coupon-apply" class="button secondary">Aplicar</button>
+          </div>
+          <p id="coupon-status" class="coupon-status" role="status" aria-live="polite" hidden></p>
+          <button type="button" id="coupon-remove" class="link-btn coupon-remove" hidden>Remover cupom</button>
+        </div>
+      </div>
       <fieldset class="pay-choice">
         <legend>Forma de pagamento</legend>
         <label class="pay-option">
@@ -252,15 +271,6 @@
         </label>
       </fieldset>
       <div id="points-box" class="points-box" hidden></div>
-      <div id="coupon-box" class="coupon-box">
-        <label for="coupon-code" class="coupon-label">Cupom de desconto</label>
-        <div class="coupon-row">
-          <input id="coupon-code" name="coupon_ui" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: GIGI10" aria-describedby="coupon-status">
-          <button type="button" id="coupon-apply" class="button secondary">Aplicar</button>
-        </div>
-        <p id="coupon-status" class="coupon-status" role="status" aria-live="polite" hidden></p>
-        <button type="button" id="coupon-remove" class="link-btn coupon-remove" hidden>Remover cupom</button>
-      </div>
       <p id="checkout-eta" class="checkout-eta" hidden></p>
       <div id="payment-summary" class="order-summary" role="status" aria-live="polite"></div>
       <button type="submit" class="button primary full">Enviar pedido</button>

@@ -86,6 +86,7 @@ module.exports = async (req, res) => {
     const clubBlock = await club.publicClub(sql, rules);
     // v4 N10/N11: scheduling = { enabled, min_lead_min, max_days, slot_minutes }; prazo médio de entrega em minutos.
     res.status(200).json({
+      best_sellers: [...best], // v8 R2-15: ids dos mais pedidos, em ordem de vendas (vazio = sem faixa)
       categories, settings, store: storeState, shipping, points, club: clubBlock,
       scheduling: scheduling.publicBlock(schedCfg), delivery_eta_min: showCfg.delivery_eta_min, delivery_eta_max: showCfg.delivery_eta_max
     });
