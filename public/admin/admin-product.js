@@ -188,7 +188,7 @@
           el('strong', { class: 'wrap', text: c.name }),
           el('p', { class: 'muted small', text: (c.kind === 'size' ? 'Tamanho' : 'Adicional') + ' - ' + DG.money(c.price_cents) + (c.kind === 'additional' ? ' - até ' + l.max_quantity : '') })),
         DG.switchEl(!l.paused, 'Complemento ' + c.name + ' neste produto', async next => {
-          return !!(await DG.run(() => DG.api('link_toggle', { body: { product_id: product.id, complement_id: c.id, paused: !next } }))) && ((l.paused = !next), true);
+          return !!(await DG.run(() => DG.api('link_toggle', { body: { product_id: product.id, complement_id: c.id, paused: !next } }), c.name + (next ? ' disponível de novo' : ' pausado') + ' neste produto')) && ((l.paused = !next), true);
         })));
     }
     // Uma seção = um escopo de ordem no servidor (tamanhos, um grupo, ou os sem grupo). Arrastar vale só dentro dela.
@@ -313,24 +313,47 @@
       const groups = myGroups();
       DG.sheet(g ? 'Editar grupo' : 'Novo grupo', (body, close) => {
         const label = el('input', { type: 'text', maxlength: 80, value: g ? g.label : '' });
-        const key = el('input', { type: 'text', maxlength: 40, autocapitalize: 'none', value: g ? g.key : '' });
         const min = el('input', { type: 'number', inputmode: 'numeric', min: 0, max: 50, value: String(g ? g.min_choices : 0) });
         const max = el('input', { type: 'number', inputmode: 'numeric', min: 1, max: 50, value: String(g ? g.max_choices : 1) });
         const order = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: String(g ? g.sort_order : Math.max(-1, ...groups.map(x => x.sort_order)) + 1) });
+        // v8 R5-18: a chave técnica não aparece mais: é gerada do título ao criar e não muda ao editar. O servidor valida de novo.
+        const slug = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 34) || 'grupo';
+        const newKey = () => {
+          const used = new Set(groups.map(x => x.key));
+          const base = slug(label.value);
+          let k = base, n = 2;
+          while (used.has(k)) k = base + '-' + n++;
+          return k;
+        };
+        const problem = el('p', { class: 'error', role: 'alert', hidden: true });
+        const save = el('button', { class: 'btn primary block', type: 'button', text: 'Salvar', on: { click: async () => {
+          const payload = { label: label.value.trim(), key: g ? g.key : newKey(), min_choices: Number(min.value), max_choices: Number(max.value), sort_order: Number(order.value) };
+          if (g) payload.id = g.id; else payload.product_id = product.id;
+          if (await DG.run(() => DG.api('group_save', { body: payload }), 'Grupo salvo.')) { close(); refresh(); }
+        } } });
+        const check = () => {
+          const a = Number(min.value), b = Number(max.value);
+          let msg = '';
+          if (!label.value.trim()) msg = 'Escreva o título do grupo.';
+          else if (min.value === '' || max.value === '' || !Number.isInteger(a) || !Number.isInteger(b)) msg = 'Mínimo e máximo precisam ser números inteiros.';
+          else if (b < 1) msg = 'O máximo precisa ser pelo menos 1.';
+          else if (a < 0) msg = 'O mínimo não pode ser negativo.';
+          else if (a > b) msg = 'O mínimo não pode ser maior que o máximo.';
+          problem.textContent = msg; problem.hidden = !msg;
+          save.disabled = !!msg;
+        };
+        [label, min, max].forEach(i => i.addEventListener('input', check));
         body.append(
           el('label', { class: 'field' }, el('span', { text: 'Título (ex.: Escolha 2 recheios)' }), label),
-          el('label', { class: 'field' }, el('span', { text: 'Chave (letras minúsculas, sem espaço)' }), key),
           el('div', { class: 'grid2' }, el('label', { class: 'field' }, el('span', { text: 'Mínimo' }), min), el('label', { class: 'field' }, el('span', { text: 'Máximo' }), max)),
+          problem,
           el('label', { class: 'field' }, el('span', { text: 'Ordem' }), order),
-          el('button', { class: 'btn primary block', type: 'button', text: 'Salvar', on: { click: async () => {
-            const payload = { label: label.value, key: key.value, min_choices: Number(min.value), max_choices: Number(max.value), sort_order: Number(order.value) };
-            if (g) payload.id = g.id; else payload.product_id = product.id;
-            if (await DG.run(() => DG.api('group_save', { body: payload }), 'Grupo salvo.')) { close(); refresh(); }
-          } } }),
+          save,
           g ? el('button', { class: 'btn danger block', type: 'button', text: 'Excluir grupo', on: { click: async () => {
             if (!(await DG.confirm('Excluir o grupo "' + g.label + '"? Os complementos ficam sem grupo.', 'Excluir', true))) return;
             if (await DG.run(() => DG.api('group_delete', { body: { id: g.id } }), 'Grupo excluído.')) { close(); refresh(); }
           } } }) : null);
+        check();
       });
     }
     paint();
@@ -364,7 +387,7 @@
       const active = DG.switchEl(product.active, 'Produto ativo', async next => {
         if (next && priceMissing()) { DG.toast(NO_PRICE_MSG, true); return false; }
         if (isNew) { product.active = next; return true; }
-        const r = await DG.run(() => DG.api('product_toggle', { body: { id: product.id, active: next } }), next ? 'Produto ativado.' : 'Produto pausado.');
+        const r = await DG.run(() => DG.api('product_toggle', { body: { id: product.id, active: next } }), product.name + (next ? ' disponível de novo' : ' pausado'));
         if (!r) return false;
         product.active = next; syncCatalog({ active: next }); changed = true;
         return true;
