@@ -858,6 +858,18 @@ A.command_apply = { m: 'POST', fn: async ({ body, user }) => {
 // 'completed' também inclui o valor antigo 'delivered'.
 const statusGroup = f => (f === 'completed' || f === 'delivered' ? ['completed', 'delivered'] : [f]);
 
+// R6-03 (v8): ids de pagamentos aprovados a mais (cobrança dupla) para o aviso no card. Consulta à parte com desvio
+// para o erro 42703, assim a lista de pedidos funciona mesmo antes da migração da coluna duplicate_payment_ids.
+async function attachDuplicatePayments(rows) {
+  if (!rows.length) return rows;
+  let dup = [];
+  try {
+    dup = await q(`select id, duplicate_payment_ids from orders where id = any($1::int[]) and cardinality(duplicate_payment_ids) > 0`, [rows.map(r => r.id)]);
+  } catch (e) { if (!e || e.code !== '42703') throw e; }
+  const byId = new Map(dup.map(d => [d.id, d.duplicate_payment_ids]));
+  return rows.map(r => ({ ...r, duplicate_payment_ids: byId.get(r.id) || [] }));
+}
+
 // Lista do painel: só pedidos com menos de 24 h (todos os status). Os mais antigos ficam no histórico (order_history).
 // v4 N10: pedido agendado fica na lista até 24 h depois da data marcada. f=scheduled mostra só os agendados, ordenados
 // pela data marcada (a mais próxima primeiro).
@@ -875,7 +887,7 @@ A.orders = { m: 'GET', fn: async ({ query }) => {
         and ($4::boolean = false or scheduled_for is not null)
       order by case when $4::boolean then scheduled_for end asc, created_at desc limit 200`, [status, f === 'paid', search, f === 'scheduled']);
   // N8: gift = { id, label } quando o telefone tem mimo pendente concedido antes deste pedido (senão null).
-  return { orders: (await gifts.attachGifts(getSql(), rows)).map(ordersLib.adminView), window_hours: 24 };
+  return { orders: (await attachDuplicatePayments(await gifts.attachGifts(getSql(), rows))).map(ordersLib.adminView), window_hours: 24 };
 } };
 
 const vDate = (v, label) => {
@@ -915,7 +927,7 @@ A.order_history = { m: 'GET', fn: async ({ query }) => {
         and ($6::boolean = false or scheduled_for is not null)`,
       [from, to, status, f === 'paid', search, f === 'scheduled']))[0].n;
   }
-  const withGifts = await gifts.attachGifts(getSql(), rows.map(({ total_rows, ...r }) => r));
+  const withGifts = await attachDuplicatePayments(await gifts.attachGifts(getSql(), rows.map(({ total_rows, ...r }) => r)));
   return { orders: withGifts.map(ordersLib.adminView), page, page_size: pageSize, total, total_pages: Math.max(1, Math.ceil(total / pageSize)) };
 } };
 

@@ -493,3 +493,7 @@ create table if not exists funnel_events (
 );
 create index if not exists funnel_events_momento_idx on funnel_events (momento, evento);
 create unique index if not exists funnel_events_ref_uniq on funnel_events (ref) where ref is not null;
+
+-- v8 R6-03: pagamentos aprovados a mais no mesmo pedido (cobrança dupla). O pedido segue com o 1º; o painel avisa para
+-- estornar. Migração: scripts/migracoes/migrate-2026-11-29-v8-pagamento-duplicado.js
+alter table orders add column if not exists duplicate_payment_ids text[] not null default '{}';

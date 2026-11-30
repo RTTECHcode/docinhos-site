@@ -118,7 +118,13 @@ async function t(name, fn) {
       'x-forwarded-for': '6.6.6.6, 203.0.113.7' } }))).body);
     assert.equal(j.ip, '203.0.113.7');
     j = JSON.parse((await echo('order')(ev({ headers: { 'x-real-ip': '6.6.6.6', 'x-forwarded-for': '198.51.100.9' } }))).body);
-    assert.equal(j.ip, '198.51.100.9', 'sem o cabeçalho da borda, nunca o x-real-ip do cliente');
+    assert.equal(j.ip, 'sem-ip-borda', 'R6-01: sem o cabeçalho da borda, nem x-real-ip nem x-forwarded-for do cliente');
+    // R6-01: trocar o x-forwarded-for a cada tentativa não muda o IP visto pelos limites
+    const ips = new Set();
+    for (const xf of ['1.1.1.1', '2.2.2.2', '3.3.3.3, 10.0.0.1']) ips.add(JSON.parse((await echo('order')(ev({ headers: { 'x-forwarded-for': xf } }))).body).ip);
+    assert.deepStrictEqual([...ips], ['sem-ip-borda']);
+    j = JSON.parse((await echo('order')(ev({ headers: { 'x-nf-client-connection-ip': '203.0.113.8', 'x-forwarded-for': '9.9.9.9' } }))).body);
+    assert.equal(j.ip, '203.0.113.8', 'com a borda, o x-forwarded-for forjado não conta');
     j = JSON.parse((await echo('order')(ev({ multiValueHeaders: { Cookie: ['a=1', 'b=2'] }, headers: { cookie: 'a=1' } }))).body);
     assert.equal(j.cookie, 'a=1; b=2');
   });

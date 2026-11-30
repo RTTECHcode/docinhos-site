@@ -132,8 +132,10 @@ function evaluateAttemptLock({ failsMs, nowMs, max, lockMs }) {
 }
 
 // ---------- HTTP ----------
-// IP do cliente. Na Vercel, x-real-ip é preenchido pela própria plataforma (o cliente não consegue forjar);
-// o primeiro valor do x-forwarded-for fica só como reserva (fora da Vercel, ex.: servidor local).
+// IP do cliente. Quem chama o handler preenche x-real-ip com um valor confiável: a Netlify pelo adaptador
+// (netlify/lib/adapter.js, a partir do x-nf-client-connection-ip; sem ele, 'sem-ip-borda'), a Vercel pela plataforma e o
+// servidor local (scripts/dev-server.js) com o IP do socket. Os dois apagam o x-forwarded-for do cliente (R6-01, v8);
+// o x-forwarded-for abaixo só vale em chamada direta ao handler (testes).
 function clientIp(req) {
   const h = (req && req.headers) || {};
   const real = typeof h['x-real-ip'] === 'string' ? h['x-real-ip'].trim() : '';
