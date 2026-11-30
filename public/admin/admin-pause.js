@@ -259,7 +259,7 @@
       const links = catalog.links.filter(l => l.product_id === product.id).map(l => ({ l, c: catalog.complements.find(c => c.id === l.complement_id) })).filter(x => x.c);
       body.append(el('p', { class: 'muted small', text: 'Pause um complemento só neste produto.' }),
         ...(links.length ? links.map(({ l, c }) => toggleRow(c.name, DG.money(c.price_cents), !l.paused, async next =>
-          !!(await DG.run(() => DG.api('link_toggle', { body: { product_id: product.id, complement_id: c.id, paused: !next } }))) && ((l.paused = !next), true))) : [DG.empty('Este produto não tem complementos.')]));
+          !!(await DG.run(() => DG.api('link_toggle', { body: { product_id: product.id, complement_id: c.id, paused: !next } }), c.name + (next ? ' disponível de novo' : ' pausado') + ' neste produto')) && ((l.paused = !next), true))) : [DG.empty('Este produto não tem complementos.')]));
     });
   }
 
@@ -277,14 +277,14 @@
         list.replaceChildren(
           el('h2', { class: 'section-title', text: 'Complementos (em todos os produtos)' }),
           ...(comps.length ? comps.map(c => toggleRow(c.name, 'em ' + c.uses + ' produto(s)' + (pinned.has(c.id) ? ' - fixado' : ''), c.active,
-            async next => !!(await DG.run(() => DG.api('complement_toggle', { body: { id: c.id, active: next } }))) && ((c.active = next), true),
+            next => DG.toggleComplement(c, next),
             el('button', { class: 'btn small', type: 'button', 'aria-label': (pinned.has(c.id) ? 'Desafixar ' : 'Fixar ') + c.name, 'aria-pressed': String(pinned.has(c.id)), text: pinned.has(c.id) ? '★' : '☆', on: { click: async () => {
               const r = await DG.run(() => DG.api('pin_toggle', { body: { complement_id: c.id, pinned: !pinned.has(c.id) } }));
               if (r) { catalog.pinned = r.pinned; pinned.clear(); r.pinned.forEach(x => pinned.add(x)); paint(); }
             } } }))) : [DG.empty('Nenhum complemento encontrado.')]),
           el('h2', { class: 'section-title', text: 'Produtos' }),
           ...(prods.length ? prods.map(p => toggleRow(p.name, DG.money(p.price_cents), p.active,
-            async next => !!(await DG.run(() => DG.api('product_toggle', { body: { id: p.id, active: next } }))) && ((p.active = next), true),
+            async next => !!(await DG.run(() => DG.api('product_toggle', { body: { id: p.id, active: next } }), p.name + (next ? ' disponível de novo' : ' pausado'))) && ((p.active = next), true),
             el('button', { class: 'btn small', type: 'button', text: 'Extras', 'aria-label': 'Complementos de ' + p.name, on: { click: () => linksSheet(p, catalog) } }))) : [DG.empty('Nenhum produto encontrado.')]));
       };
       // Depois de pausar/desfazer/reativar em lote: recarrega lotes e as listas de baixo sem apagar a prévia ou o botão Desfazer.

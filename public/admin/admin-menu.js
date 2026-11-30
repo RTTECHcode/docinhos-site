@@ -29,19 +29,33 @@
     list.sort(byOrder);
   }
 
-  function productRow(p0, catalog, reload, handle) {
+  // v8 R2-20: produto pausado desce para o fim da lista. Repinta um instante depois do toggle (o botão termina de animar antes).
+  let repaintTimer = null;
+  function repaintSoon(reload) {
+    clearTimeout(repaintTimer);
+    repaintTimer = setTimeout(function again() { if (toggling > 0) { repaintTimer = setTimeout(again, 400); return; } reload(); }, 700);
+  }
+  // Lista completa de ids da categoria na nova ordem. A tela só mostra (e arrasta) os ATIVOS; os pausados ficam nas posições
+  // que já tinham, então o servidor sempre recebe todos os produtos da categoria, sem perder nem embaralhar nenhum.
+  function fullOrder(catalog, categoryId, shownIds) {
+    const cur = catalog.products.filter(p => p.category_id === categoryId).sort(byOrder);
+    const shown = new Set(shownIds), queue = shownIds.slice();
+    return cur.map(p => (shown.has(p.id) ? queue.shift() : p.id));
+  }
+
+  function productRow(p0, catalog, reload, handle, showCat) {
     const p = current(catalog, p0);
     const thumb = p.image_path ? el('img', { class: 'thumb', src: p.image_path, alt: '', loading: 'lazy' }) : el('div', { class: 'thumb empty', text: initials(p.name), 'aria-hidden': 'true' });
     return el('div', { class: 'card', 'data-sort-id': p.id }, el('div', { class: 'row' },
       handle ? DG.dragHandle(p.name) : null,
       el('button', { class: 'item-btn grow row', type: 'button', on: { click: () => DG.openProduct(current(catalog, p), catalog, null, reload) } },
         thumb,
-        el('span', { class: 'grow' }, el('strong', { class: 'wrap', text: p.name }), el('p', { class: 'muted small', text: DG.money(p.price_cents) + (p.active ? '' : ' - pausado') }))),
+        el('span', { class: 'grow' }, el('strong', { class: 'wrap', text: p.name }), el('p', { class: 'muted small', text: DG.money(p.price_cents) + (p.active ? '' : ' - pausado') + (showCat ? ' - ' + ((catalog.categories.find(c => c.id === p.category_id) || {}).name || '') : '') }))),
       DG.switchEl(p.active, 'Produto ' + p.name + ' ativo', async next => {
         toggling++;
         try {
-          const ok = !!(await DG.run(() => DG.api('product_toggle', { body: { id: p.id, active: next } })));
-          if (ok) { current(catalog, p).active = next; p.active = next; epoch++; }
+          const ok = !!(await DG.run(() => DG.api('product_toggle', { body: { id: p.id, active: next } }), p.name + (next ? ' disponível de novo' : ' pausado')));
+          if (ok) { current(catalog, p).active = next; p.active = next; epoch++; repaintSoon(reload); }
           return ok;
         } finally { toggling--; }
       })));
@@ -61,18 +75,24 @@
       const out = [];
       let anySortable = false;
       for (const c of catalog.categories) {
-        const inCat = items.filter(p => p.category_id === c.id);
+        const inCat = items.filter(p => p.category_id === c.id && p.active);
         if (!inCat.length) continue;
-        // Alça só com a lista inteira da categoria na tela (sem busca): a ordem é de todos os produtos da categoria.
-        const sortable = !term && inCat.length > 1;
+        // Alça só com a lista de ativos da categoria inteira na tela (sem busca). Pausados ficam no fim da lista, fora do arrastar.
+        const total = catalog.products.filter(p => p.category_id === c.id && p.active).length;
+        const sortable = !term && inCat.length > 1 && inCat.length === total;
         const rows = el('div', { class: 'sort-list' }, ...inCat.map(p => productRow(p, catalog, afterEdit, sortable)));
         if (sortable) {
           anySortable = true;
-          DG.sortable(rows, { apply: ids => applyOrder(catalog.products, ids), save: ids => saveOrder({ type: 'products', category_id: c.id, ids }) });
+          DG.sortable(rows, { apply: ids => applyOrder(catalog.products, fullOrder(catalog, c.id, ids)), save: ids => saveOrder({ type: 'products', category_id: c.id, ids: fullOrder(catalog, c.id, ids) }) });
         }
         out.push(el('h3', { class: 'section-title', text: c.name + (c.active ? '' : ' (pausada)') }), rows);
       }
       if (anySortable) out.unshift(el('p', { class: 'muted small sort-hint', text: 'Para mudar a ordem, arraste a alça de pontinhos de cada produto (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }));
+      // v8 R2-20: aviso no topo e todos os pausados juntos no fim.
+      const pausedAll = catalog.products.filter(p => !p.active).length;
+      const paused = items.filter(p => !p.active).sort((a, b) => (a.category_id - b.category_id) || byOrder(a, b));
+      if (pausedAll) out.unshift(el('p', { class: 'a5-warn pause-note', role: 'status', text: pausedAll === 1 ? '1 produto pausado (fica no fim da lista).' : pausedAll + ' produtos pausados (ficam no fim da lista).' }));
+      if (paused.length) out.push(el('h3', { class: 'section-title', text: 'Pausados' }), el('div', {}, ...paused.map(p => productRow(p, catalog, afterEdit, false, true))));
       list.replaceChildren(...(out.length ? out : [DG.empty('Nenhum produto encontrado.')]));
     };
     search.addEventListener('input', () => { st.search = search.value; paint(); });
@@ -135,7 +155,7 @@
         iconImg(iconOf(catalog, c.icon), 32),
         el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editCategory(c, reload, catalog) } },
           el('strong', { class: 'wrap', text: c.name }), el('p', { class: 'muted small', text: count + ' produto(s)' + (c.active ? '' : ' - pausada') })),
-        DG.switchEl(c.active, 'Categoria ' + c.name + ' visível', async next => !!(await DG.run(() => DG.api('category_save', { body: { id: c.id, active: next } }))) && ((c.active = next), true))));
+        DG.switchEl(c.active, 'Categoria ' + c.name + ' visível', async next => !!(await DG.run(() => DG.api('category_save', { body: { id: c.id, active: next } }), 'Categoria ' + c.name + (next ? ' visível de novo' : ' pausada'))) && ((c.active = next), true))));
     }));
     if (many) DG.sortable(rows, { apply: ids => applyOrder(catalog.categories, ids), save: ids => saveOrder({ type: 'categories', ids }) });
     box.replaceChildren(many ? el('p', { class: 'muted small sort-hint', text: 'Para mudar a ordem, arraste a alça de pontinhos de cada categoria (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }) : null,
@@ -176,7 +196,7 @@
       list.replaceChildren(...(items.length ? items.map(c => el('div', { class: 'card' }, el('div', { class: 'row' },
         el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editComplement(c, reload) } },
           el('strong', { class: 'wrap', text: c.name }), el('p', { class: 'muted small', text: (c.kind === 'size' ? 'Tamanho' : 'Adicional') + ' - ' + DG.money(c.price_cents) + ' - em ' + c.uses + ' produto(s)' })),
-        DG.switchEl(c.active, 'Complemento ' + c.name + ' disponível', async next => !!(await DG.run(() => DG.api('complement_toggle', { body: { id: c.id, active: next } }))) && ((c.active = next), true))))) : [DG.empty('Nenhum complemento encontrado.')]));
+        DG.switchEl(c.active, 'Complemento ' + c.name + ' disponível', next => DG.toggleComplement(c, next))))) : [DG.empty('Nenhum complemento encontrado.')]));
     };
     search.addEventListener('input', paint);
     paint();
