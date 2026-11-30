@@ -12,7 +12,12 @@
   const { el, $ } = DG;
   const LS_SOUND = 'dg_sound_on';
   const BASE_TITLE = document.title;
-  const st = { known: null, received: 0, soundOn: lsGet(), blocked: false, audio: null, timer: null, healthAt: 0, installEvt: null };
+  const LS_RING = 'dg_last_ring';   // v8: hora do último toque (várias abas do painel não tocam juntas)
+  const LS_PUSH_ASKED = 'dg_push_asked'; // v8: o convite de notificações aparece uma vez por aparelho
+  const REPEAT_MS = 6000;
+  let firstGo = true; // v8: no primeiro DG.go depois do login, pinta o selo de push e faz o convite
+  const st = { known: null, received: 0, soundOn: lsGet(), blocked: false, audio: null, timer: null, healthAt: 0, installEvt: null,
+    rep: null, wake: null, wakeBusy: false, pushCfg: null, pushOn: false, bars: null, askedThisSession: false };
 
   function lsGet() { try { return localStorage.getItem(LS_SOUND) === '1'; } catch { return false; } }
   function lsSet(v) { try { localStorage.setItem(LS_SOUND, v ? '1' : '0'); } catch { /* sem storage */ } }
@@ -29,34 +34,58 @@
   function paintTitle() {
     document.title = loggedIn() && st.received > 0 ? '(' + st.received + ') Pedidos pagos — Docinhos da Gigi' : BASE_TITLE;
   }
+  // v8 R5-02: só uma aba toca por vez. Quem toca grava a hora; as outras abas pulam o toque se ele foi há menos de 4,5 s.
+  function claim() {
+    try {
+      const now = Date.now(), last = Number(localStorage.getItem(LS_RING)) || 0;
+      if (now - last < 4500) return false;
+      localStorage.setItem(LS_RING, String(now));
+    } catch { /* sem storage: toca mesmo assim */ }
+    return true;
+  }
+  function buzz() { try { if (navigator.vibrate) navigator.vibrate([220, 120, 220]); } catch { /* sem vibração */ } }
   function ring(count) {
-    if (st.soundOn) playSound();
-    try { if (navigator.vibrate) navigator.vibrate([220, 120, 220]); } catch { /* sem vibração */ }
+    if (st.soundOn && claim()) playSound();
+    buzz();
     if (DG.state.tab !== 'orders') {
       const dot = $('#orders-dot'); if (dot) dot.hidden = false;
       DG.toast(count === 1 ? 'Chegou um pedido pago.' : 'Chegaram ' + count + ' pedidos pagos.');
     }
+  }
+  // v8 R5-02: enquanto houver pedido pago sem aceite, repete o som a cada 6 s (para quando o último for aceito ou cancelado).
+  function repeat() {
+    if (!loggedIn() || st.received <= 0) { syncRepeat(); return; }
+    if (st.soundOn && claim()) playSound();
+    buzz();
+  }
+  function syncRepeat() {
+    const want = loggedIn() && st.received > 0;
+    if (want && !st.rep) st.rep = setInterval(repeat, REPEAT_MS);
+    else if (!want && st.rep) { clearInterval(st.rep); st.rep = null; }
   }
   // Recebe a lista completa de pedidos (da aba Pedidos ou da checagem em segundo plano). Lista parcial (busca/filtro) é ignorada.
   function observe(orders, partial) {
     if (partial || !Array.isArray(orders)) return;
     const ids = orders.filter(o => o.status_key === 'received').map(o => o.id);
     st.received = ids.length;
-    paintTitle();
+    paintTitle(); paintBars(); syncRepeat();
     if (st.known) {
       const fresh = ids.filter(id => !st.known.has(id));
       if (fresh.length) ring(fresh.length);
+    } else if (ids.length) {
+      ring(ids.length); // v8 R5-04: ao abrir o painel com pedido esperando, já avisa (respeitando o som ligado)
     }
     st.known = new Set([...(st.known || []), ...ids]);
   }
 
   // Checagem em segundo plano: a cada 30 s. A aba Pedidos visível já busca sozinha (e chama observe), então pula.
   async function tick() {
-    if (!loggedIn()) { st.known = null; st.received = 0; st.healthAt = 0; paintTitle(); return; }
+    if (!loggedIn()) { st.known = null; st.received = 0; st.healthAt = 0; paintTitle(); syncRepeat(); syncWake(); firstGo = true; return; }
     if (!(DG.state.tab === 'orders' && !document.hidden)) {
       try { observe((await DG.api('orders')).orders, false); } catch { /* tenta no próximo ciclo */ }
     }
     if (Date.now() - st.healthAt > 5 * 60000) checkHealth();
+    syncWake();
   }
 
   // ---------- O-01: webhook do Mercado Pago recusado ----------
@@ -83,6 +112,7 @@
   // ---------- botões de som ----------
   const buttons = new Set();
   function paintButtons() {
+    paintBars();
     for (const b of buttons) {
       // só descarta botão que já esteve na tela e saiu (o recém-criado ainda não foi colocado na página)
       if (b.isConnected) b.dataset.shown = '1';
@@ -93,18 +123,41 @@
       b.classList.toggle('snd-off', !on);
     }
   }
+  // Liga o som (o toque do usuário libera o áudio no navegador). Usado pelo botão e pela faixa vermelha do topo.
+  async function turnOn() {
+    // A6-05: otimista. O botão já mostra "Som ligado" no clique; se o navegador bloquear, volta ao estado anterior e avisa.
+    const prevBlocked = st.blocked;
+    st.soundOn = true; st.blocked = false; lsSet(true); paintButtons();
+    if (await playSound()) DG.toast('Som ligado. Deixe o painel aberto para ouvir os pedidos pagos.');
+    else {
+      st.soundOn = false; st.blocked = prevBlocked; lsSet(false); paintButtons();
+      DG.toast('O navegador bloqueou o som. Toque de novo ou libere o som deste site.', true);
+    }
+  }
+  // v8: faixa fixa no topo (abaixo da barra) com dois avisos: som desligado neste aparelho e pedidos esperando aceite.
+  function ensureBars() {
+    if (st.bars || !$('#view')) return;
+    const snd = el('div', { class: 'alert-bar alert-snd', role: 'alert', hidden: true },
+      el('span', { class: 'grow', text: 'Som desligado neste aparelho: você não vai ouvir os pedidos.' }),
+      el('button', { class: 'btn small', type: 'button', text: 'Ativar som', on: { click: () => turnOn() } }));
+    const pend = el('button', { class: 'alert-bar alert-pend', type: 'button', hidden: true, on: { click: () => DG.go('orders') } });
+    const box = el('div', { id: 'alert-bars', class: 'alert-bars' }, snd, pend);
+    $('#view').before(box);
+    st.bars = { snd, pend };
+  }
+  function paintBars() {
+    ensureBars();
+    if (!st.bars) return;
+    const on = loggedIn();
+    st.bars.snd.hidden = !(on && !(st.soundOn && !st.blocked));
+    st.bars.pend.hidden = !(on && st.received > 0);
+    st.bars.pend.textContent = st.received === 1 ? '1 pedido esperando aceite. Toque para ver.' : st.received + ' pedidos esperando aceite. Toque para ver.';
+  }
   function soundButton(extraClass) {
     const b = el('button', { class: 'btn small snd-btn ' + (extraClass || ''), type: 'button', title: 'Som quando chegar pedido pago' });
     b.addEventListener('click', async () => {
       if (st.soundOn && !st.blocked) { st.soundOn = false; lsSet(false); paintButtons(); DG.toast('Som desligado neste aparelho.'); return; }
-      // A6-05: otimista. O botão já mostra "Som ligado" no clique; se o navegador bloquear, volta ao estado anterior e avisa.
-      const prevBlocked = st.blocked;
-      st.soundOn = true; st.blocked = false; lsSet(true); paintButtons();
-      if (await playSound()) DG.toast('Som ligado. Deixe o painel aberto para ouvir os pedidos pagos.');
-      else {
-        st.soundOn = false; st.blocked = prevBlocked; lsSet(false); paintButtons();
-        DG.toast('O navegador bloqueou o som. Toque de novo ou libere o som deste site.', true);
-      }
+      turnOn();
     });
     buttons.add(b);
     paintButtons();
@@ -124,6 +177,86 @@
 
   const keyBytes = s => { const p = '='.repeat((4 - (s.length % 4)) % 4); const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  // Pede a permissão e cadastra este aparelho. Mostra o aviso de sucesso ou de erro; devolve true se deu certo.
+  async function enablePush(cfg) {
+    let s = null;
+    try {
+      const reg = await swReady;
+      if ((await Notification.requestPermission()) !== 'granted') throw new Error('Permissão de notificação não concedida.');
+      if (!reg) throw new Error('Não consegui preparar o aparelho. Recarregue a página.');
+      s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.public_key) });
+      await DG.api('push_subscribe', { body: { subscription: s.toJSON() } });
+      DG.toast('Pronto: este aparelho vai receber os pedidos pagos.');
+      refreshPush();
+      return true;
+    } catch (e) {
+      if (s) await s.unsubscribe().catch(() => {});
+      // erros do navegador vêm em inglês: troca por texto simples (os nossos já estão em português)
+      const own = e && e.name === 'Error' && !e.code;
+      DG.toast(own ? e.message : (e && e.status ? e.message : 'Este navegador não deixou ligar as notificações. Tente pelo painel instalado no celular.'), true);
+      refreshPush();
+      return false;
+    }
+  }
+
+  // v8 R5-03: selo "Push ativo / Push inativo" na barra do topo e convite no primeiro acesso depois do login.
+  async function refreshPush() {
+    const bar = $('.topbar');
+    if (!bar || !loggedIn()) return;
+    let b = $('#push-badge');
+    if (!b) {
+      b = el('button', { id: 'push-badge', class: 'badge push-badge', type: 'button', on: { click: () => askPush(true) } });
+      bar.append(b);
+    }
+    let on = false;
+    try {
+      if (pushSupported()) {
+        const reg = await swReady;
+        on = !!(reg && Notification.permission === 'granted' && await reg.pushManager.getSubscription());
+      }
+    } catch { on = false; }
+    st.pushOn = on;
+    b.textContent = on ? 'Push ativo' : 'Push inativo';
+    b.classList.toggle('ok', on); b.classList.toggle('warn', !on);
+    b.setAttribute('aria-label', on ? 'Notificações do celular ativas' : 'Notificações do celular inativas. Toque para ativar.');
+  }
+  // Convite curto. force = o usuário tocou no selo (sempre abre); sem force, só no primeiro acesso do aparelho.
+  async function askPush(force) {
+    if (!loggedIn() || (st.askedThisSession && !force)) return;
+    let cfg;
+    try { cfg = st.pushCfg || (st.pushCfg = (await DG.api('push_config')).push); } catch { return; }
+    if (!force) {
+      let asked = false; try { asked = localStorage.getItem(LS_PUSH_ASKED) === '1'; } catch { /* sem storage */ }
+      if (asked || st.pushOn || !cfg.enabled || !pushSupported() || Notification.permission !== 'default') return;
+    }
+    st.askedThisSession = true;
+    try { localStorage.setItem(LS_PUSH_ASKED, '1'); } catch { /* sem storage */ }
+    if (force && (st.pushOn || !cfg.enabled || !pushSupported() || Notification.permission === 'denied')) { DG.go('account'); return; }
+    DG.sheet('Avisos de pedido', (body, close) => {
+      body.append(
+        el('p', { class: 'wrap', text: 'Ative as notificações para saber de cada pedido pago, mesmo com o celular bloqueado ou o painel fechado.' }),
+        el('div', { class: 'grid2' },
+          el('button', { class: 'btn', type: 'button', text: 'Agora não', on: { click: close } }),
+          el('button', { class: 'btn primary', type: 'button', text: 'Ativar avisos', on: { click: async function () { this.disabled = true; await enablePush(cfg); close(); } } })));
+    });
+  }
+
+  // v8 R5-03: mantém a tela acesa enquanto o painel de pedidos está aberto e visível (sem suporte, ignora).
+  async function syncWake() {
+    const want = loggedIn() && DG.state.tab === 'orders' && !document.hidden;
+    try {
+      if (want && !st.wake && !st.wakeBusy && navigator.wakeLock && navigator.wakeLock.request) {
+        st.wakeBusy = true;
+        try {
+          const lock = await navigator.wakeLock.request('screen');
+          st.wake = lock;
+          lock.addEventListener('release', () => { if (st.wake === lock) st.wake = null; });
+        } finally { st.wakeBusy = false; }
+      } else if (!want && st.wake) { const l = st.wake; st.wake = null; await l.release(); }
+    } catch { /* sem suporte ou negado: segue sem manter a tela acesa */ }
+  }
+  document.addEventListener('visibilitychange', () => { syncWake(); if (!document.hidden) paintBars(); });
 
   function pushBox() {
     const box = el('div', { class: 'stack', 'aria-live': 'polite' }, DG.loading('Verificando notificações...'));
@@ -162,19 +295,7 @@
       }
       box.replaceChildren(devices, el('button', { class: 'btn primary block', type: 'button', text: 'Receber notificações neste aparelho', on: { click: async function () {
         this.disabled = true;
-        let s = null;
-        try {
-          if ((await Notification.requestPermission()) !== 'granted') throw new Error('Permissão de notificação não concedida.');
-          if (!reg) throw new Error('Não consegui preparar o aparelho. Recarregue a página.');
-          s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.public_key) });
-          await DG.api('push_subscribe', { body: { subscription: s.toJSON() } });
-          DG.toast('Pronto: este aparelho vai receber os pedidos pagos.');
-        } catch (e) {
-          if (s) await s.unsubscribe().catch(() => {});
-          // erros do navegador vêm em inglês: troca por texto simples (os nossos já estão em português)
-          const own = e && e.name === 'Error' && !e.code;
-          DG.toast(own ? e.message : (e && e.status ? e.message : 'Este navegador não deixou ligar as notificações. Tente pelo painel instalado no celular.'), true);
-        }
+        await enablePush(cfg);
         paint();
       } } }));
     };
@@ -202,7 +323,13 @@
   DG.alerts = { observe, soundButton, card, checkHealth };
   // Ao abrir qualquer tela pela primeira vez depois do login, confere o webhook na hora (sem esperar a checagem de 30 s).
   const go = DG.go;
-  DG.go = function (...args) { if (!st.healthAt && DG.state.user) checkHealth(); return go.apply(this, args); };
+  DG.go = function (...args) {
+    if (!st.healthAt && DG.state.user) checkHealth();
+    const r = go.apply(this, args);
+    paintBars(); syncWake();
+    if (firstGo && DG.state.user && loggedIn()) { firstGo = false; refreshPush(); setTimeout(() => askPush(false), 1500); }
+    return r;
+  };
   // Primeira checagem logo depois do login; depois a cada 30 s.
   setTimeout(() => { tick(); st.timer = setInterval(tick, 30000); }, 3000);
 })();
