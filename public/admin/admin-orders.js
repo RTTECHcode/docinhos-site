@@ -162,6 +162,31 @@
       ...DG.orderFlags(o), dupPay(o));
   }
 
+  // v8 R5-06: resumo dos itens no cartão (nome e quantidade; extras/camadas do copo em poucas palavras) e "há X min" que se atualiza.
+  const extraName = x => String((x && x.name) || x || '').trim();
+  function itemLine(i) {
+    const extras = (Array.isArray(i.extras) ? i.extras : []).map(extraName).filter(Boolean);
+    const shown = extras.slice(0, 3).join(', ') + (extras.length > 3 ? ' +' + (extras.length - 3) : '');
+    return (i.qty || 1) + 'x ' + (i.name || 'Item') + (i.size ? ' (' + i.size + ')' : '') + (shown ? ': ' + shown : '');
+  }
+  function itemSummary(o) {
+    const list = Array.isArray(o.items) ? o.items.filter(i => i && typeof i === 'object') : [];
+    if (!list.length) return null;
+    const lines = list.slice(0, 4).map(itemLine);
+    if (list.length > 4) lines.push('+ ' + (list.length - 4) + (list.length - 4 === 1 ? ' item' : ' itens'));
+    return el('ul', { class: 'ord-sum' }, ...lines.map(t => el('li', { text: t })));
+  }
+  function agoText(ts) {
+    const min = Math.max(0, Math.floor((Date.now() - Date.parse(ts)) / 60000));
+    if (!Number.isFinite(min)) return '';
+    if (min < 1) return 'agora há pouco';
+    if (min < 60) return 'há ' + min + ' min';
+    const h = Math.floor(min / 60), m = min % 60;
+    return 'há ' + h + ' h' + (m ? ' ' + m + ' min' : '');
+  }
+  const agoEl = ts => el('span', { class: 'ord-ago', 'data-ago': ts, text: agoText(ts) });
+  setInterval(() => { document.querySelectorAll('[data-ago]').forEach(n => { n.textContent = agoText(n.dataset.ago); }); }, 30000);
+
   function kanbanCard(o, fresh) {
     const act = nextAction(o);
     const busy = st.busy.has(o.id);
@@ -172,8 +197,10 @@
           el('strong', { text: DG.money(o.total_cents) })),
         el('div', { class: 'row between' },
           el('span', { class: 'ord-code', text: codeOf(o) }),
-          el('span', { class: 'muted small', text: DG.fmtDate(o.created_at) })),
+          el('span', { class: 'muted small' }, DG.fmtDate(o.created_at), ' · ', agoEl(o.created_at))),
         badges(o),
+        itemSummary(o),
+        o.notes ? el('p', { class: 'ord-note', text: 'Obs.: ' + String(o.notes).slice(0, 160) }) : null,
         el('span', { class: 'muted small', text: o.status_key === 'payment_failed' ? 'O cliente pode tentar pagar de novo.' : '' })),
       el('div', { class: 'ord-actions' },
         // A6-03: com pagamento pendente, o destaque é "Conferir pagamento"; "Aceitar" fica secundário (e continua pedindo confirmação).

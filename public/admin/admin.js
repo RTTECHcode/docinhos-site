@@ -225,14 +225,28 @@
     build(body, close);
     return close;
   };
+  // v8 R5-08: Esc fecha a janela do topo (a de arrastar, em admin-sort.js, já trata o Esc antes na captura).
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !sheetStack.length) return;
+    sheetStack[sheetStack.length - 1].dismiss(true);
+  });
   DG.confirm = (message, okLabel, danger) => new Promise(resolve => {
     // resolve(valor) vem antes de close(): voltar/fechar sem escolher cai no onClose e cancela (resolve(false)).
     DG.sheet('Confirmar', (body, close) => {
       body.append(el('p', { text: message, class: 'wrap' }), el('div', { class: 'grid2' },
-        el('button', { class: 'btn', type: 'button', text: 'Cancelar', on: { click: () => { resolve(false); close(); } } }),
+        el('button', { class: 'btn', type: 'button', text: 'Voltar', on: { click: () => { resolve(false); close(); } } }),
         el('button', { class: 'btn ' + (danger ? 'danger solid' : 'primary'), type: 'button', text: okLabel || 'Confirmar', on: { click: () => { resolve(true); close(); } } })));
     }, () => resolve(false));
   });
+
+  // v8 R5-12/R5-14: pausar/religar complemento. Pausar um complemento usado em vários produtos pede confirmação ("Usado em N produtos").
+  // Só um aviso na tela confirma a ação (sem "Desfazer"). Devolve true se o servidor aceitou.
+  DG.toggleComplement = async (c, next) => {
+    if (!next && c.uses > 1 && !(await DG.confirm('Usado em ' + c.uses + ' produtos. Pausar "' + c.name + '" tira ele de todos eles. Pausar mesmo?', 'Pausar', true))) return false;
+    const ok = !!(await DG.run(() => DG.api('complement_toggle', { body: { id: c.id, active: next } }), c.name + (next ? ' disponível de novo' : ' pausado')));
+    if (ok) c.active = next;
+    return ok;
+  };
 
   // ---- usuário, abas ----
   function setUser(u) {
@@ -274,6 +288,8 @@
   DG.setStoreBadge = paused => { $('#store-badge').hidden = !paused; };
 
   async function boot() {
+    // v8 B-04: antes de pedir os dados, vê se há sessão (200 { logged: false } em vez de 401 no console).
+    try { const s = await DG.api('session'); if (!s.logged) return; } catch { return; }
     try { await DG.api('me'); } catch { return; }
     $('#login-view').hidden = true;
     if (DG.state.user && DG.state.user.needsSecurity && DG.forceSecurity) { DG.forceSecurity(); return; }

@@ -1742,6 +1742,8 @@ async function handler(req, res) {
     }
 
     const user = await authenticate(req);
+    // v8 B-04: o painel pergunta se há sessão sem gerar 401 no console. Sem sessão: 200 { logged: false } (não abre nenhuma rota protegida).
+    if (name === 'session' && req.method === 'GET') return send(res, 200, { logged: !!user });
     if (!user) return send(res, 401, { error: 'Sessão expirada. Entre novamente.' });
     if (user.needsSecurity && !ALLOWED_WITHOUT_SECURITY.has(name)) {
       return send(res, 403, { error: 'Cadastre sua pergunta de segurança para continuar.', code: 'security_setup_required' });

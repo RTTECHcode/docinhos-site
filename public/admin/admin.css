@@ -510,3 +510,18 @@ div:has(> .empty-state:only-child) + .btn.block { margin-top: 12px; }
 
 /* v8 R6-03: aviso de pagamento duplicado no card do pedido (texto longo quebra a linha). */
 .pill.ord-dup-pay { white-space: normal; text-align: left; }
+
+/* v8 R5: faixa fixa de avisos (som desligado, pedidos esperando), selo de push e resumo no cartão do pedido */
+.alert-bars { position: sticky; top: 52px; z-index: 19; display: grid; }
+.alert-bar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 8px 16px; margin: 0; border: 0; text-align: left; font: inherit; font-weight: 800; font-size: 14px; color: #fff; }
+.alert-bar[hidden] { display: none; }
+.alert-snd { background: var(--danger); }
+.alert-snd .btn { flex: none; color: var(--ink); }
+.alert-pend { background: var(--brand-deep); cursor: pointer; }
+.push-badge { border: 0; min-height: 36px; cursor: pointer; font-family: inherit; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.ord-sum { margin: 2px 0 0; padding: 0; list-style: none; font-size: 14px; display: grid; gap: 1px; }
+.ord-sum li { overflow-wrap: anywhere; }
+.ord-note { margin: 2px 0 0; font-size: 13px; font-style: italic; color: var(--soft); overflow-wrap: anywhere; }
+.ord-ago { font-size: 12px; color: var(--soft); font-weight: 700; }
+.pause-note { margin: 0 0 12px; }
