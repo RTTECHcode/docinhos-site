@@ -24,6 +24,7 @@ let menu = [];
 let activeProduct = null;
 let sel = { size: null, extras: {} };
 let copoVivo = null; // copo ao vivo v2: desenho do "Monte seu copo" no modal do produto (public/copo/copo-modal.js); null = sem desenho
+let pmCompleto = null; // v8 R2-10: etapas obrigatórias completas? (null = ainda não medido; só a transição incompleto -> completo celebra)
 let pmGroups = []; // grupos de escolha do produto aberto: { id, label, min, max, opts[] }
 
 const brl = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -355,6 +356,7 @@ function openProduct(id, opener) {
   const extras = comps.filter(c => c.kind !== 'size');
   const firstSize = sizes.find(c => !c.unavailable) || null;
   sel = { size: firstSize, extras: {} };
+  pmCompleto = null;
   // Grupos de escolha: a API pode não enviar `groups` (ainda); sem eles tudo segue como complemento com +/−.
   pmGroups = (Array.isArray(activeProduct.groups) ? activeProduct.groups : []).map(g => {
     const opts = extras.filter(c => c.groupId != null && Number(c.groupId) === Number(g.id));
@@ -376,7 +378,7 @@ function openProduct(id, opener) {
     ${activeProduct.best_seller === true ? '<p class="best-tag pm-best">Mais pedido</p>' : ''}
     ${activeProduct.description ? `<p class="pm-desc">${esc(activeProduct.description)}</p>` : ''}
     <div class="pm-price">${activeProduct.priceCents != null ? brl(activeProduct.priceCents) : ''}</div>
-    ${sizes.length ? `
+    ${sizes.length && comCopo ? pmTamanhosHtml(sizes, firstSize) : sizes.length ? `
       <div class="comp-group">
         <h4>Escolha o tamanho</h4>
         <p class="hint">Escolha 1 opção</p>
@@ -390,7 +392,7 @@ function openProduct(id, opener) {
     ${pmGroups.map(g => `
       <div class="comp-group choice-group" data-gid="${g.id}" role="group" aria-labelledby="gt-${g.id}">
         <div class="group-head"><h4 id="gt-${g.id}">${esc(g.label)}</h4><span class="group-count" data-gcount aria-live="polite">0/${g.max}</span></div>
-        <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) : `Até ${g.max}, opcional`}</p>
+        <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) + ' · obrigatório' : `Até ${g.max} · opcional`}</p>
         <p class="group-error" data-gerr role="alert" hidden></p>
         <div class="chips${comCopo ? ' chips-foto' : ''}">
           ${g.opts.map(o => {
@@ -443,7 +445,56 @@ function openProduct(id, opener) {
 }
 
 // Só exibição: dentro dos grupos o título já diz "Fruta"/"Topping". Carrinho e pedido seguem por id (e nome completo).
-const stripPrefix = n => String(n).replace(/^(Fruta|Topping) - /, '');
+const stripPrefix = n => (window.CopoModal && CopoModal.rotulo ? CopoModal.rotulo(n) : String(n).replace(/^(Fruta|Topping) - /, ''));
+
+// v8 R2-12: tamanhos do "Monte seu copo" em 3 botões lado a lado (ml + preço do copo). O upsell usa só preços reais do cardápio.
+const pmMl = s => { const m = String(s.name).match(/(\d+)\s*ml/i); return m ? `${m[1]} ml` : s.name; };
+function pmUpsellInfo() { // { de, para, diff } entre o 250 e o 300 ml; null se o cardápio não permitir o cálculo
+  if (!activeProduct || !window.CopoModal) return null;
+  const ok = (activeProduct.complements || []).filter(c => c.kind === 'size' && !c.unavailable);
+  const de = ok.find(c => /\b250\s*ml/i.test(c.name));
+  const para = ok.find(c => /\b300\s*ml/i.test(c.name));
+  if (!de || !para || !(para.priceCents > de.priceCents)) return null;
+  return { de, para, diff: para.priceCents - de.priceCents };
+}
+function pmTamanhosHtml(sizes, firstSize) {
+  const up = pmUpsellInfo();
+  const base = activeProduct.priceCents;
+  return `
+      <div class="comp-group pm-sizes" role="group" aria-labelledby="pm-sizes-t">
+        <h4 id="pm-sizes-t">Escolha o tamanho</h4>
+        <div class="pm-size-row">${sizes.map(s => `
+          <button type="button" class="pm-size" data-size="${s.id}" ${s.unavailable ? 'disabled' : `aria-pressed="${firstSize && s.id === firstSize.id ? 'true' : 'false'}"`}>
+            <span class="pm-size-ml">${esc(pmMl(s))}</span>
+            <span class="pm-size-preco">${s.unavailable ? 'Indisponível' : base != null ? brl(base + s.priceCents) : (s.priceCents ? '+ ' + brl(s.priceCents) : '')}</span>
+            ${up && s.id === up.para.id ? `<span class="pm-size-so">só +${brl(up.diff)}</span>` : ''}
+          </button>`).join('')}</div>
+        <p class="pm-upsell" id="pm-upsell" hidden></p>
+        ${firstSize ? '' : '<p class="group-error" role="alert">Todos os tamanhos estão indisponíveis no momento.</p>'}
+      </div>`;
+}
+// Linha discreta quando o 250 está escolhido: "Por +R$ X, leve o de 300 ml" (toque escolhe o 300). Some sem preço calculável.
+function pmUpsellRender() {
+  const el = document.querySelector('#pm-upsell');
+  if (!el) return;
+  const up = pmUpsellInfo();
+  if (!up || !sel.size || sel.size.id !== up.de.id) { el.hidden = true; el.textContent = ''; return; }
+  el.innerHTML = `<button type="button" data-upsell="${up.para.id}">Por +${esc(brl(up.diff))}, leve o de 300 ml</button>`;
+  el.hidden = false;
+}
+// v8 R2-16: etapa completa -> rola devagar até a próxima (rolagem instantânea com prefers-reduced-motion).
+function pmRolarParaProxima(g) {
+  const prox = pmGroups[pmGroups.indexOf(g) + 1];
+  const alvo = prox && groupRoot(prox);
+  const painel = document.querySelector('#product-modal .modal-panel');
+  if (!alvo || !painel) return;
+  const copo = document.querySelector('#pm-copo');
+  const pr = painel.getBoundingClientRect();
+  const empilhado = copo && copo.offsetWidth > painel.clientWidth * 0.8; // celular em pé: o copo gruda no topo e cobre o começo da lista
+  const limite = empilhado ? copo.getBoundingClientRect().bottom : pr.top;
+  const delta = alvo.getBoundingClientRect().top - limite - 10;
+  if (delta > 4) painel.scrollBy({ top: delta, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+}
 const priceTag = c => c.priceCents ? `<span class="comp-price">+ ${brl(c.priceCents)}</span>` : ''; // v5: item sem valor mostra só o nome (sem "sem custo")
 const groupCount = g => g.opts.reduce((n, o) => n + (sel.extras[o.id] ? 1 : 0), 0);
 function groupRoot(g) { return document.querySelector(`[data-gid="${g.id}"]`); }
@@ -480,7 +531,14 @@ function updatePmTotal() {
     // Q3: fica com cara de desabilitado até cumprir os mínimos (aria-disabled, não disabled: o clique ainda mostra o aviso)
     const falta = pmGroups.some(g => groupCount(g) < g.min) || ((activeProduct.complements || []).some(c => c.kind === 'size') && !sel.size);
     add.setAttribute('aria-disabled', String(falta));
+    // v8 R2-10: só na transição incompleto -> completo (não a cada toque): copo comemora e o botão pulsa uma vez
+    if (pmCompleto === false && !falta) {
+      if (copoVivo && copoVivo.celebrar) copoVivo.celebrar();
+      if (!REDUCED.matches) { add.classList.remove('pm-pulso'); void add.offsetWidth; add.classList.add('pm-pulso'); }
+    }
+    pmCompleto = !falta;
   }
+  pmUpsellRender();
   // copo ao vivo v2: acompanha tamanho e escolhas (o módulo guarda a ordem de escolha e anima entrar e sair)
   if (copoVivo && activeProduct) copoVivo.update(sel);
 }
@@ -497,11 +555,13 @@ modalHooks['#product-modal'] = {
 document.addEventListener('click', e => {
   if (!activeProduct || !e.target.closest('#product-modal')) return;
   const comps = activeProduct.complements || [];
+  const upsell = e.target.closest('[data-upsell]');
+  if (upsell) { const b = document.querySelector(`[data-size="${upsell.dataset.upsell}"]`); if (b) b.click(); return; }
   const sizeBtn = e.target.closest('[data-size]');
   if (sizeBtn) {
     if (sizeBtn.disabled || sizeBtn.getAttribute('aria-pressed') === 'true') return;
     sel.size = comps.find(c => c.id === Number(sizeBtn.dataset.size));
-    document.querySelectorAll('[data-size]').forEach(b => { if (b.disabled) return; b.textContent = b === sizeBtn ? '✓' : '+'; b.setAttribute('aria-pressed', String(b === sizeBtn)); });
+    document.querySelectorAll('[data-size]').forEach(b => { if (b.disabled) return; if (!b.classList.contains('pm-size')) b.textContent = b === sizeBtn ? '✓' : '+'; b.setAttribute('aria-pressed', String(b === sizeBtn)); });
     updatePmTotal();
     return;
   }
@@ -514,6 +574,11 @@ document.addEventListener('click', e => {
     if (opt.checked && groupCount(g) >= g.max) { e.preventDefault(); return; } // limite do grupo
     if (opt.checked) sel.extras[Number(opt.dataset.opt)] = 1; else delete sel.extras[Number(opt.dataset.opt)];
     refreshGroup(g); // já chama updatePmTotal()
+    if (opt.checked) {
+      if (navigator.vibrate) { try { navigator.vibrate(10); } catch (_) { /* sem vibração (iPhone) */ } } // v8 R2-11
+      // v8 R2-16: atingiu o máximo da etapa (inclui obrigatória com máximo 1) -> rola para a próxima; desmarcar nunca rola
+      if (document.querySelector('#pm-copo') && groupCount(g) >= g.max) setTimeout(() => pmRolarParaProxima(g), 160);
+    }
     return;
   }
   const plus = e.target.closest('[data-plus]');
