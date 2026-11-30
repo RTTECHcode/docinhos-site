@@ -342,9 +342,9 @@ function renderMenu() {
 }
 
 /* ---------- v8: cardápio do cliente (R2-20), Mais pedidos (R2-15), frete mínimo (R2-04), aviso do carrinho (R2-03) ---------- */
-// R2-20: o cliente não vê produto pausado. `menu` continua completo: pruneCart e o carrinho precisam dele.
+// R2-20 (corrigido): pausados continuam visíveis (faixa "Volto logo") e vão para o fim de cada categoria; o servidor recusa o pedido deles.
 function visibleMenu() {
-  return menu.map(c => ({ ...c, products: c.products.filter(p => !p.paused) })).filter(c => c.products.length);
+  return menu.map(c => ({ ...c, products: [...c.products.filter(p => !p.paused), ...c.products.filter(p => p.paused)] })).filter(c => c.products.length);
 }
 let bestIds = []; // ids em ordem de vendas, vindos do servidor (nada inventado no front)
 let minFeeCents = null; // menor frete das faixas do servidor; o valor final só vem da cotação
@@ -386,17 +386,9 @@ function showAddedNotice() {
   showAddedNotice.t = setTimeout(hideAddedNotice, 4500);
 }
 function hideAddedNotice() { if (addedBarEl) addedBarEl.classList.remove('show'); }
-// R2-05: chamada principal da home abre o "Monte seu copo" (produto cujo nome tem "monte seu copo"); sem ele, rola ao cardápio.
-function copoProduct() {
-  return visibleMenu().flatMap(c => c.products).find(p => !p.unavailable && /monte seu copo/i.test(p.name));
-}
 document.addEventListener('click', e => {
   const best = e.target.closest('.best-card[data-pid]');
   if (best) { openProduct(Number(best.dataset.pid), best); return; }
-  const cta = e.target.closest('#hero-copo');
-  if (!cta) return;
-  const p = copoProduct();
-  if (p) { e.preventDefault(); openProduct(p.id, cta); }
 });
 
 const findProduct = id => menu.flatMap(c => c.products).find(p => p.id === id);
@@ -1654,9 +1646,6 @@ function renderInfo() {
   const hours = todayHoursText();
   document.querySelector('#trust-hours').hidden = !hours;
   document.querySelector('#trust-hours-text').textContent = hours;
-  // v8 R2-04: "Entrega a partir de R$ X" = menor faixa do servidor; sem dado, não aparece
-  document.querySelector('#trust-fee').hidden = minFeeCents == null;
-  document.querySelector('#trust-fee-text').textContent = minFeeCents == null ? '' : brl(minFeeCents);
   document.querySelector('#trust-eta').hidden = !etaText();
   document.querySelector('#trust-eta-text').textContent = etaText() || '';
   // v5: o carrinho não mostra prazo nem frete; o frete aparece só no checkout, depois do endereço.
