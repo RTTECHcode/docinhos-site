@@ -1208,16 +1208,10 @@ button.store-badge[hidden] { display: none; }
 /* ===== v8 R4b: home (Monte seu copo), Mais pedidos, aviso do carrinho, extras do checkout ===== */
 .hero h1 { margin-bottom: 0; }
 .hero-sub { margin: 10px auto 0; max-width: 34ch; font-size: 1rem; line-height: 1.4; color: rgba(255, 255, 255, .88); text-wrap: balance; }
-.hero-actions { margin-top: 16px; }
-.hero-actions .hero-cta { color: #fff; background: var(--brand); text-decoration: none; }
-.hero-actions .hero-wa {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px;
-  font-size: .9rem; font-weight: 700; color: #fff; text-decoration: none;
-  background: transparent; border: 1.5px solid rgba(255, 255, 255, .55); border-radius: var(--pill);
-}
-.hero-actions .hero-wa svg { flex: none; }
-@media (hover: hover) { .hero-actions .hero-wa:hover { background: rgba(255, 255, 255, .12); } }
-.hero-actions .hero-wa:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.hero-foto { margin: 18px auto 0; width: min(78vw, 300px); aspect-ratio: 1; border-radius: 28px; overflow: hidden; border: 4px solid var(--rosa); box-shadow: 0 18px 34px -12px rgba(0, 0, 0, .7); transform: rotate(-1.5deg); }
+.hero-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) { .hero-foto { width: min(40vh, 260px); } }
+.footer-wa { gap: 6px; }
 
 .best-strip { margin: 0 0 18px; }
 .best-strip[hidden] { display: none; }
