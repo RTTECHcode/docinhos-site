@@ -12,6 +12,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # APP_ENV não é segredo: o valor é só "production"/"preview", palavra que aparece no código e na documentação.
+  # Sem isto, a verificação de segredos da Netlify acusa cada "production" do repositório e falha o deploy.
+  # DATABASE_URL e as chaves do Mercado Pago continuam sendo verificadas normalmente.
+  SECRETS_SCAN_OMIT_KEYS = "APP_ENV"
 
 [functions]
   node_bundler = "esbuild"
