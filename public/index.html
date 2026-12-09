@@ -30,7 +30,7 @@
 <link rel="apple-touch-icon" href="/images/branding/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/styles.css">
-<!-- v8 R7: dados estruturados (JSON, não executa; única exceção à regra de script inline). Horário fixo definido pelo Renan (dom a sex, 10h às 22h; sábado fechado, sem linha no sábado); se mudar no painel, atualize aqui. Sem consumo no local: só entrega e retirada. Instagram (sameAs) e coordenadas omitidos: ainda não estão no site. -->
+<!-- v8 R7: dados estruturados (JSON, não executa; única exceção à regra de script inline). Horário fixo definido pelo Renan (dom a sex, 10h às 22h; sábado fechado, sem linha no sábado); se mudar no painel, atualize aqui. Sem consumo no local: só entrega e retirada. Coordenadas omitidas: ainda não estão no site. -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -44,6 +44,7 @@
   "image": "https://docinhosdagigioz.com.br/images/branding/compartilhar.jpg",
   "description": "Doceria artesanal no Ayrosa, em Osasco/SP. Monte seu copo de brigadeiro e peça online, com retirada ou entrega.",
   "telephone": "+5511987882303",
+  "sameAs": ["https://www.instagram.com/docinhosdagigioz/"],
   "taxID": "59.101.155/0001-67",
   "servesCuisine": "Doces artesanais",
   "hasMenu": "https://docinhosdagigioz.com.br/#cardapio",
@@ -105,10 +106,7 @@
   <a class="hero-link" href="/quem-somos.html">Quem somos</a>
   <div class="hero-badge"><img src="/images/branding/logo.webp" alt="Docinhos da Gigi" class="hero-logo" width="121" height="121"></div>
   <p class="hero-name">Docinhos da Gigi</p>
-  <h1>Monte seu copo, do seu jeito</h1>
-  <p class="hero-sub">Camadas de brigadeiro cremoso, recheio, fruta e calda, do jeitinho que você sonhou. Você escolhe, a Gigi capricha.</p>
-  <!-- v8 (corr.): sem botões no topo. Foto real do copo para dar vontade; o Monte seu copo é o 1º item do cardápio. -->
-  <figure class="hero-foto"><img src="/images/products/Copo%20da%20Felicidade%20-%20Brownie%20com%20Ninho%20e%20Brigadeiro.avif" alt="Copo da Felicidade em camadas de brigadeiro, Ninho e brownie" width="640" height="640" fetchpriority="high" decoding="async"></figure>
+  <h1>Feito para adoçar seu dia</h1>
 </header>
 <!-- v5: faixa enxuta, só horário de hoje e prazo de entrega (o resto poluía a tela). O horário abre a semana inteira. -->
 <ul class="trust" id="trust" aria-label="Sobre a loja">
@@ -128,6 +126,7 @@
   <a class="footer-link footer-wa" data-wa href="https://wa.me/5511987882303?text=Ol%C3%A1!%20Gostaria%20de%20ver%20o%20card%C3%A1pio%20e%20fazer%20um%20pedido." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.27-1.38A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.13.82.84-3.05-.2-.31A8.2 8.2 0 1 1 12.04 20.1Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.09-.39-.12-.56.12-.16.25-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.7-.14-.25-.02-.38.1-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.42h-.47c-.16 0-.43.06-.65.31-.23.25-.86.84-.86 2.05 0 1.2.88 2.37 1 2.54.12.16 1.72 2.64 4.17 3.7.58.25 1.04.4 1.4.52.58.18 1.12.16 1.54.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.07.14-1.17-.06-.1-.23-.16-.48-.29Z"/></svg>&nbsp;Falar no WhatsApp<span class="sr-only"> (abre em nova aba)</span></a>
   <a class="footer-link" href="/privacidade.html">Privacidade</a>
   <a class="footer-link footer-ig" data-instagram href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>Instagram<span class="sr-only"> (abre em nova aba)</span></a>
+  <span class="footer-legal">CNPJ 59.101.155/0001-67<br>Rua Manoel Hare Peralta, 101 – Ayrosa, Osasco/SP</span>
 </footer>
 
 <button id="cat-fab" class="cat-fab" hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="cat-sheet">

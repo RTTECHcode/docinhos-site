@@ -1,13 +1,13 @@
 // Migração v5: "Brigadeiro de Maracujá" no grupo de brigadeiros do "Monte seu copo".
 //  - Cria o complemento (só se não existir) e liga ao grupo "brigadeiro" de cada produto "Monte seu copo" da categoria
 //    "Copos da felicidade" (só se ainda não estiver ligado). Não altera preço nem nada que já exista; rodar de novo não muda nada.
-//  - O preço (R$ 1,00) é provisório: confirme com a Gigi e ajuste no painel (Cardápio) depois.
+//  - Sem custo extra (tabela de preços da v8). Rodar ANTES de migrate-2026-11-20-copo-v2-ordem.js, que grava a ordem dos itens.
 // Uso (banco de desenvolvimento): node -r ./scripts/dev-env.js scripts/migracoes/migrate-2026-11-18-v5-brigadeiro-maracuja.js
 // Produção: só com ordem do Renan, com o mesmo script apontando para o banco de produção.
 const sql = require('../../api/_lib/db');
 
 const NOME = 'Brigadeiro de Maracujá';
-const PRECO_CENTS = 100; // CONFIRMAR PREÇO
+const PRECO_CENTS = 0;
 
 (async () => {
   await sql.query(

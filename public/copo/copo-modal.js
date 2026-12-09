@@ -13,7 +13,8 @@
  *   CopoModal.idDe(camada, nome)                 -> chave do ingrediente no mapa (ou null)
  *   CopoModal.tamanhoDe(nomeDoTamanho)           -> '250' | '300' | '500' (o mais perto pelos ml)
  *   CopoModal.estadoDe(product, sel, ordem?)     -> estado do motor { tamanho, brigadeiro: [], recheio: [], fruta: [], topping: [] }
- *   CopoModal.fotoDe(camada, nome)               -> { src, folha } da miniatura da opção (ou null)
+ *   CopoModal.fotoDe(camada, nome)               -> { src } do potinho da opção (ou null)
+ *   CopoModal.tituloCurto(rotuloDoGrupo)         -> "Escolha o brigadeiro" -> "Brigadeiro" (só exibição)
  *   CopoModal.precarregar(product, continuar?)   -> Promise (imagens das opções do produto, uma por vez, ocioso)
  *   CopoModal.mount(container, product, { aoFalhar }) -> { update(sel), destroy(), celebrar() } | null
  *     celebrar(): momento "uau" quando as etapas obrigatórias ficam completas (no-op até o motor ter celebrar())
@@ -125,14 +126,17 @@
     });
     return e;
   }
-  // Miniatura da opção (V7): textura quadrada (brigadeiro visto de cima, tapete do recheio/fruta, calda) ou 1ª peça da folha.
+  // Só exibição: título curto da etapa na bancada (colunas estreitas). Sem sobrar nada, devolve o rótulo inteiro.
+  function tituloCurto(label) {
+    var o = String(label == null ? '' : label).trim();
+    var t = o.replace(/^escolha\s+(?:(?:os|as|o|a|seus|suas|seu|sua)\s+)?/i, '');
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : o;
+  }
+  // Potinho da opção na bancada (scripts/copo-arte/potes.js).
   function fotoDe(camada, nome) {
     var id = idDe(camada, nome), d = id && MAPA[camada][id];
     if (!d) return null;
-    var src = d.cima || d.tapete;
-    if (src) return { src: MAPA.base + src, folha: null };
-    if (d.pecas) return { src: MAPA.base + d.pecas.src, folha: d.pecas.cols + 'x' + d.pecas.rows };
-    return null;
+    return d.pote ? { src: MAPA.base + d.pote } : null;
   }
 
   function itensDoProduto(product) {
@@ -223,7 +227,7 @@
 
   var api = {
     LAYER_ORDER: LAYER_ORDER, normalize: normalize, classifyGroup: classifyGroup, classifyItem: classifyItem,
-    stripPrefix: stripPrefix, rotulo: rotulo, sortGroups: sortGroups, idDe: idDe, tamanhoDe: tamanhoDe, eligible: eligible,
+    stripPrefix: stripPrefix, rotulo: rotulo, tituloCurto: tituloCurto, sortGroups: sortGroups, idDe: idDe, tamanhoDe: tamanhoDe, eligible: eligible,
     estadoDe: estadoDe, fotoDe: fotoDe, precarregar: precarregar,
     mount: function (container, product, op) {
       try {

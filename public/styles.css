@@ -288,6 +288,7 @@ footer {
 }
 footer span { display: block; }
 footer span:first-child { font-family: var(--display); font-size: 1.3rem; color: var(--bg); }
+.footer-legal { margin-top: 14px; font-size: .78rem; line-height: 1.5; color: var(--blush); }
 .footer-note { margin-top: 2px; color: var(--rosa); font-weight: 800; letter-spacing: .04em; }
 .footer-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; padding: 0 16px; font-weight: 800; color: var(--manteiga); text-decoration: none; border: 1.5px dashed rgba(255, 226, 154, .6); border-radius: var(--pill); }
 
@@ -1032,6 +1033,17 @@ button.store-badge[hidden] { display: none; }
 .about-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .about-ig { gap: 8px; color: var(--brand-deep); background: #fff; box-shadow: 0 4px 0 var(--brand-deep), inset 0 0 0 2px var(--brand-deep); }
 @media (hover: hover) { .about-ig:hover { background: var(--brand-soft); } }
+.about-legal { margin: 24px 0; }
+.contato-lista { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.contato-lista a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; color: var(--cacau); text-decoration: none; }
+.contato-lista a:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.contato-lista svg { flex: none; width: 26px; height: 26px; color: var(--brand-deep); }
+.contato-lista [data-wa] svg { color: var(--wa); }
+.contato-lista strong { display: block; }
+.contato-info { display: grid; gap: 8px; margin: 16px 0 4px; }
+.contato-info dt { font-weight: 800; color: var(--brand-deep); font-size: .84rem; }
+.contato-info dd { margin: 0; }
+@media (min-width: 560px) { .contato-lista, .contato-info { grid-template-columns: 1fr 1fr; } }
 
 /* v4 U-01/U-02: Pix com valor e botão de copiar no topo; QR recolhido em "Pagar por outro aparelho" */
 .pix-amount { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
@@ -1104,71 +1116,70 @@ button.store-badge[hidden] { display: none; }
   .button.ig:not([hidden]) svg { transform-origin: 50% 50%; animation: cat-balanca 2.8s ease-in-out 1s 2; }
 }
 
-/* Copo ao vivo v2 (V1): o desenho em canvas (public/copo/copo-v2.js + copo-modal.js) toma o lugar da foto do produto.
-   Celular: largura toda, ~45% da altura da tela, grudado no topo do painel enquanto as opções rolam.
-   Computador (.pm-lado, posto pelo app.js): duas colunas, copo à esquerda com 480 px ou mais de altura, sem texto ao lado.
-   Se o copo não montar, o app.js tira #pm-copo e a foto volta (V8). */
-.pm-copo {
-  position: sticky; top: -30px; /* = padding-top do .modal-panel: gruda na borda de cima do painel */
-  z-index: 1;
-  margin: -8px -18px 12px;
-  padding: 4px 18px 8px;
-  background: var(--bg);
-  box-shadow: 0 10px 12px -12px rgba(59, 26, 18, .4);
-  contain: layout paint; /* B-03: o que muda no desenho não recalcula nem repinta o resto do painel */
-}
+/* Copo ao vivo v2 na bancada (v8 final): potinhos dos dois lados e o copo em canvas (copo-v2.js + copo-modal.js) no meio,
+   grudado enquanto as opções rolam. Uma etapa por vez: as etapas ficam no alto e o rodapé leva para a próxima.
+   Só vale com .pm-lado (posto pelo app.js quando o copo monta). Sem o copo, a foto volta e as opções ficam em grade (V8). */
 .pm-copo:empty { display: none; }
 .cp { position: relative; }
-/* K3 (A1): ~38% da tela, para sobrar ao menos ~35% para as opções entre o copo e o rodapé */
-/* v8 R2-02: 30% da tela (era 38%) para a 1ª etapa (brigadeiro) aparecer acima da dobra ao abrir, em 360x740 e 390x844 */
-.cp-palco { height: 30vh; height: 30svh; min-height: 150px; max-height: 440px; }
-/* Celular com o copo: painel um pouco mais alto e rodapé compacto (o botão já mostra o total: "Adicionar – R$ ...") */
-@media (max-width: 899px) {
-  .modal-panel.pm-lado { max-height: 94vh; max-height: 94dvh; }
-  .pm-lado .pm-foot .pm-total-row { display: none; }
-  .pm-lado .pm-foot { padding-top: 10px; }
-}
-/* v8 R2-02: celular em pé com o copo: nome numa linha só; descrição e preço saem (o botão já mostra o total e as etapas explicam as regras) */
-@media (max-width: 899px) and (orientation: portrait) {
-  .pm-lado #product-modal-body .pm-name { font-size: 1.05rem; margin: 0 0 2px; }
-  .pm-lado #product-modal-body .pm-desc, .pm-lado #product-modal-body .pm-price, .pm-lado #product-modal-body .pm-best { display: none; }
-  .pm-lado .cp-palco { height: 27vh; height: 27svh; min-height: 150px; }
-  .pm-lado .pm-sizes { margin-top: 4px; }
-  .pm-lado .pm-sizes h4 { margin-bottom: 4px; }
-  .pm-lado .choice-group { margin-top: 8px; }
-}
 .cp-canvas { display: block; width: 100%; height: 100%; }
-
-/* Duas colunas (copo à esquerda, opções e rodapé à direita): computador e celular deitado (K3, A0).
-   O rodapé fica só na coluna das opções, então o copo usa a altura toda do painel e nunca fica atrás dele (A2).
-   A altura do copo acompanha a altura da janela (escala por altura). */
-@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
-  .modal-panel.pm-lado { max-width: 1000px; max-height: 94vh; max-height: 94dvh; }
-  .pm-lado #product-modal-body { --cp-col: 480px; display: grid; grid-template-columns: var(--cp-col) minmax(0, 1fr); column-gap: 30px; align-items: start; }
-  .pm-lado #product-modal-body > * { grid-column: 2; min-width: 0; }
-  .pm-lado #product-modal-body > .pm-copo {
-    grid-column: 1; grid-row: 1 / span 40; align-self: start;
-    position: sticky; top: 0; z-index: 1;
-    margin: 0; padding: 0; background: none; box-shadow: none;
-  }
-  /* painel (94% da janela) menos o respiro de cima e de baixo */
-  .pm-lado .cp-palco { height: clamp(240px, calc(94vh - 64px), 760px); height: clamp(240px, calc(94dvh - 64px), 760px); min-height: 0; max-height: none; }
+.pm-lado { --pote: 92px; --nome-h: 48px; }
+.modal-panel.pm-lado { max-height: 94vh; max-height: 94dvh; }
+.pm-lado .pm-foot .pm-total-row { margin: 0 0 6px; padding: 0; border: 0; font-size: .95rem; }
+.pm-lado .pm-foot #pm-total { font-size: 1.2rem; }
+.pm-passos { display: flex; gap: 8px; }
+.pm-passos .button { justify-content: center; }
+.pm-passos #pm-prox, .pm-passos #pm-add { flex: 1; min-width: 0; padding-inline: 10px; }
+.pm-passos .pm-voltar { flex: none; padding-inline: 18px; background: #fff; color: var(--cacau); border: 2px solid var(--chip-line); box-shadow: none; }
+#pm-prox[aria-disabled="true"] { opacity: .6; }
+.etapas { display: none; }
+.pm-lado .pm-foot { padding-top: 10px; }
+.pm-mais { position: absolute; left: 50%; top: -46px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; transform: translateX(-50%); border: 2px solid #fff; border-radius: 999px; background: var(--cacau); color: #fff; font: inherit; font-size: .88rem; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 16px -6px rgba(59, 26, 18, .7); cursor: pointer; }
+.pm-mais[hidden] { display: none; }
+.pm-mais:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.pm-mais svg { animation: pm-mais 1.4s ease-in-out infinite; }
+@keyframes pm-mais { 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .pm-mais svg { animation: none; } }
+.pm-lado #product-modal-body .pm-desc, .pm-lado #product-modal-body .pm-price, .pm-lado #product-modal-body .pm-best { display: none; }
+/* o nome gruda no topo e guarda o lugar do "x", que assim não cobre nenhum potinho */
+.pm-lado #product-modal-body .pm-name {
+  position: sticky; top: -30px; z-index: 3; /* = padding-top do .modal-panel */
+  display: flex; align-items: center; min-height: var(--nome-h); margin: -22px -18px 6px; padding: 4px 60px 4px 18px;
+  background: var(--bg); text-align: left; font-size: 1.1rem; line-height: 1.1;
 }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
-  .pm-lado #product-modal-body { --cp-col: min(40vw, 340px); column-gap: 18px; }
-  .pm-lado .cp-palco { height: calc(94dvh - 60px); min-height: 0; }
-  .pm-lado .pm-foot .pm-total-row { display: none; }
-  .pm-lado .pm-foot { padding-top: 10px; }
+.pm-lado .pm-sizes { margin-top: 0; }
+.pm-lado .pm-sizes h4 { margin-bottom: 4px; }
+.pm-lado .pm-size { min-height: 54px; }
+.pm-lado .bancada {
+  display: grid; grid-template-columns: var(--pote) minmax(0, 1fr) var(--pote); column-gap: 4px; align-items: start;
+  margin: 10px -10px 0; padding: 12px 8px; border-radius: 26px;
+  background: linear-gradient(var(--brand-soft), rgba(255, 227, 234, 0) 60px), radial-gradient(120% 70% at 50% 30%, #fffdfb 0%, #fbf1ea 60%, #f5e5db 100%);
+  box-shadow: inset 0 0 0 1px #f0ddd2;
 }
+.pm-lado .etapas { grid-column: 1 / -1; grid-row: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 12px; }
+.etapa { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; padding: 5px 1px; border: 2px solid transparent; border-radius: 14px; background: none; color: var(--ink-soft); font: inherit; font-size: .74rem; font-weight: 800; line-height: 1.1; cursor: pointer; }
+.etapa-n { width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--chip-line); font-family: var(--numeric); font-weight: 600; font-size: .8rem; line-height: 22px; text-align: center; }
+.etapa-conta { font-family: var(--numeric); font-weight: 600; font-size: .72rem; }
+.etapa.is-ok .etapa-n { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok-line); }
+.etapa[aria-current] { border-color: var(--brand); background: #fff; color: var(--brand-deep); }
+.etapa[aria-current] .etapa-n { background: var(--brand); color: #fff; box-shadow: none; }
+.etapa:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+.pm-lado .pm-copo { grid-column: 2; grid-row: 2; position: sticky; top: calc(var(--nome-h) - 22px); margin: 54px -14px 0; pointer-events: none; contain: layout paint; /* B-03 */ }
+.pm-lado .cp-palco { height: clamp(200px, 40vh, 380px); height: clamp(200px, 40svh, 380px); }
+.pm-lado .bancada .choice-group { display: none; grid-column: 1 / -1; grid-row: 2; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; }
+.pm-lado .bancada .choice-group.is-atual { display: block; }
+.pm-lado .bancada .group-head { justify-content: center; }
+.pm-lado .bancada .group-head h4 { font-size: 1.05rem; line-height: 1.2; outline: none; }
+.pm-lado .bancada .group-count { display: none; } /* a conta fica nas etapas, logo acima */
+.pm-lado .bancada .hint, .pm-lado .bancada .group-error { min-height: 18px; margin: 2px 0 10px; font-size: .8rem; text-align: center; }
+.pm-lado .bancada .choice-group.invalid .hint { display: none; }
+.pm-lado .bancada .chips { display: grid; grid-template-columns: var(--pote) var(--pote); gap: 10px 0; padding: 0; justify-content: space-between; }
+@media (min-width: 700px) { .pm-lado { --pote: 118px; } .modal-panel.pm-lado { max-width: 760px; } .pm-lado .cp-palco { height: clamp(220px, calc(94vh - 320px), 480px); height: clamp(220px, calc(94dvh - 320px), 480px); } }
+@media (max-width: 374px) { .pm-lado { --pote: 86px; } }
+@media (max-height: 520px) { .pm-lado .pm-foot .pm-total-row { display: none; } }
 
 /* K3 (M3): o "x" do produto acompanha a rolagem (antes era absoluto e sumia ao rolar; já era assim na main).
    Fica no mesmo lugar de antes: 14 px do topo e 12 px da direita do painel. */
-#product-modal .modal-close { position: sticky; top: -16px; display: block; margin: -16px -6px -28px auto; }
-/* v8 R2-08: com o copo em coluna à esquerda (computador e celular deitado) o X vai para o canto de cima do copo,
-   onde só há fundo; na coluna das opções ele cobria o contador e uma opção. */
-@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
-  #product-modal .modal-panel.pm-lado .modal-close { margin: -16px auto -28px -6px; }
-}
+#product-modal .modal-close { position: sticky; top: -16px; z-index: 4; display: block; margin: -16px -6px -28px auto; }
 /* v8 R2-07: o rodapé fixo não pode esconder opções: degradê acima dele, folga ao rolar até uma opção e respiro no fim da lista */
 #product-modal .modal-panel { scroll-padding-bottom: 130px; }
 .pm-foot { margin-top: 28px; }
@@ -1190,15 +1201,18 @@ button.store-badge[hidden] { display: none; }
 @keyframes pm-pulso { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: no-preference) { #pm-add.pm-pulso { animation: pm-pulso .45s ease-out; } }
 
-/* V7: no "Monte seu copo" cada opção mostra a foto do ingrediente (as mesmas imagens do desenho) com o nome embaixo. */
+/* v8 bancada: cada opção é um potinho; embaixo, o nome e, lado a lado, o seletor e o valor que ela soma ao copo. */
 .chips-foto { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .chip-com-foto { display: flex; }
-.chip-com-foto .chip-text { flex: 1; align-items: center; justify-content: flex-start; gap: 5px; padding: 8px 6px 9px; text-align: center; }
-.chip-foto { display: block; position: relative; width: 64px; height: 64px; flex: none; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(59, 26, 18, .1); }
-.chip-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.chip-folha-4x2 img { position: absolute; left: 0; top: 0; width: 400%; height: 200%; max-width: none; object-fit: fill; }
-.chip-folha-5x2 img { position: absolute; left: 0; top: 0; width: 500%; height: 200%; max-width: none; object-fit: fill; }
-.chip input:checked + .chip-text .chip-foto { box-shadow: 0 0 0 2px #fff; }
+.chips-foto .chip-text { flex: 1; min-width: 0; align-items: center; justify-content: flex-start; gap: 2px; padding: 4px 2px 5px; border-color: transparent; background: none; text-align: center; font-size: .76rem; line-height: 1.12; }
+.chip-pote { display: block; width: 100%; max-width: 92px; height: auto; }
+.chip-linha { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 20px; white-space: nowrap; }
+.chip-sel { flex: none; width: 18px; height: 18px; border: 2px solid var(--field-line); border-radius: 50%; background: #fff; }
+.chips-foto .chip .comp-price { margin: 0; font-size: .72rem; font-weight: 800; color: var(--brand-deep); }
+.chips-foto .chip input:checked + .chip-text { border-color: var(--brand); background: #fff; color: var(--brand-deep); }
+.chips-foto .chip input:checked + .chip-text .comp-price { color: var(--brand-deep); }
+.chip input:checked + .chip-text .chip-sel { border-color: var(--brand); background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.chips-foto .chip input[aria-disabled="true"] + .chip-text { border-color: transparent; background: none; }
 
 /* Q3: "Adicionar" com cara de desabilitado até cumprir os mínimos (o clique ainda mostra o que falta). */
 #pm-add[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
@@ -1207,10 +1221,6 @@ button.store-badge[hidden] { display: none; }
 
 /* ===== v8 R4b: home (Monte seu copo), Mais pedidos, aviso do carrinho, extras do checkout ===== */
 .hero h1 { margin-bottom: 0; }
-.hero-sub { margin: 10px auto 0; max-width: 34ch; font-size: 1rem; line-height: 1.4; color: rgba(255, 255, 255, .88); text-wrap: balance; }
-.hero-foto { margin: 18px auto 0; width: min(78vw, 300px); aspect-ratio: 1; border-radius: 28px; overflow: hidden; border: 4px solid var(--rosa); box-shadow: 0 18px 34px -12px rgba(0, 0, 0, .7); transform: rotate(-1.5deg); }
-.hero-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
-@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) { .hero-foto { width: min(40vh, 260px); } }
 .footer-wa { gap: 6px; }
 
 .best-strip { margin: 0 0 18px; }

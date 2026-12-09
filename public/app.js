@@ -25,6 +25,7 @@ let activeProduct = null;
 let sel = { size: null, extras: {} };
 let copoVivo = null; // copo ao vivo v2: desenho do "Monte seu copo" no modal do produto (public/copo/copo-modal.js); null = sem desenho
 let pmCompleto = null; // v8 R2-10: etapas obrigatórias completas? (null = ainda não medido; só a transição incompleto -> completo celebra)
+let pmEtapa = 0; // v8 bancada: etapa aberta no "Monte seu copo" (índice em pmGroups)
 let pmGroups = []; // grupos de escolha do produto aberto: { id, label, min, max, opts[] }
 
 const brl = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -427,7 +428,6 @@ function openProduct(id, opener) {
 
   document.querySelector('#product-modal-body').innerHTML = `
     <div class="pm-photo">${activeProduct.imagePath ? `<img src="${esc(encodeURI(activeProduct.imagePath))}" alt="${esc(activeProduct.name)}" width="200" height="200" decoding="async">` : ''}</div>
-    ${comCopo ? '<div class="pm-copo" id="pm-copo"></div>' : ''}
     <h3 class="pm-name" id="pm-name">${esc(activeProduct.name)}</h3>
     ${activeProduct.best_seller === true ? '<p class="best-tag pm-best">Mais pedido</p>' : ''}
     ${activeProduct.description ? `<p class="pm-desc">${esc(activeProduct.description)}</p>` : ''}
@@ -443,23 +443,28 @@ function openProduct(id, opener) {
           </div>`).join('')}
         ${firstSize ? '' : '<p class="group-error" role="alert">Todos os tamanhos estão indisponíveis no momento.</p>'}
       </div>` : ''}
+    ${comCopo ? `<div class="bancada">
+      <div class="etapas" role="group" aria-label="Etapas do copo">${pmGroups.map((g, i) => `
+        <button type="button" class="etapa" data-etapa="${i}"><span class="etapa-n" aria-hidden="true">${i + 1}</span><span class="etapa-nome">${esc(CopoModal.tituloCurto(g.label))}</span><span class="etapa-conta" data-econta="${g.id}">0/${g.max}</span></button>`).join('')}</div>
+      <div class="pm-copo" id="pm-copo"></div>` : ''}
     ${pmGroups.map(g => `
       <div class="comp-group choice-group" data-gid="${g.id}" role="group" aria-labelledby="gt-${g.id}">
-        <div class="group-head"><h4 id="gt-${g.id}">${esc(g.label)}</h4><span class="group-count" data-gcount aria-live="polite">0/${g.max}</span></div>
+        <div class="group-head"><h4 id="gt-${g.id}" tabindex="-1">${esc(g.label)}</h4><span class="group-count" data-gcount aria-live="polite">0/${g.max}</span></div>
         <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) + ' · obrigatório' : `Até ${g.max} · opcional`}</p>
         <p class="group-error" data-gerr role="alert" hidden></p>
         <div class="chips${comCopo ? ' chips-foto' : ''}">
           ${g.opts.map(o => {
-            // copo ao vivo v2 (V7): no "Monte seu copo" cada opção mostra a foto do ingrediente com o nome embaixo
+            // v8 bancada: no "Monte seu copo" cada opção é um potinho, com o seletor e o valor que ela soma lado a lado
             const foto = comCopo ? CopoModal.fotoDe(CopoModal.classifyItem(o.name, g.label), o.name) : null;
             return `
             <label class="chip${o.unavailable ? ' is-unavailable' : ''}${foto ? ' chip-com-foto' : ''}">
               <input type="checkbox" data-opt="${o.id}" data-opt-group="${g.id}" aria-disabled="${o.unavailable ? 'true' : 'false'}" ${o.unavailable ? 'disabled' : ''}>
-              <span class="chip-text">${foto ? `<span class="chip-foto${foto.folha ? ` chip-folha-${foto.folha}` : ''}"><img src="${esc(foto.src)}" alt="" width="64" height="64" loading="lazy" decoding="async"></span>` : ''}<span class="chip-name">${esc(stripPrefix(o.name))}</span>${o.unavailable ? '<span class="unavail-tag">Indisponível</span>' : priceTag(o)}</span>
+              <span class="chip-text">${foto ? `<img class="chip-pote" src="${esc(foto.src)}" alt="" width="92" height="80" decoding="async">` : ''}<span class="chip-name">${esc(stripPrefix(o.name))}</span>${o.unavailable ? '<span class="unavail-tag">Indisponível</span>' : comCopo ? `<span class="chip-linha"><span class="chip-sel" aria-hidden="true"></span>${priceTag(o)}</span>` : priceTag(o)}</span>
             </label>`;
           }).join('')}
         </div>
       </div>`).join('')}
+    ${comCopo ? '</div>' : ''}
     ${loose.length ? `
       <div class="comp-group">
         <h4>${pmGroups.length ? 'Outros complementos' : 'Complementos'}</h4>
@@ -475,10 +480,12 @@ function openProduct(id, opener) {
           </div>`).join('')}
       </div>` : ''}
     <div class="pm-foot">
+    <button type="button" class="pm-mais" id="pm-mais" hidden><span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="pm-total-row"><span>Total</span><span id="pm-total"></span></div>
     ${paused ? '<p class="pm-paused-note" id="pm-paused-note">Volto logo! Este doce não pode ser pedido no momento, mas volta em breve. Você pode escolher outro no cardápio.</p>' : ''}
+    ${comCopo ? '<div class="pm-passos"><button type="button" class="button pm-voltar" id="pm-voltar" hidden>Voltar</button><button type="button" class="button primary" id="pm-prox" hidden></button>' : ''}
     <button type="button" class="button primary full" id="pm-add" ${paused ? 'disabled aria-describedby="pm-paused-note"' : sizes.length && !firstSize ? 'disabled' : ''}>${paused ? 'Indisponível no momento' : 'Adicionar'}</button>
-    </div>`;
+    ${comCopo ? '</div>' : ''}</div>`;
   // Copo ao vivo v2: é só desenho; se não montar (ou falhar depois), a foto do produto volta e o modal segue como antes (V8).
   const copoHost = comCopo ? document.querySelector('#pm-copo') : null;
   const painelProduto = document.querySelector('#product-modal .modal-panel');
@@ -488,14 +495,19 @@ function openProduct(id, opener) {
     if (painelProduto) painelProduto.classList.remove('pm-lado');
     if (fotoProduto) fotoProduto.hidden = false;
     if (copoHost) copoHost.remove();
+    pmMostrarEtapa(); // sem o copo, todas as etapas aparecem em lista
   };
   if (copoHost) copoVivo = CopoModal.mount(copoHost, activeProduct, { aoFalhar: semCopo });
   if (!copoVivo && copoHost) copoHost.remove();
   if (fotoProduto) fotoProduto.hidden = !!copoVivo; // o copo toma o lugar da foto
   // no computador o copo fica numa coluna à esquerda das opções (maior); se não montou, o painel volta ao normal
   if (painelProduto) painelProduto.classList.toggle('pm-lado', !!copoVivo);
+  pmEtapa = 0;
+  pmMostrarEtapa();
   updatePmTotal();
   openModal('#product-modal', { opener });
+  pmAtualizarMais();
+  setTimeout(pmAtualizarMais, MODAL_MS + 60); // de novo com o painel já parado
 }
 
 // Só exibição: dentro dos grupos o título já diz "Fruta"/"Topping". Carrinho e pedido seguem por id (e nome completo).
@@ -536,18 +548,74 @@ function pmUpsellRender() {
   el.innerHTML = `<button type="button" data-upsell="${up.para.id}">Por +${esc(brl(up.diff))}, leve o de 300 ml</button>`;
   el.hidden = false;
 }
-// v8 R2-16: etapa completa -> rola devagar até a próxima (rolagem instantânea com prefers-reduced-motion).
-function pmRolarParaProxima(g) {
-  const prox = pmGroups[pmGroups.indexOf(g) + 1];
-  const alvo = prox && groupRoot(prox);
-  const painel = document.querySelector('#product-modal .modal-panel');
-  if (!alvo || !painel) return;
-  const copo = document.querySelector('#pm-copo');
-  const pr = painel.getBoundingClientRect();
-  const empilhado = copo && copo.offsetWidth > painel.clientWidth * 0.8; // celular em pé: o copo gruda no topo e cobre o começo da lista
-  const limite = empilhado ? copo.getBoundingClientRect().bottom : pr.top;
-  const delta = alvo.getBoundingClientRect().top - limite - 10;
-  if (delta > 4) painel.scrollBy({ top: delta, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+// v8 bancada: com o copo na tela, o pedido é montado uma etapa por vez (brigadeiro, recheio, fruta, topping), com
+// "Próximo" e "Voltar" no rodapé. O "Adicionar" aparece na última etapa. Sem o copo, tudo em lista, como nos outros produtos.
+const pmPorEtapas = () => !!document.querySelector('#product-modal .pm-lado .etapas');
+function pmMostrarEtapa() {
+  const add = document.querySelector('#pm-add'), prox = document.querySelector('#pm-prox'), voltar = document.querySelector('#pm-voltar');
+  if (!prox || !voltar || !add) return;
+  const on = pmPorEtapas(), ultima = pmEtapa >= pmGroups.length - 1;
+  pmGroups.forEach((g, i) => {
+    const root = groupRoot(g), b = document.querySelector(`[data-etapa="${i}"]`), n = groupCount(g);
+    if (root) root.classList.toggle('is-atual', i === pmEtapa);
+    if (!b) return;
+    if (i === pmEtapa) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    b.classList.toggle('is-ok', n > 0 && n >= g.min);
+    b.querySelector('[data-econta]').textContent = `${n}/${g.max}`;
+  });
+  voltar.hidden = !on || pmEtapa === 0;
+  prox.hidden = !on || ultima;
+  add.hidden = on && !ultima;
+  const g = pmGroups[pmEtapa], seg = pmGroups[pmEtapa + 1];
+  if (!on || !g || !seg) return;
+  const nome = x => CopoModal.tituloCurto(x.label);
+  prox.textContent = !g.min && !groupCount(g) ? `Continuar sem ${nome(g)}` : `Próximo: ${nome(seg)}`;
+  prox.setAttribute('aria-disabled', String(groupCount(g) < g.min));
+}
+// Aviso flutuante "Mais N opções" logo acima do rodapé, enquanto houver opção escondida abaixo dele. O toque rola a lista.
+function pmEscondidas() {
+  const pe = document.querySelector('#product-modal .pm-foot');
+  if (!pe) return [];
+  const limite = pe.getBoundingClientRect().top;
+  return [...document.querySelectorAll('#product-modal .choice-group .chip')].filter(c => { const r = c.getBoundingClientRect(); return r.height && r.top + r.height * 0.6 > limite; });
+}
+function pmAtualizarMais() {
+  const b = document.querySelector('#pm-mais');
+  if (!b) return;
+  const n = pmEscondidas().length;
+  b.hidden = !n;
+  if (n) b.querySelector('span').textContent = n === 1 ? 'Mais 1 opção' : `Mais ${n} opções`;
+}
+document.querySelector('#product-modal .modal-panel')?.addEventListener('scroll', pmAtualizarMais, { passive: true });
+window.addEventListener('resize', pmAtualizarMais);
+// Etapa com o máximo de itens: espera o item cair no copo e abre a próxima sozinha. Mexer em qualquer coisa antes cancela.
+const PM_AVANCO_MS = 900;
+let pmAvanco = 0;
+function pmAvancarSozinho(g) {
+  clearTimeout(pmAvanco);
+  const i = pmGroups.indexOf(g);
+  if (!pmPorEtapas() || i !== pmEtapa || i >= pmGroups.length - 1 || groupCount(g) < g.max) return;
+  pmAvanco = setTimeout(() => { if (activeProduct && pmGroups[pmEtapa] === g && groupCount(g) >= g.max && !closing.has('#product-modal')) pmIrPara(i + 1); }, PM_AVANCO_MS);
+}
+function pmIrPara(i) {
+  clearTimeout(pmAvanco);
+  pmEtapa = Math.max(0, Math.min(pmGroups.length - 1, i));
+  pmMostrarEtapa();
+  const painel = document.querySelector('#product-modal .modal-panel'), b = document.querySelector('.bancada'), nome = document.querySelector('#pm-name');
+  if (painel && b && nome) painel.scrollBy({ top: b.getBoundingClientRect().top - painel.getBoundingClientRect().top - nome.offsetHeight - 6, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  const t = pmGroups[pmEtapa] && document.querySelector(`#gt-${pmGroups[pmEtapa].id}`);
+  if (t) t.focus({ preventScroll: true }); // leitor de tela anuncia a etapa nova
+  pmAtualizarMais();
+}
+function pmAvisarFalta(g) {
+  const root = groupRoot(g);
+  const msg = `Escolha ${g.min === 1 ? 'pelo menos 1' : `pelo menos ${g.min}`} em "${g.label}" para continuar.`;
+  root.classList.add('invalid');
+  const err = root.querySelector('[data-gerr]');
+  err.textContent = msg;
+  err.hidden = false;
+  if (!pmPorEtapas()) root.scrollIntoView({ block: 'center', behavior: REDUCED.matches ? 'auto' : 'smooth' });
+  toast(msg, 2600);
 }
 const priceTag = c => c.priceCents ? `<span class="comp-price">+ ${brl(c.priceCents)}</span>` : ''; // v5: item sem valor mostra só o nome (sem "sem custo")
 const groupCount = g => g.opts.reduce((n, o) => n + (sel.extras[o.id] ? 1 : 0), 0);
@@ -558,6 +626,7 @@ function refreshGroup(g) {
   const n = groupCount(g);
   const full = n >= g.max;
   root.querySelector('[data-gcount]').textContent = `${n}/${g.max}`;
+  pmMostrarEtapa();
   root.classList.toggle('is-full', full);
   root.classList.remove('invalid');
   const err = root.querySelector('[data-gerr]');
@@ -619,6 +688,19 @@ document.addEventListener('click', e => {
     updatePmTotal();
     return;
   }
+  if (e.target.closest('#pm-mais')) {
+    const painel = document.querySelector('#product-modal .modal-panel');
+    painel.scrollBy({ top: painel.clientHeight * 0.45, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+    return;
+  }
+  const etapa = e.target.closest('[data-etapa]');
+  if (etapa) { pmIrPara(Number(etapa.dataset.etapa)); return; }
+  if (e.target.closest('#pm-voltar')) { pmIrPara(pmEtapa - 1); return; }
+  if (e.target.closest('#pm-prox')) {
+    const g = pmGroups[pmEtapa];
+    if (g && groupCount(g) < g.min) pmAvisarFalta(g); else pmIrPara(pmEtapa + 1);
+    return;
+  }
   const opt = e.target.closest('[data-opt]');
   if (opt) {
     if (opt.disabled) { e.preventDefault(); return; }
@@ -628,10 +710,9 @@ document.addEventListener('click', e => {
     if (opt.checked && groupCount(g) >= g.max) { e.preventDefault(); return; } // limite do grupo
     if (opt.checked) sel.extras[Number(opt.dataset.opt)] = 1; else delete sel.extras[Number(opt.dataset.opt)];
     refreshGroup(g); // já chama updatePmTotal()
+    pmAvancarSozinho(g);
     if (opt.checked) {
       if (navigator.vibrate) { try { navigator.vibrate(10); } catch (_) { /* sem vibração (iPhone) */ } } // v8 R2-11
-      // v8 R2-16: atingiu o máximo da etapa (inclui obrigatória com máximo 1) -> rola para a próxima; desmarcar nunca rola
-      if (document.querySelector('#pm-copo') && groupCount(g) >= g.max) setTimeout(() => pmRolarParaProxima(g), 160);
     }
     return;
   }
@@ -654,14 +735,8 @@ document.addEventListener('click', e => {
     if (closing.has('#product-modal') || activeProduct.paused) return; // toque duplo durante o fechamento não adiciona duas vezes
     const missing = pmGroups.find(g => groupCount(g) < g.min);
     if (missing) { // minChoices não atendido: não adiciona
-      const root = groupRoot(missing);
-      const msg = `Escolha ${missing.min === 1 ? 'pelo menos 1' : `pelo menos ${missing.min}`} em "${missing.label}" para continuar.`;
-      root.classList.add('invalid');
-      const err = root.querySelector('[data-gerr]');
-      err.textContent = msg;
-      err.hidden = false;
-      root.scrollIntoView({ block: 'center', behavior: REDUCED.matches ? 'auto' : 'smooth' });
-      toast(msg, 2600);
+      if (pmPorEtapas()) pmIrPara(pmGroups.indexOf(missing));
+      pmAvisarFalta(missing);
       return;
     }
     addToCart(activeProduct, sel);

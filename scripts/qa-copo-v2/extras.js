@@ -8,7 +8,7 @@ const path = require('node:path');
     const { page } = await L.novaPagina(b, v, { deviceScaleFactor: 1 });
     await L.abrirCopo(page);
     const r = await page.evaluate(() => [...document.querySelectorAll('.chip-com-foto')].map(c => {
-      const f = c.querySelector('.chip-foto').getBoundingClientRect(), n = c.querySelector('.chip-name').getBoundingClientRect();
+      const f = c.querySelector('.chip-pote').getBoundingClientRect(), n = c.querySelector('.chip-name').getBoundingClientRect();
       return { nome: c.querySelector('.chip-name').textContent, abaixo: n.top >= f.bottom - 1, sobrepoe: !(n.bottom <= f.top || n.top >= f.bottom || n.right <= f.left || n.left >= f.right), fotoW: Math.round(f.width) };
     }));
     console.log(v, 'chips', r.length, 'nome abaixo:', r.filter(x => x.abaixo).length, 'sobrepostos:', r.filter(x => x.sobrepoe).map(x => x.nome), 'fotoW', [...new Set(r.map(x => x.fotoW))]);
