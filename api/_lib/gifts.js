@@ -2,7 +2,7 @@
 /*
  * Avaliação no Google e mimo (v4 N8).
  *  - Ajuste google_review_url em settings: chave ausente = link padrão; chave vazia = bloco de avaliação desligado; só https://.
- *  - post_payment (GET /api/order-status): só com pagamento aprovado e pedido não cancelado. A tela nunca decide sozinha.
+ *  - post_payment (GET /api/order-status): só com pagamento aprovado e pedido concluído (v9: entregue/retirado). A tela nunca decide sozinha.
  *  - review_gifts: no máximo 1 mimo pendente por telefone (índice único parcial). O admin concede (por pedido ou por telefone);
  *    pedidos criados DEPOIS da concessão aparecem com o selo `gift` no painel; ao concluir um desses pedidos o mimo vira entregue.
  *  - Nada do mimo aparece em resposta pública nem na conta do cliente.
@@ -91,9 +91,11 @@ function publicInstagramUrl(value) {
 }
 
 // Bloco pós-pagamento do /api/order-status. row precisa de payment_status e fulfillment_status.
-// null quando o pagamento não foi aprovado ou o pedido foi cancelado (a tela nunca decide sozinha).
+// v9: só com pagamento aprovado E pedido concluído (entregue ou retirado; 'delivered' é o nome antigo). Antes da entrega
+// (pago, em preparo, pronto) e cancelado = null: o convite para avaliar só chega depois que a cliente recebeu.
+const REVIEW_STATUSES = new Set(['completed', 'delivered']);
 async function postPayment(sql, row) {
-  if (!row || row.payment_status !== 'approved' || row.fulfillment_status === 'cancelled') return null;
+  if (!row || row.payment_status !== 'approved' || !REVIEW_STATUSES.has(row.fulfillment_status)) return null;
   const st = await reviewSettings(sql);
   return { review_url: st.google_review_url, instagram_url: st.instagram_url };
 }

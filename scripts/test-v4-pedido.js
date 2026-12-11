@@ -218,7 +218,11 @@ async function coupon(code, fields) {
       assert.equal((await pay(winner, 'approved')).outcome, 'updated');
       r = await track(winner.tracking_token);
       assert.equal(r.body.status_key, 'received'); assert.equal(r.body.status_label, 'Pedido recebido');
-      assert.ok(r.body.post_payment && typeof r.body.post_payment.review_url === 'string', 'N8: post_payment só com pagamento aprovado');
+      assert.equal(r.body.post_payment, null, 'v9: pago mas ainda não entregue: sem convite de avaliação');
+      await Q(`update orders set fulfillment_status = 'completed', completed_at = now() where id = $1`, [winner.id]);
+      r = await track(winner.tracking_token);
+      assert.ok(r.body.post_payment && typeof r.body.post_payment.review_url === 'string', 'N8/v9: post_payment só com pagamento aprovado e pedido concluído');
+      await Q(`update orders set fulfillment_status = 'new', completed_at = null where id = $1`, [winner.id]); // volta: os testes seguintes esperam "Pedido recebido"
       const earned = loyalty.earnPoints(1000, 0, rules);
       assert.deepEqual(await ledgerKinds(winner.id), ['reward_reserve:-60', 'reward_commit:0', `earn:${earned}`]);
       assert.equal(await balance(A.id), earned, 'prêmio vale R$ 0: ganha só pelos itens pagos');
