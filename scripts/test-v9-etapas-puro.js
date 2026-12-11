@@ -1,7 +1,7 @@
-// v9 polimento (puro, sem banco): sabores do copo por etapa, na ordem de montagem (public/copo/etapas.js).
+// v9 polimento (puro, sem banco): sabores do copo por etapa, na ordem de montagem (public/copo-etapas.js).
 // Uso: node scripts/test-v9-etapas-puro.js
 const assert = require('node:assert/strict');
-const E = require('../public/copo/etapas.js');
+const E = require('../public/copo-etapas.js');
 const ordersLib = require('../api/_lib/orders.js');
 
 let ok = 0;
