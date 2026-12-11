@@ -228,6 +228,21 @@ test('produto pausado é recusado (D6: sem etiqueta própria nem padrão; a mens
   assert.equal(err(mk({ paused: false })), null);
 });
 
+test('v9 pausa: produto ou opção desligados no painel são recusados com o nome do item', () => {
+  const c = { ...catalog, off: new Map([['7', 'Copo de Oreo'], ['1:21', 'Granola'], ['1:11', 'Copo 500ml']]) };
+  const err = items => { try { priceItems(items, c); } catch (e) { return e; } return null; };
+  let e = err([{ product_id: 7, qty: 1 }]);
+  assert.ok(e instanceof ValidationError); assert.match(e.message, /"Copo de Oreo" não está disponível/); assert.match(e.message, /Remova o item/);
+  c.products = new Map(catalog.products); c.complements = new Map([[1, new Map([[10, comp(10, 'Copo 250ml', 0, 'size')], [20, comp(20, 'Nutella', 299, 'additional', 3)]])]]);
+  e = err([{ product_id: 1, size_id: 10, extras: [{ id: 21, qty: 1 }], qty: 1 }]);
+  assert.match(e.message, /"Granola" está indisponível no momento em "Copão"/);
+  e = err([{ product_id: 1, size_id: 11, qty: 1 }]);
+  assert.match(e.message, /"Copo 500ml" está indisponível/);
+  // item que não existe (fora do mapa off): as mensagens de antes continuam
+  assert.match(err([{ product_id: 9, qty: 1 }]).message, /produto indisponível/);
+  rejects([{ product_id: 1, size_id: 10, extras: [{ id: 99, qty: 1 }], qty: 1 }], /adicional inválido/);
+});
+
 test('preference com desconto de pontos: soma == total e nunca item de valor zero/negativo', () => {
   const r = priceItems([{ product_id: 1, qty: 2, size_id: 11 }], catalog); // 2 x 3500 = 7000
   for (const [fee, discount] of [[0, 1000], [600, 2000], [900, 7000], [0, 3000]]) {
