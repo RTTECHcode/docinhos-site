@@ -1213,6 +1213,13 @@ button.store-badge[hidden] { display: none; }
 .chips-foto .chip input:checked + .chip-text .comp-price { color: var(--brand-deep); }
 .chip input:checked + .chip-text .chip-sel { border-color: var(--brand); background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
 .chips-foto .chip input[aria-disabled="true"] + .chip-text { border-color: transparent; background: none; }
+/* v9: a pedido do dono, a bolinha sobe para o canto de cima do potinho (sobre a foto), para o cliente ver logo o que marcou
+   e perceber que há mais potinhos abaixo. O HTML não muda: a bolinha continua na .chip-linha, só é posicionada pelo CSS;
+   embaixo do nome fica só o preço. Sem foto, a bolinha continua ao lado do preço. Item pausado não tem bolinha. */
+.chip-com-foto .chip-text { position: relative; }
+.chip-com-foto .chip-sel { position: absolute; top: 3px; left: 3px; z-index: 1; width: 24px; height: 24px; box-shadow: 0 1px 3px rgba(59, 26, 18, .28); }
+.chip-com-foto input:checked + .chip-text .chip-sel { background-size: 14px; box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(59, 26, 18, .3); }
+.chip-com-foto .chip-linha { min-height: 0; }
 
 /* Q3: "Adicionar" com cara de desabilitado até cumprir os mínimos (o clique ainda mostra o que falta). */
 #pm-add[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
