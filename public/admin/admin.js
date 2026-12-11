@@ -318,9 +318,10 @@
   DG.loadCatalog = async () => { DG.state.catalog = await DG.api('catalog'); return DG.state.catalog; };
   DG.setStoreBadge = paused => { $('#store-badge').hidden = !paused; };
 
-  async function boot() {
+  async function boot(jaLogado) {
     // v8 B-04: antes de pedir os dados, vê se há sessão (200 { logged: false } em vez de 401 no console).
-    try { const s = await DG.api('session'); if (!s.logged) return; } catch { return; }
+    // v9 item 21: logo depois do login a sessão já existe; pula essa ida ao servidor para sair mais rápido da tela de login.
+    if (!jaLogado) { try { const s = await DG.api('session'); if (!s.logged) return; } catch { return; } }
     try { await DG.api('me'); } catch { return; }
     $('#login-view').hidden = true;
     if (DG.state.user && DG.state.user.needsSecurity && DG.forceSecurity) { DG.forceSecurity(); return; }
@@ -487,7 +488,7 @@
     try {
       await DG.api('login', { body: { username: $('#login-user').value, password: $('#login-pass').value } });
       $('#login-pass').value = '';
-      await boot();
+      await boot(true);
     } catch (ex) { err.textContent = ex.message; err.hidden = false; }
     btn.disabled = false;
   });
