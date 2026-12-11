@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { hasControlChars } = require('./_lib/validate');
+const { autoPauseReason, sqlFlag } = require('./_lib/pause'); // v9: Volto logo automático e categoria pausada
 const shipping = require('./_lib/shipping');
 const storeHours = require('./_lib/store-hours');
 const ordersLib = require('./_lib/orders');
@@ -95,10 +96,19 @@ function priceItems(rawItems, catalog) {
       fail(`Item ${n}: a quantidade deve ser de 1 a ${MAX_ITEM_QTY}.`);
 
     const product = catalog.products.get(raw.product_id);
-    if (!product) fail(`Item ${n}: produto indisponível.`);
+    if (!product) {
+      // Produto ou categoria desligados no painel: diz qual é, para o cliente saber o que tirar do carrinho.
+      const off = catalog.off && catalog.off.get(String(raw.product_id));
+      fail(off ? `Item ${n}: "${off}" não está disponível no momento. Remova o item do carrinho para continuar.` : `Item ${n}: produto indisponível.`);
+    }
     // D6 (v3): a etiqueta da pausa é fixa (sem texto próprio por produto); a mensagem não usa mais pause_label.
     if (product.paused) fail(`Item ${n}: "${product.name}" está pausado no momento. Remova o item do carrinho para continuar.`);
     const links = catalog.complements.get(product.id) || new Map();
+    // Opção pausada neste produto (ou desligada no painel): nome claro em vez de "inválido".
+    const offOpt = id => {
+      const name = catalog.off && catalog.off.get(product.id + ':' + id);
+      if (name) fail(`Item ${n}: "${name}" está indisponível no momento em "${product.name}". Remova o item do carrinho para continuar.`);
+    };
     const sizes = [...links.values()].filter(c => c.kind === 'size');
 
     // Tamanho
@@ -108,6 +118,7 @@ function priceItems(rawItems, catalog) {
       if (!hasSizeId) fail(`Item ${n}: escolha o tamanho.`);
       if (!isId(raw.size_id)) fail(`Item ${n}: tamanho inválido.`);
       size = links.get(raw.size_id);
+      if (!size) offOpt(raw.size_id);
       if (!size || size.kind !== 'size') fail(`Item ${n}: tamanho inválido para este produto.`);
     } else if (hasSizeId) {
       fail(`Item ${n}: este produto não possui tamanhos.`);
@@ -124,6 +135,7 @@ function priceItems(rawItems, catalog) {
       if (seen.has(e.id)) fail(`Item ${n}: adicional repetido.`);
       seen.add(e.id);
       const comp = links.get(e.id);
+      if (!comp) offOpt(e.id);
       if (!comp || comp.kind !== 'additional') fail(`Item ${n}: adicional inválido para este produto.`);
       if (!Number.isInteger(e.qty) || e.qty < 1 || e.qty > comp.max_quantity)
         fail(`Item ${n}: "${comp.name}" permite de 1 a ${comp.max_quantity}.`);
@@ -204,17 +216,19 @@ function validateCustomer(b, storeAddress = STORE_ADDRESS) {
 }
 
 // Carrega do banco só produtos ativos (de categorias ativas) e seus complementos ativos.
+// O que está desligado ou pausado fica só em catalog.off (nome), para a mensagem de recusa dizer qual item tirar.
 async function loadCatalog(sql, productIds) {
   const products = await sql.query(
-    `select p.id, p.name, p.price_cents, p.paused
+    `select p.id, p.name, p.price_cents, p.paused, (p.active and c.active) as available, ${sqlFlag('c', 'paused')} as category_paused
        from products p join categories c on c.id = p.category_id
-      where p.active and c.active and p.id = any($1::int[])`,
+      where p.id = any($1::int[])`,
     [productIds]
   );
   const links = await sql.query(
-    `select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id
+    `select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, (c.active and not pc.paused) as available,
+            ${sqlFlag('pc', 'essential')} as essential
        from product_complements pc join complements c on c.id = pc.complement_id
-      where c.active and not pc.paused and pc.product_id = any($1::int[])`,
+      where pc.product_id = any($1::int[])`,
     [productIds]
   );
   const groups = await sql.query(
@@ -222,15 +236,24 @@ async function loadCatalog(sql, productIds) {
        from product_groups where product_id = any($1::int[])`,
     [productIds]
   );
-  const catalog = { products: new Map(), complements: new Map(), groups: new Map() };
-  for (const p of products) catalog.products.set(p.id, p);
+  const catalog = { products: new Map(), complements: new Map(), groups: new Map(), off: new Map() };
+  for (const p of products) {
+    if (p.available) catalog.products.set(p.id, p); else catalog.off.set(String(p.id), p.name);
+  }
   for (const l of links) {
+    if (!l.available) { catalog.off.set(l.product_id + ':' + l.id, l.name); continue; }
     if (!catalog.complements.has(l.product_id)) catalog.complements.set(l.product_id, new Map());
     catalog.complements.get(l.product_id).set(l.id, l);
   }
   for (const g of groups) {
     if (!catalog.groups.has(g.product_id)) catalog.groups.set(g.product_id, new Map());
     catalog.groups.get(g.product_id).set(g.id, g);
+  }
+  // v9: categoria pausada ou "Volto logo" automático (etapa obrigatória sem opção / essencial em falta) = produto pausado,
+  // recusado com a mesma mensagem do produto pausado à mão.
+  for (const p of catalog.products.values()) {
+    const own = links.filter(l => l.product_id === p.id);
+    if (p.category_paused || autoPauseReason(own, [...(catalog.groups.get(p.id) || new Map()).values()])) p.paused = true;
   }
   return catalog;
 }

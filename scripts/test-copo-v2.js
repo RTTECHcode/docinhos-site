@@ -272,6 +272,7 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
     assert.equal(dica({ min: 1, max: 2 }), 'Escolha 1 ou 2 · obrigatório');
     assert.equal(dica({ min: 1, max: 3 }), 'Escolha de 1 a 3 · obrigatório');
     assert.equal(dica({ min: 0, max: 2 }), 'Até 2 · opcional');
+    assert.equal(dica({ min: 0, max: 0 }), 'Nenhuma opção disponível agora · pode seguir sem', 'v9: etapa com tudo pausado');
     // v8 R2-09: rótulo só de exibição (o nome cadastrado não muda)
     assert.equal(M.rotulo('Recheio de Pedaços de Oreo'), 'Pedaços de Oreo');
     assert.equal(M.rotulo('Brigadeiro de Chocolate'), 'Chocolate');

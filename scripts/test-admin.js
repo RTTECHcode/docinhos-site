@@ -598,7 +598,7 @@ async function commandTests() {
   const ctx = S.ctx;
   const state = async () => ({
     comp: (await Q('select active from complements where id=$1', [ctx.comp]))[0].active,
-    prod: (await Q('select active from products where id=$1', [ctx.prod]))[0].active,
+    prod: !(await Q('select paused from products where id=$1', [ctx.prod]))[0].paused, // v9: comando pausa = "Volto logo"
     link: (await Q('select paused from product_complements where product_id=$1 and complement_id=$2', [ctx.prod, ctx.comp]))[0].paused
   });
   await t('comando: prévia NÃO altera o banco; confirmação aplica (complemento global)', async () => {
@@ -613,14 +613,14 @@ async function commandTests() {
     await post(S.staff, 'command_apply', { targets: back.json.targets });
     assert.equal((await state()).comp, true);
   });
-  await t('A2 rodada 3: ativar por comando produto sem preço e sem tamanho = 400 (nada muda); com preço liga', async () => {
-    const [p] = await Q(`insert into products (category_id, name, price_cents, active) values ($1, 'ZZ-TESTE Cmd Sem Preco', null, false) returning id`, [ctx.cat]);
-    const r = await post(S.adm, 'command_apply', { targets: [{ type: 'product', id: p.id, to: true }, { type: 'complement', id: ctx.comp, to: true }] });
-    assert.equal(r.status, 400); assert.ok(r.json.error.startsWith(admin._internal.MSG_ACTIVE_NEEDS_PRICE)); assert.match(r.json.error, /ZZ-TESTE Cmd Sem Preco/);
-    assert.equal((await Q('select active from products where id = $1', [p.id]))[0].active, false);
-    await Q('update products set price_cents = 300 where id = $1', [p.id]);
-    assert.equal((await post(S.adm, 'command_apply', { targets: [{ type: 'product', id: p.id, to: true }] })).status, 200);
-    assert.equal((await Q('select active from products where id = $1', [p.id]))[0].active, true);
+  await t('v9: reativar por comando tira o "Volto logo" (paused) e não mostra produto oculto (active) nem sem preço', async () => {
+    const [p] = await Q(`insert into products (category_id, name, price_cents, active, paused) values ($1, 'ZZ-TESTE Cmd Sem Preco', null, false, true) returning id`, [ctx.cat]);
+    const r = await post(S.adm, 'command_apply', { targets: [{ type: 'product', id: p.id, to: true }] });
+    assert.equal(r.status, 200);
+    const [row] = await Q('select active, paused from products where id = $1', [p.id]);
+    assert.equal(row.paused, false); assert.equal(row.active, false, 'oculto continua oculto');
+    assert.equal((await post(S.adm, 'command_apply', { targets: [{ type: 'product', id: p.id, to: false }] })).status, 200);
+    assert.equal((await Q('select paused from products where id = $1', [p.id]))[0].paused, true);
     await Q('delete from products where id = $1', [p.id]);
   });
   await t('comando: complemento só em um produto (vínculo) e produto, com prévia antes/depois', async () => {

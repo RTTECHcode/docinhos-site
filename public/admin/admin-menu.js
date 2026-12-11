@@ -43,6 +43,17 @@
     return cur.map(p => (shown.has(p.id) ? queue.shift() : p.id));
   }
 
+  // v9: "Pausar" = "Volto logo" (paused: aparece na loja, no fim, sem poder pedir). "Ocultar" = active false (some da loja).
+  // Em "Volto logo" também quando a categoria está pausada ou no automático (auto_pause: etapa obrigatória vazia / essencial em falta).
+  const catOf = (catalog, p) => catalog.categories.find(c => c.id === p.category_id) || {};
+  const pausedNow = (catalog, p) => !!(p.paused || catOf(catalog, p).paused || p.auto_pause);
+  function statusText(catalog, p) {
+    if (!p.active) return ' - oculto do cardápio';
+    if (p.paused) return ' - pausado (Volto logo)';
+    if (catOf(catalog, p).paused) return ' - categoria pausada (Volto logo)';
+    if (p.auto_pause) return ' - Volto logo automático: ' + p.auto_pause;
+    return '';
+  }
   function productRow(p0, catalog, reload, handle, showCat) {
     const p = current(catalog, p0);
     const thumb = p.image_path ? el('img', { class: 'thumb', src: p.image_path, alt: '', loading: 'lazy' }) : el('div', { class: 'thumb empty', text: initials(p.name), 'aria-hidden': 'true' });
@@ -50,12 +61,12 @@
       handle ? DG.dragHandle(p.name) : null,
       el('button', { class: 'item-btn grow row', type: 'button', on: { click: () => DG.openProduct(current(catalog, p), catalog, null, reload) } },
         thumb,
-        el('span', { class: 'grow' }, el('strong', { class: 'wrap', text: p.name }), el('p', { class: 'muted small', text: DG.money(p.price_cents) + (p.active ? '' : ' - pausado') + (showCat ? ' - ' + ((catalog.categories.find(c => c.id === p.category_id) || {}).name || '') : '') }))),
-      DG.switchEl(p.active, 'Produto ' + p.name + ' ativo', async next => {
+        el('span', { class: 'grow' }, el('strong', { class: 'wrap', text: p.name }), el('p', { class: 'muted small wrap', text: DG.money(p.price_cents) + statusText(catalog, p) + (showCat ? ' - ' + ((catalog.categories.find(c => c.id === p.category_id) || {}).name || '') : '') }))),
+      DG.switchEl(!p.paused, 'Produto ' + p.name + ' à venda', async next => {
         toggling++;
         try {
-          const ok = !!(await DG.run(() => DG.api('product_toggle', { body: { id: p.id, active: next } }), p.name + (next ? ' disponível de novo' : ' pausado')));
-          if (ok) { current(catalog, p).active = next; p.active = next; epoch++; repaintSoon(reload); }
+          const ok = !!(await DG.run(() => DG.api('product_pause', { body: { id: p.id, paused: !next } }), p.name + (next ? ' à venda de novo' : ' pausado: aparece com "Volto logo"')));
+          if (ok) { current(catalog, p).paused = !next; p.paused = !next; epoch++; repaintSoon(reload); }
           return ok;
         } finally { toggling--; }
       })));
@@ -75,24 +86,28 @@
       const out = [];
       let anySortable = false;
       for (const c of catalog.categories) {
-        const inCat = items.filter(p => p.category_id === c.id && p.active);
+        const forSale = p => p.active && !pausedNow(catalog, p);
+        const inCat = items.filter(p => p.category_id === c.id && forSale(p));
         if (!inCat.length) continue;
-        // Alça só com a lista de ativos da categoria inteira na tela (sem busca). Pausados ficam no fim da lista, fora do arrastar.
-        const total = catalog.products.filter(p => p.category_id === c.id && p.active).length;
+        // Alça só com a lista à venda da categoria inteira na tela (sem busca). Pausados e ocultos ficam no fim, fora do arrastar.
+        const total = catalog.products.filter(p => p.category_id === c.id && forSale(p)).length;
         const sortable = !term && inCat.length > 1 && inCat.length === total;
         const rows = el('div', { class: 'sort-list' }, ...inCat.map(p => productRow(p, catalog, afterEdit, sortable)));
         if (sortable) {
           anySortable = true;
           DG.sortable(rows, { apply: ids => applyOrder(catalog.products, fullOrder(catalog, c.id, ids)), save: ids => saveOrder({ type: 'products', category_id: c.id, ids: fullOrder(catalog, c.id, ids) }) });
         }
-        out.push(el('h3', { class: 'section-title', text: c.name + (c.active ? '' : ' (pausada)') }), rows);
+        out.push(el('h3', { class: 'section-title', text: c.name + (c.paused ? ' (pausada)' : '') + (c.active ? '' : ' (oculta)') }), rows);
       }
       if (anySortable) out.unshift(el('p', { class: 'muted small sort-hint', text: 'Para mudar a ordem, arraste a alça de pontinhos de cada produto (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }));
-      // v8 R2-20: aviso no topo e todos os pausados juntos no fim.
-      const pausedAll = catalog.products.filter(p => !p.active).length;
-      const paused = items.filter(p => !p.active).sort((a, b) => (a.category_id - b.category_id) || byOrder(a, b));
-      if (pausedAll) out.unshift(el('p', { class: 'a5-warn pause-note', role: 'status', text: pausedAll === 1 ? '1 produto pausado (fica no fim da lista).' : pausedAll + ' produtos pausados (ficam no fim da lista).' }));
-      if (paused.length) out.push(el('h3', { class: 'section-title', text: 'Pausados' }), el('div', {}, ...paused.map(p => productRow(p, catalog, afterEdit, false, true))));
+      // v8 R2-20 / v9: aviso no topo; pausados ("Volto logo") juntos no fim e, depois deles, os ocultos do cardápio.
+      const sorted = list0 => list0.sort((a, b) => (a.category_id - b.category_id) || byOrder(a, b));
+      const pausedAll = catalog.products.filter(p => p.active && pausedNow(catalog, p)).length;
+      const paused = sorted(items.filter(p => p.active && pausedNow(catalog, p)));
+      const hidden = sorted(items.filter(p => !p.active));
+      if (pausedAll) out.unshift(el('p', { class: 'a5-warn pause-note', role: 'status', text: (pausedAll === 1 ? '1 produto pausado' : pausedAll + ' produtos pausados') + ': aparecem na loja com "Volto logo" e ficam no fim da lista.' }));
+      if (paused.length) out.push(el('h3', { class: 'section-title', text: 'Pausados (Volto logo)' }), el('div', {}, ...paused.map(p => productRow(p, catalog, afterEdit, false, true))));
+      if (hidden.length) out.push(el('h3', { class: 'section-title', text: 'Ocultos do cardápio' }), el('p', { class: 'muted small', text: 'Não aparecem na loja. Para mostrar de novo, abra o produto e ligue "Mostrar no cardápio".' }), el('div', {}, ...hidden.map(p => productRow(p, catalog, afterEdit, false, true))));
       list.replaceChildren(...(out.length ? out : [DG.empty('Nenhum produto encontrado.')]));
     };
     search.addEventListener('input', () => { st.search = search.value; paint(); });
@@ -132,14 +147,17 @@
     DG.sheet(c ? 'Editar categoria' : 'Nova categoria', (body, close) => {
       const name = el('input', { type: 'text', maxlength: 60, value: c ? c.name : '' });
       const order = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: String(c ? c.sort_order : Math.max(-1, ...catalog.categories.map(x => x.sort_order)) + 1) });
-      const state = { active: c ? c.active : true, icon: c && iconOf(catalog, c.icon) ? c.icon : null };
+      const state = { active: c ? c.active : true, paused: c ? !!c.paused : false, icon: c && iconOf(catalog, c.icon) ? c.icon : null };
       body.append(
         el('label', { class: 'field' }, el('span', { text: 'Nome' }), name),
         el('div', { class: 'field' }, el('span', { text: 'Ícone (aparece animado na loja)' }), iconPicker(catalog, state)),
         el('label', { class: 'field' }, el('span', { text: 'Ordem (menor aparece primeiro)' }), order),
-        el('div', { class: 'card row between' }, el('strong', { text: 'Visível no cardápio' }), DG.switchEl(state.active, 'Categoria visível', async next => { state.active = next; return true; })),
+        el('div', { class: 'card row between' }, el('div', {}, el('strong', { text: 'À venda' }), el('p', { class: 'muted small', text: 'Desligue para pausar: os produtos aparecem com "Volto logo" e não podem ser pedidos.' })),
+          DG.switchEl(!state.paused, 'Categoria à venda', async next => { state.paused = !next; return true; })),
+        el('div', { class: 'card row between' }, el('div', {}, el('strong', { text: 'Mostrar no cardápio' }), el('p', { class: 'muted small', text: 'Desligue para ocultar de vez: a categoria e os produtos somem da loja.' })),
+          DG.switchEl(state.active, 'Categoria visível no cardápio', async next => { state.active = next; return true; })),
         el('button', { class: 'btn primary block', type: 'button', text: 'Salvar', on: { click: async () => {
-          const payload = { name: name.value, sort_order: Number(order.value) || 0, active: state.active, icon: state.icon };
+          const payload = { name: name.value, sort_order: Number(order.value) || 0, active: state.active, paused: state.paused, icon: state.icon };
           if (c) payload.id = c.id;
           if (await DG.run(() => DG.api('category_save', { body: payload }), 'Categoria salva.')) { close(); reload(); }
         } } }));
@@ -154,8 +172,8 @@
         many ? DG.dragHandle(c.name) : null,
         iconImg(iconOf(catalog, c.icon), 32),
         el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editCategory(c, reload, catalog) } },
-          el('strong', { class: 'wrap', text: c.name }), el('p', { class: 'muted small', text: count + ' produto(s)' + (c.active ? '' : ' - pausada') })),
-        DG.switchEl(c.active, 'Categoria ' + c.name + ' visível', async next => !!(await DG.run(() => DG.api('category_save', { body: { id: c.id, active: next } }), 'Categoria ' + c.name + (next ? ' visível de novo' : ' pausada'))) && ((c.active = next), true))));
+          el('strong', { class: 'wrap', text: c.name }), el('p', { class: 'muted small', text: count + ' produto(s)' + (c.paused ? ' - pausada (Volto logo)' : '') + (c.active ? '' : ' - oculta do cardápio') })),
+        DG.switchEl(!c.paused, 'Categoria ' + c.name + ' à venda', async next => !!(await DG.run(() => DG.api('category_save', { body: { id: c.id, paused: !next } }), 'Categoria ' + c.name + (next ? ' à venda de novo' : ' pausada: os produtos aparecem com "Volto logo"'))) && ((c.paused = !next), true))));
     }));
     if (many) DG.sortable(rows, { apply: ids => applyOrder(catalog.categories, ids), save: ids => saveOrder({ type: 'categories', ids }) });
     box.replaceChildren(many ? el('p', { class: 'muted small sort-hint', text: 'Para mudar a ordem, arraste a alça de pontinhos de cada categoria (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }) : null,

@@ -247,6 +247,10 @@ alter table products add column if not exists paused boolean not null default fa
 -- OBSOLETO (v3 D6): products.pause_label, settings 'default_pause_label', ingredient_pause_batches.pause_label e ingredient_pause_items.prev_pause_label.
 -- A etiqueta da pausa agora é fixa (a API só informa paused: true). As colunas e a chave continuam no banco, mas ninguém lê nem grava.
 alter table products add column if not exists pause_label text;
+-- v9 pausa (scripts/migracoes/migrate-2026-12-10-v9-pausa.js): "Pausar" = "Volto logo" (paused) e "Ocultar do cardápio" = active.
+-- categories.paused: os produtos da categoria aparecem com "Volto logo". product_complements.essential: "Se faltar, pausar o produto".
+alter table categories add column if not exists paused boolean not null default false;
+alter table product_complements add column if not exists essential boolean not null default false;
 create table if not exists store_hours (
      id serial primary key,
      weekday smallint not null check (weekday between 0 and 6),

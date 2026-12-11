@@ -7,35 +7,29 @@ const scheduling = require('./_lib/scheduling'); // v4 N10: encomenda com data m
 const showcase = require('./_lib/showcase'); // v4 N11: selo "Mais pedido" e prazo de entrega
 const { publicInstagramUrl } = require('./_lib/gifts'); // A6-02: link do Instagram (validado)
 const { iconInfo } = require('./_lib/category-icons'); // v5: ícone ilustrado da categoria
+const { autoPauseReason, sqlFlag } = require('./_lib/pause'); // v9: "Volto logo" automático e categoria pausada
 // Produto sem preço e sem tamanho disponível: aparece, mas não pode ir para o carrinho (o pedido recusaria no fim).
 const NO_PRICE_LABEL = 'Consulte pelo WhatsApp';
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Método não permitido' });
   try {
-    const rows = await sql`
+    // v9: categoria pausada (categories.paused) deixa os produtos dela em "Volto logo"; categoria/produto oculto (active) some.
+    const rows = await sql.query(`
       select c.id category_id, c.name category_name, c.sort_order category_order, c.icon category_icon,
-             p.id, p.name, p.description, p.price_cents, p.image_path, p.sort_order, p.paused
+             p.id, p.name, p.description, p.price_cents, p.image_path, p.sort_order, p.paused, ${sqlFlag('c', 'paused')} as category_paused
       from categories c join products p on p.category_id = c.id
       where c.active and p.active order by c.sort_order, c.id, p.sort_order, p.name
-    `;
+    `);
     // Ordem dos complementos: tipo, ordem definida no painel (arrastar), nome. A coluna sort_order vem da migração
     // migrate-2026-11-20-copo-v2-ordem.js. Se ela ainda não existe (deploy antes da migração), cai na ordem antiga em vez de derrubar a loja.
+    // v9: complemento pausado em todos (complements.active = false) aparece como indisponível, igual ao pausado só no produto.
+    const linkCols = `pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, (pc.paused or not c.active) as paused, ${sqlFlag('pc', 'essential')} as essential`;
     let links;
     try {
-      links = await sql`
-        select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, pc.paused
-        from product_complements pc
-        join complements c on c.id = pc.complement_id and c.active
-        order by c.kind, pc.sort_order, c.name
-      `;
+      links = await sql.query(`select ${linkCols} from product_complements pc join complements c on c.id = pc.complement_id order by c.kind, pc.sort_order, c.name`);
     } catch (error) {
       if (!error || error.code !== '42703') throw error; // 42703 = coluna inexistente
-      links = await sql`
-        select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, pc.paused
-        from product_complements pc
-        join complements c on c.id = pc.complement_id and c.active
-        order by c.kind, c.name
-      `;
+      links = await sql.query(`select ${linkCols} from product_complements pc join complements c on c.id = pc.complement_id order by c.kind, c.name`);
     }
     // Configurações da loja (painel /admin). Valores padrão se a chave ainda não existir.
     const settingRows = await sql`select key, value from settings where key in ('store_address', 'delivery_fee_cents', 'store_paused', 'store_paused_message', 'instagram_url')`;
@@ -61,8 +55,9 @@ module.exports = async (req, res) => {
     for (const g of groupRows) {
       (groupsByProduct[g.product_id] ||= []).push({ id: g.id, key: g.key, label: g.label, minChoices: g.min_choices, maxChoices: g.max_choices });
     }
-    const byProduct = {};
+    const byProduct = {}, linksByProduct = {};
     for (const l of links) {
+      (linksByProduct[l.product_id] ||= []).push({ name: l.name, kind: l.kind, group_id: l.group_id, available: !l.paused, essential: l.essential });
       // D5 (v3): complemento pausado aparece com unavailable: true (o pedido continua recusando); antes era escondido.
       const comp = { id: l.id, name: l.name, priceCents: l.price_cents, kind: l.kind, maxQuantity: l.max_quantity, groupId: l.kind === 'size' ? null : l.group_id };
       if (l.paused) comp.unavailable = true;
@@ -74,7 +69,9 @@ module.exports = async (req, res) => {
       if (!category) { category = { id: row.category_id, name: row.category_name, icon: iconInfo(row.category_icon), products: [] }; categories.push(category); }
       const product = { id: row.id, name: row.name, description: row.description, priceCents: row.price_cents, imagePath: row.image_path, complements: byProduct[row.id] || [], groups: groupsByProduct[row.id] || [], best_seller: best.has(row.id) };
       // D6 (v3): pausado = só a flag (a etiqueta é fixa, definida pela loja no front). Aparece, mas não pode ser pedido.
-      if (row.paused) { product.unavailable = true; product.paused = true; }
+      // v9: também em "Volto logo" com a categoria pausada ou sem o essencial (etapa obrigatória vazia / complemento essencial em falta).
+      const rawGroups = (groupsByProduct[row.id] || []).map(g => ({ id: g.id, label: g.label, min_choices: g.minChoices }));
+      if (row.paused || row.category_paused || autoPauseReason(linksByProduct[row.id], rawGroups)) { product.unavailable = true; product.paused = true; }
       else if (row.price_cents === null && !product.complements.some(c => c.kind === 'size' && !c.unavailable)) { product.unavailable = true; product.label = NO_PRICE_LABEL; }
       category.products.push(product);
     }
