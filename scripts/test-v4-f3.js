@@ -365,7 +365,7 @@ const row = async id => (await Q('select payment_status, payment_method, payment
     await t('retirada: itens (nome, tamanho, quantidade) e endereço da loja; nada de preço, telefone ou id', async () => {
       const r = await track({ t: ra.body.tracking_token });
       assert.equal(r.status, 200);
-      assert.deepEqual(r.body.items, [{ name: `${P} F3 Doce`, size: null, qty: 2, reward: false }]);
+      assert.deepEqual(r.body.items, [{ name: `${P} F3 Doce`, size: null, qty: 2, reward: false, extras: [] }]);
       const [st] = await Q(`select value from settings where key = 'store_address'`);
       assert.equal(r.body.address_summary, (st && st.value) || ordersLib.STORE_ADDRESS);
       const txt = JSON.stringify(r.body);
@@ -377,7 +377,7 @@ const row = async id => (await Q('select payment_status, payment_method, payment
         address_district = 'Centro ZZ', address_city = 'Cidade ZZ' where id = $1`, [o.id]);
       const r = await track({ t: o.token });
       assert.equal(r.body.address_summary, 'Centro ZZ, Cidade ZZ');
-      assert.deepEqual(r.body.items, [{ name: `${P} Doce`, size: 'Médio', qty: 2, reward: false }]);
+      assert.deepEqual(r.body.items, [{ name: `${P} Doce`, size: 'Médio', qty: 2, reward: false, extras: [] }]);
       const txt = JSON.stringify(r.body);
       assert.ok(!txt.includes('Secreta') && !txt.includes('999') && !txt.includes('apto'));
       await Q(`update orders set address_district = null, address_city = null where id = $1`, [o.id]);
@@ -385,7 +385,7 @@ const row = async id => (await Q('select payment_status, payment_method, payment
     });
     await t('publicItems e addressSummary (puros): prêmio marcado, quantidade inválida vira 1, só cidade', async () => {
       assert.deepEqual(ordersLib.publicItems([{ name: 'Brinde', qty: 1, reward: true, reward_id: 3, points_cost: 60, unit_total_cents: 0 }, null, { qty: 'x' }]),
-        [{ name: 'Brinde', size: null, qty: 1, reward: true }, { name: 'Item', size: null, qty: 1, reward: false }]);
+        [{ name: 'Brinde', size: null, qty: 1, reward: true, extras: [] }, { name: 'Item', size: null, qty: 1, reward: false, extras: [] }]);
       assert.equal(ordersLib.addressSummary({ delivery_method: 'delivery', address_district: '', address_city: 'Cidade' }), 'Cidade');
       assert.equal(ordersLib.addressSummary({ delivery_method: 'pickup', address: 'qualquer' }, 'Loja X'), 'Loja X');
     });

@@ -97,14 +97,7 @@
     $('t-total').textContent = Number.isInteger(d.total_cents) ? brl(d.total_cents) : '';
     // v4 F3: itens (nome, tamanho, quantidade) e endereço resumido (bairro e cidade; na retirada, o endereço da loja).
     var items = Array.isArray(d.items) ? d.items.filter(function (i) { return i && typeof i.name === 'string' && Number.isInteger(i.qty); }).slice(0, 30) : [];
-    var ul = $('t-items');
-    ul.replaceChildren();
-    items.forEach(function (i) {
-      var li = document.createElement('li');
-      li.textContent = i.qty + 'x ' + i.name + (typeof i.size === 'string' && i.size ? ' (' + i.size + ')' : '');
-      if (i.reward === true) { var tag = document.createElement('span'); tag.className = 'reward-tag'; tag.textContent = ' · prêmio do Clube'; li.append(tag); }
-      ul.append(li);
-    });
+    paintItems(items);
     $('t-items-row').hidden = !items.length;
     var addr = typeof d.address_summary === 'string' ? d.address_summary.trim() : '';
     $('t-addr-label').textContent = pickup ? 'Retirada em' : 'Entrega em';
@@ -130,6 +123,49 @@
     // v4 U-08: o WhatsApp da página já leva o código do pedido.
     var num = String(window.WHATSAPP_NUMBER || '').replace(/\D/g, '');
     if (num && d.public_code) $('t-wa').href = 'https://wa.me/' + num + '?text=' + encodeURIComponent('Olá! Tenho uma dúvida sobre o meu pedido ' + d.public_code + '.');
+  }
+
+  /* v9: o que foi escolhido no copo, por etapa (Brigadeiro, Recheio, Fruta, Topping), como no carrinho. A etapa de cada sabor
+     vem do grupo do cardápio (/api/menu, uma vez); sem ele, do prefixo do nome. Outros itens: "Adicionais: ...". */
+  var etapasMenu = null, etapasPedido = false, lastItems = [];
+  function paintItems(items) {
+    lastItems = items;
+    var ul = $('t-items');
+    ul.replaceChildren();
+    items.forEach(function (i) {
+      var li = document.createElement('li');
+      li.textContent = i.qty + 'x ' + i.name + (typeof i.size === 'string' && i.size ? ' (' + i.size + ')' : '');
+      if (i.reward === true) { var tag = document.createElement('span'); tag.className = 'reward-tag'; tag.textContent = ' · prêmio do Clube'; li.append(tag); }
+      extrasLines(i).forEach(function (t) { var s = document.createElement('span'); s.className = 'ti-etapa'; s.textContent = t; li.append(s); });
+      ul.append(li);
+    });
+    if (items.some(function (i) { return Array.isArray(i.extras) && i.extras.length; })) loadEtapas();
+  }
+  function extrasLines(i) {
+    var ex = Array.isArray(i.extras) ? i.extras.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 30) : [];
+    if (!ex.length) return [];
+    var map = etapasMenu && etapasMenu[i.name];
+    var g = window.CopoEtapas ? CopoEtapas.agrupar(ex, map ? function (n) { return map[n] || null; } : null) : null;
+    return g ? g.map(function (e) { return e.titulo + ': ' + e.itens.join(', '); }) : ['Adicionais: ' + ex.join(', ')];
+  }
+  function loadEtapas() {
+    if (etapasPedido || !window.CopoEtapas) return;
+    etapasPedido = true;
+    fetch('/api/menu').then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+      if (!m || !Array.isArray(m.categories)) return;
+      var out = {};
+      m.categories.forEach(function (c) {
+        (c.products || []).forEach(function (p) {
+          var gs = {};
+          (p.groups || []).forEach(function (g) { gs[g.id] = CopoEtapas.etapaDoGrupo((g.key || '') + ' ' + (g.label || '')); });
+          var cm = {};
+          (p.complements || []).forEach(function (x) { if (x.groupId != null && gs[x.groupId]) cm[x.name] = gs[x.groupId]; });
+          out[p.name] = cm;
+        });
+      });
+      etapasMenu = out;
+      paintItems(lastItems);
+    }).catch(function () { /* fica a etapa pelo nome */ });
   }
 
   /* v4 U-01/U-09: Pix pendente. O servidor só manda pix enquanto o pagamento está pendente e o código não venceu. */
