@@ -393,6 +393,17 @@ document.addEventListener('click', e => {
 });
 
 const findProduct = id => menu.flatMap(c => c.products).find(p => p.id === id);
+// v9: etapa de cada adicional pelo grupo do cardápio carregado (sem o cardápio, o CopoEtapas usa o prefixo do nome).
+function etapaNoCardapio(productId) {
+  const p = findProduct(productId);
+  if (!p || !window.CopoEtapas) return null;
+  const groups = new Map((p.groups || []).map(g => [Number(g.id), g]));
+  return nome => {
+    const c = (p.complements || []).find(x => x.name === nome);
+    const g = c && c.groupId != null ? groups.get(Number(c.groupId)) : null;
+    return g ? CopoEtapas.etapaDoGrupo(`${g.key || ''} ${g.label || ''}`) : null;
+  };
+}
 
 document.addEventListener('click', e => {
   const card = e.target.closest('.card[data-pid]');
@@ -819,7 +830,9 @@ function renderCart() {
   }
   document.querySelector('#checkout-btn').hidden = false;
   itemsEl.innerHTML = cart.map((i, idx) => {
-    const comps = [i.size && i.size.name, ...i.extras.map(x => x.qty > 1 ? `${x.name} ×${x.qty}` : x.name)].filter(Boolean).map(esc).join(' • ');
+    const etapas = window.CopoEtapas ? CopoEtapas.agrupar(i.extras, etapaNoCardapio(i.productId)) : null; // v9: copo na ordem de montagem
+    const comps = etapas ? [i.size && esc(i.size.name), ...etapas.map(g => `${esc(g.titulo)}: ${g.itens.map(esc).join(', ')}`)].filter(Boolean).join('<br>')
+      : [i.size && i.size.name, ...i.extras.map(x => x.qty > 1 ? `${x.name} ×${x.qty}` : x.name)].filter(Boolean).map(esc).join(' • ');
     return `
     <div class="cart-item">
       <div class="ci-info">

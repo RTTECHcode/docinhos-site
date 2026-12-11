@@ -165,16 +165,20 @@
   // v8 R5-06: resumo dos itens no cartão (nome e quantidade; extras/camadas do copo em poucas palavras) e "há X min" que se atualiza.
   const extraName = x => String((x && x.name) || x || '').trim();
   function itemLine(i) {
+    const head = (i.qty || 1) + 'x ' + (i.name || 'Item') + (i.size ? ' (' + i.size + ')' : '');
+    // v9: copo com todas as camadas, na ordem de montagem (a Gigi prepara pelo cartão; nada de "+3" escondendo sabor)
+    const etapas = DG.copoEtapas(i);
+    if (etapas) return el('li', {}, head, ...etapas.map(g => el('span', { class: 'ord-etapa', text: g.titulo + ': ' + g.itens.join(', ') })));
     const extras = (Array.isArray(i.extras) ? i.extras : []).map(extraName).filter(Boolean);
     const shown = extras.slice(0, 3).join(', ') + (extras.length > 3 ? ' +' + (extras.length - 3) : '');
-    return (i.qty || 1) + 'x ' + (i.name || 'Item') + (i.size ? ' (' + i.size + ')' : '') + (shown ? ': ' + shown : '');
+    return el('li', { text: head + (shown ? ': ' + shown : '') });
   }
   function itemSummary(o) {
     const list = Array.isArray(o.items) ? o.items.filter(i => i && typeof i === 'object') : [];
     if (!list.length) return null;
     const lines = list.slice(0, 4).map(itemLine);
-    if (list.length > 4) lines.push('+ ' + (list.length - 4) + (list.length - 4 === 1 ? ' item' : ' itens'));
-    return el('ul', { class: 'ord-sum' }, ...lines.map(t => el('li', { text: t })));
+    if (list.length > 4) lines.push(el('li', { text: '+ ' + (list.length - 4) + (list.length - 4 === 1 ? ' item' : ' itens') }));
+    return el('ul', { class: 'ord-sum' }, ...lines);
   }
   function agoText(ts) {
     const min = Math.max(0, Math.floor((Date.now() - Date.parse(ts)) / 60000));
@@ -321,6 +325,8 @@
       st.box = el('div', {}, DG.loading('Carregando pedidos...'));
       view.replaceChildren(el('div', { class: 'row ord-tools' }, searchInput, DG.alerts ? DG.alerts.soundButton() : null), st.box);
       await refresh(false);
+      // v9: o catálogo diz a etapa de cada sabor do copo (cartão e detalhe); sem ele, vale o prefixo do nome
+      if (!DG.state.catalog) DG.loadCatalog().then(() => { if (DG.state.tab === 'orders') renderAll(); }).catch(() => {});
       const dot = $('#orders-dot'); if (dot) dot.hidden = true;
       st.timer = setInterval(async () => {
         if (document.hidden || DG.state.tab !== 'orders' || st.busy.size) return;

@@ -58,12 +58,35 @@
     o.scheduled_label ? el('span', { class: 'pill sched', text: o.scheduled_label }) : null,
     o.gift ? el('span', { class: 'pill gift', text: 'Mimo: ' + o.gift.label }) : null
   ].filter(Boolean);
+  // v9: adicionais do copo por etapa (Brigadeiro, Recheio, Fruta, Topping), pelo grupo do cardápio (DG.state.catalog);
+  // sem o catálogo carregado, pelo prefixo do nome. null = item sem etapas de copo (lista simples, como antes).
+  const etapaMaps = new WeakMap();
+  DG.etapaDe = productId => {
+    const c = DG.state.catalog;
+    if (!c || !Array.isArray(c.links) || !window.CopoEtapas) return null;
+    let byProduct = etapaMaps.get(c);
+    if (!byProduct) {
+      byProduct = new Map();
+      const names = new Map((c.complements || []).map(x => [x.id, x.name]));
+      const groups = new Map((c.groups || []).map(g => [g.id, CopoEtapas.etapaDoGrupo((g.key || '') + ' ' + (g.label || ''))]));
+      for (const l of c.links) {
+        if (l.group_id == null || !groups.get(l.group_id)) continue;
+        if (!byProduct.has(l.product_id)) byProduct.set(l.product_id, new Map());
+        byProduct.get(l.product_id).set(names.get(l.complement_id), groups.get(l.group_id));
+      }
+      etapaMaps.set(c, byProduct);
+    }
+    const m = byProduct.get(productId);
+    return m ? nome => m.get(nome) || null : null;
+  };
+  DG.copoEtapas = i => (window.CopoEtapas && i ? CopoEtapas.agrupar(i.extras, DG.etapaDe(i.product_id)) : null);
   // Itens: prêmio do Clube aparece como "Prêmio do Clube" (não cobra), não como R$ 0,00.
   DG.orderItems = items => (Array.isArray(items) ? items : []).map(i => el('div', { class: 'card' + (i.reward ? ' item-reward' : '') },
     el('div', { class: 'row between' }, el('strong', { class: 'wrap', text: (i.qty || 1) + 'x ' + (i.name || '') }),
       i.reward ? el('span', { class: 'pill club-cost', text: 'Prêmio do Clube' }) : el('span', { text: DG.money((i.unit_total_cents || 0) * (i.qty || 1)) })),
     i.size ? el('p', { class: 'muted small wrap', text: 'Tamanho: ' + i.size }) : null,
-    Array.isArray(i.extras) && i.extras.length ? el('p', { class: 'muted small wrap', text: 'Extras: ' + i.extras.map(x => (x && x.name) || x).join(', ') }) : null,
+    ...(DG.copoEtapas(i) || []).map(g => el('p', { class: 'small wrap ord-etapa', text: g.titulo + ': ' + g.itens.join(', ') })),
+    !DG.copoEtapas(i) && Array.isArray(i.extras) && i.extras.length ? el('p', { class: 'muted small wrap', text: 'Extras: ' + i.extras.map(x => (x && x.name) || x).join(', ') }) : null,
     i.reward && i.points_cost ? el('p', { class: 'muted small', text: 'Trocado por ' + Number(i.points_cost).toLocaleString('pt-BR') + ' pontos' }) : null));
   // Totais: todos os valores vêm do servidor; a tela só mostra.
   DG.orderTotals = o => {
