@@ -18,6 +18,7 @@
  *   CopoModal.precarregar(product, continuar?)   -> Promise (imagens das opções do produto, uma por vez, ocioso)
  *   CopoModal.mount(container, product, { aoFalhar }) -> { update(sel), destroy(), celebrar() } | null
  *     celebrar(): momento "uau" quando as etapas obrigatórias ficam completas (no-op até o motor ter celebrar())
+ *   CopoModal.montarCom(container, product, op, cfg) -> o mesmo desenho com outro mapa (v9: Monte seu açaí)
  */
 (function (root) {
   'use strict';
@@ -162,24 +163,29 @@
   }
   function el(tag, cls, txt) { var d = document.createElement(tag); if (cls) d.className = cls; if (txt) d.textContent = txt; return d; }
 
-  function Instancia(container, product, op) {
+  // cfg (v9): o mesmo desenho serve ao Monte seu açaí (public/acai/acai-modal.js), com outro mapa e outro estado.
+  // Sem cfg, é o copo: mapa do copo, estadoDe deste arquivo, textos e evento do funil de sempre.
+  var CFG_COPO = { mapa: null, estadoDe: function (p, s, o) { return estadoDe(p, s, o); }, vazio: 'Seu copo, ainda vazio.', aria: 'Desenho do seu copo', evento: 'copo_abriu',
+    precarregar: function (p, c) { return precarregar(p, c); } };
+  function Instancia(container, product, op, cfg) {
+    cfg = cfg || CFG_COPO;
     var vivo = true, primeira = true, ordem = {}, seq = 0, ro = null, rt = 0;
     var raiz = el('div', 'cp');
     var palco = el('div', 'cp-palco');
     var cv = el('canvas', 'cp-canvas');
-    var desc = el('p', 'sr-only', 'Seu copo, ainda vazio.');
+    var desc = el('p', 'sr-only', cfg.vazio);
     desc.id = 'cp-desc';
     desc.setAttribute('aria-live', 'polite');
     cv.setAttribute('role', 'img');
-    cv.setAttribute('aria-label', 'Desenho do seu copo');
+    cv.setAttribute('aria-label', cfg.aria);
     cv.setAttribute('aria-describedby', 'cp-desc');
     palco.appendChild(cv);
     raiz.appendChild(palco); raiz.appendChild(desc);
     container.appendChild(raiz);
-    if (root.Funil) root.Funil.evento('copo_abriu'); // v8 R7: medição anônima
+    if (root.Funil && cfg.evento) root.Funil.evento(cfg.evento); // v8 R7: medição anônima
 
     var copo;
-    try { copo = root.CopoV2.criar(cv, { mapa: MAPA }); } catch (e) { raiz.remove(); throw e; }
+    try { copo = root.CopoV2.criar(cv, { mapa: cfg.mapa || MAPA }); } catch (e) { raiz.remove(); throw e; }
 
     function falhou() {
       if (!vivo) return;
@@ -193,7 +199,7 @@
         Object.keys(ordem).forEach(function (id) { if (!sel.extras[id]) delete ordem[id]; });
         var animar = !primeira;
         primeira = false;
-        copo.definir(estadoDe(product, sel, ordem), { animar: animar }).then(function () {
+        copo.definir(cfg.estadoDe(product, sel, ordem), { animar: animar }).then(function () {
           if (!vivo) return;
           var t = copo.descricao();
           if (desc.textContent !== t) desc.textContent = t;
@@ -209,7 +215,7 @@
       ro.observe(palco);
     }
     // Pré-carrega as outras opções do produto (uma por vez, ocioso) depois da abertura do modal.
-    setTimeout(function () { if (vivo) precarregar(product, function () { return vivo; }); }, 400);
+    setTimeout(function () { if (vivo) cfg.precarregar(product, function () { return vivo; }); }, 400);
 
     function destroy() {
       if (!vivo) return;
@@ -229,6 +235,14 @@
     LAYER_ORDER: LAYER_ORDER, normalize: normalize, classifyGroup: classifyGroup, classifyItem: classifyItem,
     stripPrefix: stripPrefix, rotulo: rotulo, tituloCurto: tituloCurto, sortGroups: sortGroups, idDe: idDe, tamanhoDe: tamanhoDe, eligible: eligible,
     estadoDe: estadoDe, fotoDe: fotoDe, precarregar: precarregar,
+    // v9: desenho ao vivo com outro mapa (Monte seu açaí). cfg = { mapa, estadoDe(product, sel, ordem), precarregar(product, continuar),
+    // vazio, aria, evento }. Mesmas garantias do mount: null se o navegador não suporta; aoFalhar() se quebrar depois.
+    montarCom: function (container, product, op, cfg) {
+      try {
+        if (!container || !suportado() || !cfg || !cfg.mapa) return null;
+        return Instancia(container, product, op, cfg);
+      } catch (e) { return null; }
+    },
     mount: function (container, product, op) {
       try {
         if (!container || !suportado() || !eligible(product)) return null;

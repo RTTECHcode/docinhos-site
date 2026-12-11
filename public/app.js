@@ -26,7 +26,8 @@ let sel = { size: null, extras: {} };
 let copoVivo = null; // copo ao vivo v2: desenho do "Monte seu copo" no modal do produto (public/copo/copo-modal.js); null = sem desenho
 let pmCompleto = null; // v8 R2-10: etapas obrigatórias completas? (null = ainda não medido; só a transição incompleto -> completo celebra)
 let pmEtapa = 0; // v8 bancada: etapa aberta no "Monte seu copo" (índice em pmGroups)
-let pmGroups = []; // grupos de escolha do produto aberto: { id, label, min, max, opts[] }
+let pmGroups = []; // grupos de escolha do produto aberto: { id, label, min, max, opts[] } (+ pool nas etapas do açaí)
+let pmArte = null; // v9: módulo da bancada do produto aberto (CopoModal ou AcaiModal); null = lista simples
 
 const brl = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
@@ -423,6 +424,12 @@ function openProduct(id, opener) {
   // brigadeiro, recheio, fruta, complementos, topping (recheio sempre antes da fruta). Outros produtos: ordem do painel.
   const comCopo = !!(window.CopoModal && CopoModal.eligible(activeProduct));
   if (comCopo) pmGroups = CopoModal.sortGroups(pmGroups);
+  // v9: "Monte seu açaí": mesma bancada e mesmo desenho. O grupo único de complementos vira etapas (frutas, crocantes,
+  // coberturas) só na tela: cada etapa tem g.pool, e o limite que vale é o total do grupo (o servidor confere o mesmo).
+  const comAcai = !comCopo && !!(window.AcaiModal && AcaiModal.eligible(activeProduct));
+  if (comAcai) pmGroups = AcaiModal.dividir(pmGroups);
+  const bancada = comCopo || comAcai;
+  pmArte = comCopo ? CopoModal : comAcai ? AcaiModal : null;
   const grouped = new Set(pmGroups.flatMap(g => g.opts.map(o => o.id)));
   const loose = extras.filter(c => !grouped.has(c.id));
 
@@ -443,28 +450,30 @@ function openProduct(id, opener) {
           </div>`).join('')}
         ${firstSize ? '' : '<p class="group-error" role="alert">Todos os tamanhos estão indisponíveis no momento.</p>'}
       </div>` : ''}
-    ${comCopo ? `<div class="bancada">
-      <div class="etapas" role="group" aria-label="Etapas do copo">${pmGroups.map((g, i) => `
-        <button type="button" class="etapa" data-etapa="${i}"><span class="etapa-n" aria-hidden="true">${i + 1}</span><span class="etapa-nome">${esc(CopoModal.tituloCurto(g.label))}</span><span class="etapa-conta" data-econta="${g.id}">0/${g.max}</span></button>`).join('')}</div>
+    ${bancada ? `<div class="bancada">
+      <div class="etapas" role="group" aria-label="Etapas do ${comAcai ? 'açaí' : 'copo'}">${pmGroups.map((g, i) => `
+        <button type="button" class="etapa" data-etapa="${i}"><span class="etapa-n" aria-hidden="true">${i + 1}</span><span class="etapa-nome">${esc(pmArte.tituloCurto(g.label))}</span><span class="etapa-conta" data-econta="${g.id}">0/${g.max}</span></button>`).join('')}</div>
       <div class="pm-copo" id="pm-copo"></div>` : ''}
     ${pmGroups.map(g => `
       <div class="comp-group choice-group" data-gid="${g.id}" role="group" aria-labelledby="gt-${g.id}">
         <div class="group-head"><h4 id="gt-${g.id}" tabindex="-1">${esc(g.label)}</h4><span class="group-count" data-gcount aria-live="polite">0/${g.max}</span></div>
+        ${g.pool ? `<p class="hint" data-pool-hint>${pmPoolTexto(g.pool, 0)}</p>` : `
         <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) + ' · obrigatório' : `Até ${g.max} · opcional`}</p>
+        `}
         <p class="group-error" data-gerr role="alert" hidden></p>
-        <div class="chips${comCopo ? ' chips-foto' : ''}">
+        <div class="chips${bancada ? ' chips-foto' : ''}">
           ${g.opts.map(o => {
-            // v8 bancada: no "Monte seu copo" cada opção é um potinho, com o seletor e o valor que ela soma lado a lado
-            const foto = comCopo ? CopoModal.fotoDe(CopoModal.classifyItem(o.name, g.label), o.name) : null;
+            // v8 bancada: no "Monte seu copo" (e no açaí, v9) cada opção é um potinho, com o seletor e o valor que ela soma lado a lado
+            const foto = bancada ? pmArte.fotoDe(pmArte.classifyItem(o.name, g.label), o.name) : null;
             return `
             <label class="chip${o.unavailable ? ' is-unavailable' : ''}${foto ? ' chip-com-foto' : ''}">
               <input type="checkbox" data-opt="${o.id}" data-opt-group="${g.id}" aria-disabled="${o.unavailable ? 'true' : 'false'}" ${o.unavailable ? 'disabled' : ''}>
-              <span class="chip-text">${foto ? `<img class="chip-pote" src="${esc(foto.src)}" alt="" width="92" height="80" decoding="async">` : ''}<span class="chip-name">${esc(stripPrefix(o.name))}</span>${o.unavailable ? '<span class="unavail-tag">Indisponível</span>' : comCopo ? `<span class="chip-linha"><span class="chip-sel" aria-hidden="true"></span>${priceTag(o)}</span>` : priceTag(o)}</span>
+              <span class="chip-text">${foto ? `<img class="chip-pote" src="${esc(foto.src)}" alt="" width="92" height="80" decoding="async">` : ''}<span class="chip-name">${esc(stripPrefix(o.name))}</span>${o.unavailable ? '<span class="unavail-tag">Indisponível</span>' : bancada ? `<span class="chip-linha"><span class="chip-sel" aria-hidden="true"></span>${priceTag(o)}</span>` : priceTag(o)}</span>
             </label>`;
           }).join('')}
         </div>
       </div>`).join('')}
-    ${comCopo ? '</div>' : ''}
+    ${bancada ? '</div>' : ''}
     ${loose.length ? `
       <div class="comp-group">
         <h4>${pmGroups.length ? 'Outros complementos' : 'Complementos'}</h4>
@@ -483,11 +492,11 @@ function openProduct(id, opener) {
     <button type="button" class="pm-mais" id="pm-mais" hidden><span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="pm-total-row"><span>Total</span><span id="pm-total"></span></div>
     ${paused ? '<p class="pm-paused-note" id="pm-paused-note">Volto logo! Este doce não pode ser pedido no momento, mas volta em breve. Você pode escolher outro no cardápio.</p>' : ''}
-    ${comCopo ? '<div class="pm-passos"><button type="button" class="button pm-voltar" id="pm-voltar" hidden>Voltar</button><button type="button" class="button primary" id="pm-prox" hidden></button>' : ''}
+    ${bancada ? '<div class="pm-passos"><button type="button" class="button pm-voltar" id="pm-voltar" hidden>Voltar</button><button type="button" class="button primary" id="pm-prox" hidden></button>' : ''}
     <button type="button" class="button primary full" id="pm-add" ${paused ? 'disabled aria-describedby="pm-paused-note"' : sizes.length && !firstSize ? 'disabled' : ''}>${paused ? 'Indisponível no momento' : 'Adicionar'}</button>
-    ${comCopo ? '</div>' : ''}</div>`;
+    ${bancada ? '</div>' : ''}</div>`;
   // Copo ao vivo v2: é só desenho; se não montar (ou falhar depois), a foto do produto volta e o modal segue como antes (V8).
-  const copoHost = comCopo ? document.querySelector('#pm-copo') : null;
+  const copoHost = bancada ? document.querySelector('#pm-copo') : null;
   const painelProduto = document.querySelector('#product-modal .modal-panel');
   const fotoProduto = document.querySelector('#product-modal-body .pm-photo');
   const semCopo = () => {
@@ -497,7 +506,8 @@ function openProduct(id, opener) {
     if (copoHost) copoHost.remove();
     pmMostrarEtapa(); // sem o copo, todas as etapas aparecem em lista
   };
-  if (copoHost) copoVivo = CopoModal.mount(copoHost, activeProduct, { aoFalhar: semCopo });
+  if (copoHost) copoVivo = CopoModal.mount(copoHost, activeProduct, { aoFalhar: semCopo }); // null no açaí (não tem brigadeiro)
+  if (copoHost && comAcai) copoVivo = AcaiModal.mount(copoHost, activeProduct, { aoFalhar: semCopo }); // v9: mesmo desenho, mapa do açaí
   if (!copoVivo && copoHost) copoHost.remove();
   if (fotoProduto) fotoProduto.hidden = !!copoVivo; // o copo toma o lugar da foto
   // no computador o copo fica numa coluna à esquerda das opções (maior); se não montou, o painel volta ao normal
@@ -561,14 +571,16 @@ function pmMostrarEtapa() {
     if (!b) return;
     if (i === pmEtapa) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     b.classList.toggle('is-ok', n > 0 && n >= g.min);
-    b.querySelector('[data-econta]').textContent = `${n}/${g.max}`;
+    b.querySelector('[data-econta]').textContent = g.pool ? String(n) : `${n}/${g.max}`; // açaí: o total fica na dica da etapa
   });
-  voltar.hidden = !on || pmEtapa === 0;
-  prox.hidden = !on || ultima;
-  add.hidden = on && !ultima;
   const g = pmGroups[pmEtapa], seg = pmGroups[pmEtapa + 1];
+  // v9 açaí: com o total do grupo atingido não há o que escolher nas próximas etapas; o "Adicionar" já aparece
+  const cheio = !!(g && g.pool && pmPoolCount(g.pool) >= g.pool.max);
+  voltar.hidden = !on || pmEtapa === 0;
+  prox.hidden = !on || ultima || cheio;
+  add.hidden = on && !ultima && !cheio;
   if (!on || !g || !seg) return;
-  const nome = x => CopoModal.tituloCurto(x.label);
+  const nome = x => (pmArte || CopoModal).tituloCurto(x.label);
   prox.textContent = !g.min && !groupCount(g) ? `Continuar sem ${nome(g)}` : `Próximo: ${nome(seg)}`;
   prox.setAttribute('aria-disabled', String(groupCount(g) < g.min));
 }
@@ -593,6 +605,7 @@ const PM_AVANCO_MS = 900;
 let pmAvanco = 0;
 function pmAvancarSozinho(g) {
   clearTimeout(pmAvanco);
+  if (g.pool && pmPoolCount(g.pool) >= g.pool.max) return; // açaí: total atingido, fica na etapa (o "Adicionar" aparece)
   const i = pmGroups.indexOf(g);
   if (!pmPorEtapas() || i !== pmEtapa || i >= pmGroups.length - 1 || groupCount(g) < g.max) return;
   pmAvanco = setTimeout(() => { if (activeProduct && pmGroups[pmEtapa] === g && groupCount(g) >= g.max && !closing.has('#product-modal')) pmIrPara(i + 1); }, PM_AVANCO_MS);
@@ -619,21 +632,32 @@ function pmAvisarFalta(g) {
 }
 const priceTag = c => c.priceCents ? `<span class="comp-price">+ ${brl(c.priceCents)}</span>` : ''; // v5: item sem valor mostra só o nome (sem "sem custo")
 const groupCount = g => g.opts.reduce((n, o) => n + (sel.extras[o.id] ? 1 : 0), 0);
+// v9 açaí: etapas do mesmo grupo dividem o limite (pool.max); a conta e a dica mostram o total escolhido.
+const pmPoolCount = pool => pool.grupos.reduce((n, x) => n + groupCount(x), 0);
+function pmPoolTexto(pool, n) {
+  if (!n) return `Até ${pool.max} no total, somando as etapas · opcional`;
+  return n >= pool.max ? `${pool.max} de ${pool.max} escolhidos · completo` : `${n} de ${pool.max} escolhidos · pode mais ${pool.max - n}`;
+}
 function groupRoot(g) { return document.querySelector(`[data-gid="${g.id}"]`); }
 function refreshGroup(g) {
+  (g.pool ? g.pool.grupos : [g]).forEach(refreshUmGrupo);
+  pmMostrarEtapa();
+  updatePmTotal(); // Q3: o botão Adicionar acompanha os mínimos de cada etapa
+}
+function refreshUmGrupo(g) {
   const root = groupRoot(g);
   if (!root) return;
-  const n = groupCount(g);
-  const full = n >= g.max;
-  root.querySelector('[data-gcount]').textContent = `${n}/${g.max}`;
-  pmMostrarEtapa();
+  const n = groupCount(g), total = g.pool ? pmPoolCount(g.pool) : n;
+  const full = n >= g.max || (!!g.pool && total >= g.pool.max);
+  root.querySelector('[data-gcount]').textContent = g.pool ? `${total}/${g.pool.max}` : `${n}/${g.max}`;
+  const dica = root.querySelector('[data-pool-hint]');
+  if (dica) dica.textContent = pmPoolTexto(g.pool, total);
   root.classList.toggle('is-full', full);
   root.classList.remove('invalid');
   const err = root.querySelector('[data-gerr]');
   err.hidden = true;
   err.textContent = '';
   root.querySelectorAll('[data-opt]').forEach(i => i.setAttribute('aria-disabled', String(full && !i.checked)));
-  updatePmTotal(); // Q3: o botão Adicionar acompanha os mínimos de cada etapa
 }
 
 function pmTotalCents() {
@@ -708,9 +732,14 @@ document.addEventListener('click', e => {
     if (!g) return;
     // opt.checked já é o NOVO estado; groupCount ainda não conta esta opção
     if (opt.checked && groupCount(g) >= g.max) { e.preventDefault(); return; } // limite do grupo
+    if (opt.checked && g.pool && pmPoolCount(g.pool) >= g.pool.max) { e.preventDefault(); return; } // açaí: limite total do grupo
     if (opt.checked) sel.extras[Number(opt.dataset.opt)] = 1; else delete sel.extras[Number(opt.dataset.opt)];
     refreshGroup(g); // já chama updatePmTotal()
     pmAvancarSozinho(g);
+    if (opt.checked && g.pool && pmPoolCount(g.pool) >= g.pool.max && !REDUCED.matches) { // açaí completo: o "Adicionar" pulsa uma vez
+      const add = document.querySelector('#pm-add');
+      if (add) { add.classList.remove('pm-pulso'); void add.offsetWidth; add.classList.add('pm-pulso'); }
+    }
     if (opt.checked) {
       if (navigator.vibrate) { try { navigator.vibrate(10); } catch (_) { /* sem vibração (iPhone) */ } } // v8 R2-11
     }

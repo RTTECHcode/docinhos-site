@@ -38,6 +38,8 @@
   //  sombra   opacidade da sombra de cada peça (separa uma da outra)
   //  escorre  comprimento do escorrido da calda pela parede (o escorrido nunca passa de 30% da altura da faixa do topo)
   var VIS = { fileira: 36, peca: 1.62, passo: 0.62, sombra: 0.3, escorre: 0.5 };
+  // Monte seu açaí (v9): 3ª, 4ª e 5ª cobertura no topo: [deslocamento x (fração do raio), y (fração do raio achatado), tamanho].
+  var CALDA_EXTRA = [[-0.36, 0.25, 0.42], [0.38, 0.15, 0.4], [0.02, -0.45, 0.36]];
 
   // ---------- utilidades ----------
   function rng(seed) {
@@ -202,7 +204,7 @@
       f.i = i;
     });
     var nivel = faixas.length ? g.cheio : g.yBi;
-    var m = { g: g, faixas: faixas, nivel: nivel, toppings: tops, cp: cp, estado: estado };
+    var m = { g: g, faixas: faixas, nivel: nivel, toppings: tops, cp: cp, estado: estado, pecasNoTopo: !!mapa.pecasNoTopo };
     // As peças entram em pecasBorda: o motor desenha todos os cremes primeiro e as peças por cima, sem cortar na divisa.
     faixas.forEach(function (f, i) {
       f.pecasBorda = { dono: f.tipo === 'pecas' ? f.chave : null, lista: pecasDaFaixa(g, f, faixas[i - 1]) };
@@ -277,7 +279,8 @@
     var g = m.g, L = m.nivel, rx = g.ihw(L), ry = rx * K;
     var caldas = m.toppings.filter(function (t) { return t.def.tipo === 'calda'; });
     var ult = m.faixas[m.faixas.length - 1], b = ult && ult.fundo;
-    if (!caldas.length && b) caldas = [{ id: 'brig-' + b.id, def: { tipo: 'calda', cima: b.def.cima, lado: b.def.lado, cor: b.def.cor, brilho: b.def.brilho } }];
+    // Monte seu açaí (mapa.pecasNoTopo): sem cobertura, as frutas/crocantes da última faixa ficam à mostra no topo.
+    if (!caldas.length && b && !(m.pecasNoTopo && ult.tipo === 'pecas')) caldas = [{ id: 'brig-' + b.id, def: { tipo: 'calda', cima: b.def.cima, lado: b.def.lado, cor: b.def.cor, brilho: b.def.brilho } }];
     var pecasT = m.toppings.filter(function (t) { return t.def.tipo !== 'calda'; });
     var pecas = [];
     if (pecasT.length) {
@@ -461,25 +464,28 @@
           ctx.closePath(); preencher(ctx, d.lado, d.cor, 60, L);
           ctx.restore();
         }
-        // poça
+        // poça. 3ª cobertura em diante (só o Monte seu açaí chega a ter): montinhos menores, um de cada lado. Com 1 ou 2
+        // caldas (o copo) cj = ci e nada muda.
+        var extra = ci >= 2 ? CALDA_EXTRA[(ci - 2) % CALDA_EXTRA.length] : null, cj = extra ? 1 : ci;
+        if (extra) { ctx.save(); ctx.translate(extra[0] * t.rx, extra[1] * t.ry); }
         ctx.save();
         ctx.beginPath();
-        var n = 40, rr = (ci ? 0.62 : 1) * k;
+        var n = 40, rr = (cj ? (extra ? extra[2] : 0.62) : 1) * k;
         for (var j = 0; j <= n; j++) {
-          var a = j / n * Math.PI * 2, w = 1 + (ci ? 0.08 : 0.03) * Math.sin(a * 5 + ci * 2);
-          var px = g.cx + Math.cos(a) * t.rx * rr * w, py = L - 3 - ci * 6 + Math.sin(a) * t.ry * rr * w * 1.05 - (Math.sin(a) < 0 ? 0 : 0);
+          var a = j / n * Math.PI * 2, w = 1 + (cj ? 0.08 : 0.03) * Math.sin(a * 5 + cj * 2);
+          var px = g.cx + Math.cos(a) * t.rx * rr * w, py = L - 3 - cj * 6 + Math.sin(a) * t.ry * rr * w * 1.05 - (Math.sin(a) < 0 ? 0 : 0);
           if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py);
         }
         ctx.closePath();
-        preencher(ctx, d.cima, d.cor, g.cx + ci * 50, L, TEX, TEX * 0.42);
+        preencher(ctx, d.cima, d.cor, g.cx + cj * 50, L, TEX, TEX * 0.42);
         // montinho: segunda elipse mais alta (cobertura acima do aro)
-        ctx.beginPath(); ctx.ellipse(g.cx - t.rx * 0.04, L - 3 - t.ry * 0.55 - ci * 6, t.rx * 0.7 * rr, t.ry * 1.05 * rr, 0, 0, Math.PI * 2);
-        preencher(ctx, d.cima, d.cor, g.cx + 31 + ci * 50, L - 9, TEX, TEX * 0.42);
+        ctx.beginPath(); ctx.ellipse(g.cx - t.rx * 0.04, L - 3 - t.ry * 0.55 - cj * 6, t.rx * 0.7 * rr, t.ry * 1.05 * rr, 0, 0, Math.PI * 2);
+        preencher(ctx, d.cima, d.cor, g.cx + 31 + cj * 50, L - 9, TEX, TEX * 0.42);
         var dg = ctx.createLinearGradient(0, L - t.ry * 1.8, 0, L + t.ry);
         dg.addColorStop(0, 'rgba(255,255,255,0.16)'); dg.addColorStop(0.6, 'rgba(0,0,0,0)'); dg.addColorStop(1, 'rgba(0,0,0,0.18)');
         ctx.fillStyle = dg; ctx.fill();
         // reflexo de brilho no montinho
-        var hy = L - 3 - t.ry * 0.55 - ci * 6;
+        var hy = L - 3 - t.ry * 0.55 - cj * 6;
         ctx.save(); ctx.lineCap = 'round';
         ctx.strokeStyle = rgba(d.brilho, 0.35); ctx.lineWidth = 7;
         ctx.beginPath(); ctx.ellipse(g.cx - t.rx * 0.04, hy, t.rx * 0.6 * rr, t.ry * 0.8 * rr, 0, Math.PI * 1.12, Math.PI * 1.55); ctx.stroke();
@@ -489,11 +495,11 @@
         ctx.restore();
         ctx.beginPath();
         for (var j2 = 0; j2 <= n; j2++) {
-          var a2 = j2 / n * Math.PI * 2, w2 = 1 + (ci ? 0.08 : 0.03) * Math.sin(a2 * 5 + ci * 2);
-          var px2 = g.cx + Math.cos(a2) * t.rx * rr * w2, py2 = L - 3 - ci * 6 + Math.sin(a2) * t.ry * rr * w2 * 1.05;
+          var a2 = j2 / n * Math.PI * 2, w2 = 1 + (cj ? 0.08 : 0.03) * Math.sin(a2 * 5 + cj * 2);
+          var px2 = g.cx + Math.cos(a2) * t.rx * rr * w2, py2 = L - 3 - cj * 6 + Math.sin(a2) * t.ry * rr * w2 * 1.05;
           if (j2) ctx.lineTo(px2, py2); else ctx.moveTo(px2, py2);
         }
-        ctx.ellipse(g.cx - t.rx * 0.04, L - 3 - t.ry * 0.55 - ci * 6, t.rx * 0.7 * rr, t.ry * 1.05 * rr, 0, 0, Math.PI * 2);
+        ctx.ellipse(g.cx - t.rx * 0.04, L - 3 - t.ry * 0.55 - cj * 6, t.rx * 0.7 * rr, t.ry * 1.05 * rr, 0, 0, Math.PI * 2);
         ctx.clip();
         ctx.strokeStyle = rgba(d.brilho, 0.45); ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(g.cx - t.rx * 0.15, L - 4, t.rx * 0.55 * rr, t.ry * 0.5 * rr, 0, Math.PI * 1.08, Math.PI * 1.7); ctx.stroke();
@@ -501,6 +507,7 @@
         gl.addColorStop(0, 'rgba(255,255,255,0.35)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = gl; ctx.fillRect(g.cx - t.rx, L - t.ry * 2, t.rx * 2, t.ry * 3);
         ctx.restore();
+        if (extra) ctx.restore();
       });
     }
     function toppingsPecas(ctx, m, prog) {

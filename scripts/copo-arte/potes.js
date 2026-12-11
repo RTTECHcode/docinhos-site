@@ -1,5 +1,7 @@
 // Gera os potinhos da bancada do "Monte seu copo" (public/images/copo-v2/pote-<camada>-<id>.webp) a partir das MESMAS
 // artes do copo (mapa public/copo/copo-assets-map.js). Mudou uma arte: rode gerar.js e depois este script.
+// v9: também os do "Monte seu açaí" (mapa public/acai/acai-assets-map.js; só os de public/images/acai/: frutas, Nutella e
+// creme de Ovomaltine usam os potinhos do copo).
 //
 // Uso: node scripts/copo-arte/potes.js [filtro] [--folha caminho.png]
 // Precisa de playwright-core e Chrome/Edge (como o gerar.js). Não vai para o deploy.
@@ -8,7 +10,8 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const MAPA = require(path.join(ROOT, 'public', 'copo', 'copo-assets-map.js')).COPO_V2_ASSETS;
-const IMG = path.join(ROOT, 'public', MAPA.base);
+const ACAI = require(path.join(ROOT, 'public', 'acai', 'acai-assets-map.js')).ACAI_ASSETS;
+const MAPAS = [{ mapa: MAPA, gera: () => true }, { mapa: ACAI, gera: f => f.startsWith('acai/') }];
 
 function achar(lista, erro) { for (const t of lista) { try { return require(t); } catch (_) { /* próximo */ } } throw new Error(erro); }
 const { chromium } = achar(['playwright-core', path.join(process.env.LOCALAPPDATA || '', 'gigi-tools', 'node_modules', 'playwright-core')], 'playwright-core não encontrado');
@@ -55,11 +58,11 @@ async function desenhar({ id, camada, d, imgs, topo }) {
     x.restore();
   } else { // recheio e fruta: pote cheio, com um montinho em cima
     const t = 48 / (d.ocupa || 0.7), giro = () => (r() - 0.5) * (d.giroFaixa || 2.6);
-    x.save(); corpo(); x.fillStyle = d.cor; x.fill(); x.clip();
+    x.save(); corpo(); x.fillStyle = d.corPote || d.cor; x.fill(); x.clip();
     for (let l = 0; l < 4; l++) for (let k = -1; k < 6; k++) celula((r() * 99) | 0, 8 + (k + (l & 1) / 2) * 34 + r() * 8, fundo - 8 - l * 25 + r() * 6, t, giro());
     x.restore();
     x.save(); x.beginPath(); x.rect(cx - rx + 4, 0, rx * 2 - 8, yb); x.ellipse(cx, yb, rx - 4, ry - 1, 0, 0, Math.PI); x.clip();
-    boca(); x.fillStyle = d.cor; x.fill();
+    boca(); x.fillStyle = d.corPote || d.cor; x.fill();
     for (const [n, y, l] of [[3, -13, 36], [4, -4, 50], [5, 7, 60]]) for (let k = 0; k < n; k++) celula((r() * 99) | 0, cx - l + k * l * 2 / (n - 1), yb + y + r() * 3, t, giro());
     x.restore();
   }
@@ -78,19 +81,23 @@ async function desenhar({ id, camada, d, imgs, topo }) {
   const filtro = args.filter((a, i) => !a.startsWith('--') && (fi < 0 || i !== fi + 1))[0] || '';
   const b = await chromium.launch({ executablePath: navegador, headless: true });
   const page = await b.newPage({ viewport: { width: 1000, height: 700 } });
-  const url = f => 'data:image/webp;base64,' + fs.readFileSync(path.join(IMG, f)).toString('base64');
-  const feitos = []; let total = 0;
-  for (const camada of MAPA.camadas) for (const [id, d] of Object.entries(MAPA[camada])) {
-    if (!d.pote || (filtro && !d.pote.includes(filtro))) continue;
-    const imgs = {};
-    if (d.pecas) imgs.pecas = url(d.pecas.src); else { imgs.cima = url(d.cima); if (d.lado) imgs.lado = url(d.lado); }
-    const u = await page.evaluate(desenhar, { id, camada, d, imgs, topo: camada === 'topping' ? TOPO[id] : null });
-    const buf = Buffer.from(u.split(',')[1], 'base64');
-    fs.writeFileSync(path.join(IMG, d.pote), buf); feitos.push(d.pote); total += buf.length;
+  const feitos = []; let total = 0, url;
+  for (const { mapa, gera } of MAPAS) {
+    const IMG = path.join(ROOT, 'public', mapa.base);
+    url = f => 'data:image/webp;base64,' + fs.readFileSync(path.join(IMG, f)).toString('base64');
+    for (const camada of mapa.camadas) for (const [id, d] of Object.entries(mapa[camada])) {
+      if (!d.pote || !gera(d.pote) || (filtro && !d.pote.includes(filtro))) continue;
+      const imgs = {};
+      if (d.pecas) imgs.pecas = url(d.pecas.src); else { imgs.cima = url(d.cima); if (d.lado) imgs.lado = url(d.lado); }
+      const u = await page.evaluate(desenhar, { id, camada, d, imgs, topo: mapa === MAPA && camada === 'topping' ? TOPO[id] : null });
+      const buf = Buffer.from(u.split(',')[1], 'base64');
+      fs.writeFileSync(path.join(IMG, d.pote), buf); feitos.push(path.join(IMG, d.pote)); total += buf.length;
+    }
   }
+  url = f => 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64');
   console.log(feitos.length, 'potes,', (total / 1024).toFixed(1), 'KB');
   if (folha) {
-    await page.setContent('<body style="margin:8px;background:#fbf1ea;display:flex;flex-wrap:wrap;gap:10px;font:11px sans-serif">' + feitos.map(f => `<figure style="margin:0"><img src="${url(f)}"><figcaption>${f}</figcaption></figure>`).join(''));
+    await page.setContent('<body style="margin:8px;background:#fbf1ea;display:flex;flex-wrap:wrap;gap:10px;font:11px sans-serif">' + feitos.map(f => `<figure style="margin:0"><img src="${url(f)}"><figcaption>${path.basename(f)}</figcaption></figure>`).join(''));
     await page.waitForTimeout(200); await page.screenshot({ path: folha, fullPage: true });
   }
   await b.close();
