@@ -1180,6 +1180,8 @@ button.store-badge[hidden] { display: none; }
 /* K3 (M3): o "x" do produto acompanha a rolagem (antes era absoluto e sumia ao rolar; já era assim na main).
    Fica no mesmo lugar de antes: 14 px do topo e 12 px da direita do painel. */
 #product-modal .modal-close { position: sticky; top: -16px; z-index: 4; display: block; margin: -16px -6px -28px auto; }
+/* v9: no Monte seu copo o "x" grudado sobe para caber na faixa do nome (48 px) e não cobre o nome do potinho da direita */
+#product-modal .pm-lado > .modal-close { top: -29px; }
 /* v8 R2-07: o rodapé fixo não pode esconder opções: degradê acima dele, folga ao rolar até uma opção e respiro no fim da lista */
 #product-modal .modal-panel { scroll-padding-bottom: 130px; }
 .pm-foot { margin-top: 28px; }
@@ -1217,9 +1219,9 @@ button.store-badge[hidden] { display: none; }
    O HTML não muda: a .chip-linha "some" da caixa (display: contents) e a ordem visual vem do CSS.
    Sem foto, fica como antes (bolinha ao lado do preço). Item pausado não tem bolinha: nome e "Indisponível" em cima. */
 .chip-com-foto .chip-linha { display: contents; }
-.chip-com-foto .chip-name { order: 1; }
+.chip-com-foto .chip-name { order: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 2.24em; } /* 2 linhas reservadas (3 crescem): o nome curto encosta no preço */
 .chip-com-foto .comp-price, .chip-com-foto .unavail-tag { order: 2; }
-.chip-com-foto .chip-pote { order: 3; margin-top: 2px; }
+.chip-com-foto .chip-pote { order: 3; margin-top: auto; } /* foto e bolinha descem juntas: fotos alinhadas entre as colunas */
 .chip-com-foto .chip-sel { order: 4; align-self: flex-end; width: 24px; height: 24px; margin: 0 4px 0 0; box-shadow: 0 1px 3px rgba(59, 26, 18, .22); }
 .chip-com-foto input:checked + .chip-text .chip-sel { background-size: 14px; }
 
