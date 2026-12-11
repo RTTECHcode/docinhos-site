@@ -119,6 +119,7 @@ function openModal(id, opts = {}) {
   if (closing.size) { pendingOpen = [id, opts]; return; }
   if (id === '#checkout-modal') window.Funil && Funil.evento('checkout_iniciou'); // v8 R7: medição anônima
   clearTimeout(modal._hideTimer);
+  hideAddedNotice(); // v9: o aviso "Adicionado" ficava por cima do topo do modal
   modal._opener = opts.opener || document.activeElement;
   modalStack.push(id);
   modal._seq = ++modalSeq;
@@ -253,9 +254,14 @@ function renderCats() {
     `<a class="cat-chip${catIconOf(c) ? ' has-ico' : ''}" href="#cat-${c.id}" data-cat="${c.id}">${catIcon(c, i)}${esc(c.name)}</a>`).join('');
   catList.innerHTML = vis.map((c, i) =>
     `<li><a class="cat-item" href="#cat-${c.id}" data-cat="${c.id}">${catIcon(c, i)}<span>${esc(c.name)}</span><span class="cat-count">${c.products.length}</span></a></li>`).join('');
-  catFab.hidden = vis.length === 0;
+  syncCatFab();
   if (vis.length) setActiveCat(vis[0].id);
 }
+// v9: com todas as categorias à vista na barra (desktop), o botão flutuante "Categorias" sobra: só aparece se a barra rola.
+function syncCatFab() {
+  catFab.hidden = !catsEl.children.length || catsEl.scrollWidth <= catsEl.clientWidth + 1;
+}
+window.addEventListener('resize', syncCatFab);
 
 function setActiveCat(id) {
   if (id == null || String(id) === String(activeCat)) return;

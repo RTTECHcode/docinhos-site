@@ -96,6 +96,8 @@ button, input, textarea, select { font-family: inherit; }
   text-decoration: none;
 }
 @media (hover: hover) { .hero-link:hover, .footer-link:hover { text-decoration: underline; } }
+/* v9: no desktop, "Quem somos" alinha com a borda direita do conteúdo da barra do topo (não com a borda da janela) */
+@media (min-width: 700px) { .hero-link { right: max(6px, calc((100% - var(--page)) / 2 + 4px)); } }
 .hero-badge { position: relative; display: inline-grid; place-items: center; width: 147px; height: 147px; }
 .hero-badge::before {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
@@ -866,6 +868,10 @@ body.modal-open .store-badge.open::before, body.modal-open .cat-ico { animation-
 }
 /* com o carrinho visível, o Acompanhe sobe para ficar acima dele (nunca em cima dele) */
 body:has(#cart-fab:not([hidden])) .track-fab { bottom: calc(14px + 52px + 12px + env(safe-area-inset-bottom)); }
+/* v9: espaço no fim da lista para os botões flutuantes (Categorias, carrinho, Acompanhe) não cobrirem o último card */
+body:has(#cat-fab:not([hidden])) #menu, body:has(#cart-fab:not([hidden])) #menu { padding-bottom: 72px; }
+body:has(#track-fab:not([hidden])) #menu { padding-bottom: 96px; }
+body:has(#track-fab:not([hidden])):has(#cart-fab:not([hidden])) #menu { padding-bottom: 160px; }
 
 /* U-01 (v6): aviso discreto de Pix pendente; fica acima do botão Categorias e à esquerda dos botões flutuantes da direita */
 .pix-aviso {
