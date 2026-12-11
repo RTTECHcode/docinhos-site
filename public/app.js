@@ -586,7 +586,7 @@ function pmMostrarEtapa() {
   const g = pmGroups[pmEtapa], seg = pmGroups[pmEtapa + 1];
   if (!on || !g || !seg) return;
   const nome = x => CopoModal.tituloCurto(x.label);
-  prox.textContent = !g.min && !groupCount(g) ? `Continuar sem ${nome(g)}` : `Próximo: ${nome(seg)}`;
+  prox.textContent = !g.min && !groupCount(g) ? `Continuar sem ${nome(g).toLowerCase()}` : `Próximo: ${nome(seg)}`; // v9: "Continuar sem fruta"
   prox.setAttribute('aria-disabled', String(groupCount(g) < g.min));
 }
 // Aviso flutuante "Mais N opções" logo acima do rodapé, enquanto houver opção escondida abaixo dele. O toque rola a lista.
