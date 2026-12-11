@@ -30,7 +30,7 @@ test('N1: preparo "new" depende do pagamento', () => {
 test('N1: demais etapas seguem o preparo (com pagamento aprovado)', () => {
   const cases = [
     ['accepted', 'accepted', 'Pedido aceito'], ['preparing', 'preparing', 'Em preparo'], ['ready', 'ready', 'Pronto'],
-    ['awaiting_delivery', 'awaiting_delivery', 'Saiu para entrega'], ['completed', 'completed', 'Concluído'],
+    ['awaiting_delivery', 'awaiting_delivery', 'Aguardando o entregador'], ['completed', 'completed', 'Concluído'],
     ['delivered', 'completed', 'Concluído']
   ];
   for (const [f, key, label] of cases) assert.deepEqual(ds(f, 'approved'), { key, label }, `preparo ${f}`);

@@ -28,7 +28,7 @@
     { key: 'completed', at: 'completed_at' }
   ];
   // Nomes fixos das etapas da linha do tempo. O rótulo da situação atual vem pronto do servidor (status_label, v4 N1).
-  var STEP_NAMES = { new: 'Pedido recebido', accepted: 'Aceito', preparing: 'Em preparo', ready: 'Pronto', awaiting_delivery: 'Saiu para entrega', completed: 'Concluído' };
+  var STEP_NAMES = { new: 'Pedido recebido', accepted: 'Aceito', preparing: 'Em preparo', ready: 'Pronto', awaiting_delivery: 'Aguardando o entregador', completed: 'Concluído' };
   // status_key -> etapa da linha do tempo (todas as situações de pagamento ficam na primeira etapa).
   var KEY_STEP = { awaiting_payment: 'new', payment_failed: 'new', refunded: 'new', received: 'new', accepted: 'accepted', preparing: 'preparing', ready: 'ready', awaiting_delivery: 'awaiting_delivery', completed: 'completed' };
 

@@ -49,7 +49,7 @@ const statusLabel = (status, method) => {
 const DISPLAY_LABELS = {
   cancelled: 'Cancelado', refunded: 'Pagamento estornado', payment_failed: 'Pagamento não concluído', awaiting_payment: 'Aguardando pagamento',
   received: 'Pedido recebido', accepted: 'Pedido aceito', preparing: 'Em preparo', ready: 'Pronto',
-  awaiting_delivery: 'Saiu para entrega', completed: 'Concluído'
+  awaiting_delivery: 'Aguardando o entregador', completed: 'Concluído'
 };
 function displayStatus(row) {
   const f = normalizeStatus(row.fulfillment_status);
