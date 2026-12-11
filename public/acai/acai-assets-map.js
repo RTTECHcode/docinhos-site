@@ -16,6 +16,7 @@
 (function (root) {
   'use strict';
   var P = function (src, cols, rows) { return { src: src, cols: cols || 5, rows: rows || 2 }; };
+  var T = function (src) { return { src: src, cols: 4, rows: 2 }; };
 
   root.ACAI_ASSETS = {
     base: '/images/',
@@ -46,7 +47,13 @@
       ovomaltine: { nome: 'creme de Ovomaltine', chaves: ['creme de ovomaltine', 'ovomaltine'], pote: 'copo-v2/pote-topping-ovomaltine.webp', tipo: 'calda', cima: 'copo-v2/calda-ovomaltine-cima.webp', escorre: 'copo-v2/calda-ovomaltine-lado.webp', cor: '#9b6936', brilho: '#f0d2a8' },
       // pós: montinho fosco no topo, sem escorrer
       leiteEmPo: { nome: 'leite em pó', chaves: ['leite em po', 'leite ninho'], pote: 'acai/pote-topping-leite-em-po.webp', tipo: 'calda', cima: 'acai/po-leite-cima.webp', cor: '#f6efe0', brilho: '#ffffff' },
-      ovomaltinePo: { nome: 'Ovomaltine em pó', chaves: ['ovomaltine em po'], pote: 'acai/pote-topping-ovomaltine-po.webp', tipo: 'calda', cima: 'acai/po-ovomaltine-cima.webp', cor: '#ad7744', brilho: '#f2d5a8' }
+      ovomaltinePo: { nome: 'Ovomaltine em pó', chaves: ['ovomaltine em po'], pote: 'acai/pote-topping-ovomaltine-po.webp', tipo: 'calda', cima: 'acai/po-ovomaltine-cima.webp', cor: '#ad7744', brilho: '#f2d5a8' },
+      // v9: tubes também no açaí (mesmas artes do copo). São peças em pé, enfiadas no creme do topo, por isso
+      // ficam nesta camada e não na dos crocantes da fileira (granola, paçoca, confetes).
+      tubesMorango: { nome: 'Tubes de morango', chaves: ['tubes de morango'], pote: 'copo-v2/pote-topping-tubes-morango.webp', tipo: 'peca', pecas: T('copo-v2/topping-tubes-morango-pecas.webp'), tam: 165, qtd: 2, pose: 'espetado', giro: -0.72, celulas: [0, 1, 2, 3], cor: '#f0b7a8',
+        comOutros: { tam: 155 } },
+      tubesAvela: { nome: 'Tubes de avelã', chaves: ['tubes de avela', 'tubes'], pote: 'copo-v2/pote-topping-tubes-avela.webp', tipo: 'peca', pecas: T('copo-v2/topping-tubes-avela-pecas.webp'), tam: 165, qtd: 2, pose: 'espetado', giro: -0.72, celulas: [0, 1, 2, 3], cor: '#c99a62',
+        comOutros: { tam: 155 } }
     },
     // Mesma escala do copo: o de 500 ml é visivelmente maior.
     copo: {

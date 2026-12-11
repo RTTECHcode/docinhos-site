@@ -13,7 +13,7 @@
  *   AcaiModal.eligible(product)          -> true para produto de açaí com grupo de escolha (e que não é o Monte seu copo)
  *   AcaiModal.dividir(grupos)            -> grupos do app.js ({ id, label, min, max, opts }) com o grupo opcional dividido em etapas
  *   AcaiModal.classifyItem(nome)         -> 'fruta' | 'recheio' | 'topping' | 'outros' (etapa e camada do desenho)
- *   AcaiModal.idDe(camada, nome), fotoDe(camada, nome), tituloCurto(rotulo), tamanhoDe(nomeDoProduto)
+ *   AcaiModal.idDe(camada, nome), fotoDe(camada, nome), tituloCurto(rotulo), tamanhoDe(nomeComMl)
  *   AcaiModal.estadoDe(product, sel, ordem?) -> estado do motor { tamanho, brigadeiro: ['acai'], recheio, fruta, topping }
  *   AcaiModal.mount(container, product, { aoFalhar }) -> { update(sel), destroy(), celebrar() } | null
  */
@@ -57,7 +57,7 @@
     return d && d.pote ? { src: MAPA.base + d.pote } : null;
   }
   function tamanhoDe(nome) {
-    var copos = Object.keys(MAPA.copo), m = normalize(nome).match(/(\d+) ?ml\b/);
+    var copos = Object.keys(MAPA.copo), m = normalize(nome || '').match(/(\d+) ?ml\b/);
     if (!m) return copos.indexOf('300') >= 0 ? '300' : copos[0];
     var ml = Number(m[1]);
     return copos.reduce(function (a, b) { return Math.abs(Number(b) - ml) < Math.abs(Number(a) - ml) ? b : a; });
@@ -94,7 +94,10 @@
 
   function estadoDe(product, sel, ordem) {
     var comps = (product && product.complements) || [], extras = (sel && sel.extras) || {};
-    var e = { tamanho: tamanhoDe(product && product.name), brigadeiro: ['acai'], recheio: [], fruta: [], topping: [] };
+    // v9 açaí único: o tamanho vem do complemento escolhido ("Açaí 500ml"); o nome do produto é só o recurso
+    // para os produtos antigos, de um tamanho só ("Açaí 300ml - Monte Seu Copo").
+    var nomeTam = (sel && sel.size && sel.size.name) || (product && product.name);
+    var e = { tamanho: tamanhoDe(nomeTam), brigadeiro: ['acai'], recheio: [], fruta: [], topping: [] };
     var ids = Object.keys(extras).filter(function (id) { return extras[id]; }).map(Number);
     ids.sort(function (a, b) { return ((ordem && ordem[a]) || 0) - ((ordem && ordem[b]) || 0) || a - b; });
     ids.forEach(function (id) {

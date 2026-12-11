@@ -443,7 +443,7 @@ function openProduct(id, opener) {
     ${activeProduct.best_seller === true ? '<p class="best-tag pm-best">Mais pedido</p>' : ''}
     ${activeProduct.description ? `<p class="pm-desc">${esc(activeProduct.description)}</p>` : ''}
     <div class="pm-price">${activeProduct.priceCents != null ? brl(activeProduct.priceCents) : ''}</div>
-    ${sizes.length && comCopo ? pmTamanhosHtml(sizes, firstSize) : sizes.length ? `
+    ${sizes.length && bancada ? pmTamanhosHtml(sizes, firstSize) : sizes.length ? `
       <div class="comp-group">
         <h4>Escolha o tamanho</h4>
         <p class="hint">Escolha 1 opção</p>
