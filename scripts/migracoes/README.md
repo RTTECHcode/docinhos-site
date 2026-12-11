@@ -10,6 +10,7 @@ Estado final do banco: `scripts/schema.sql`.
 |---|---|
 | `migrate-2026-11-17-v5-whatsapp.js` | Promoções por WhatsApp no painel: `whatsapp_templates`, `whatsapp_campaigns`, `whatsapp_campaign_targets`. Rodar ANTES de publicar o código da v5-ajustes. |
 | `migrate-2026-11-20-copo-v2-ordem.js` | Coluna `product_complements.sort_order` (ordem dos complementos no painel e na loja) e preenchimento inicial por tipo e nome. Aditiva e idempotente. Rodar ANTES de publicar o código do arrastar para reordenar: o painel (`catalog` e `reorder`) precisa da coluna; a loja (`/api/menu`) tem desvio e continua funcionando sem ela. |
+| `migrate-2026-12-10-v9-nutella-primeiro.js` | v9: "Topping - Nutella" vira a 1ª opção da etapa topping do Monte seu copo (só os vínculos do grupo topping trocam de posição; os demais toppings mantêm a ordem relativa; açaí não é tocado). Idempotente; `--simular` só mostra o antes x depois. Rodar DEPOIS de `migrate-2026-11-20-copo-v2-ordem.js` (precisa da coluna `sort_order`). |
 | `migrate-2026-11-29-v8-pagamento-duplicado.js` | v8 R6-03: coluna `orders.duplicate_payment_ids text[]` (cobrança aprovada a mais no mesmo pedido; o card do painel avisa para estornar). Aditiva e idempotente. Rodar ANTES de publicar a v8; sem ela o código segue funcionando, só sem o aviso no card. |
 
 `migrate-2026-11-12-v4-club-seed.js` (prêmios de teste do Clube) é só para o banco de desenvolvimento e recusa rodar fora dele. Nunca rodar em produção.
