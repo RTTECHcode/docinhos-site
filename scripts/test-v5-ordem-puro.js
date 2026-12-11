@@ -44,7 +44,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.deepEqual(byKey('brigadeiro'), ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo', 'Brigadeiro de Maracujá']);
     assert.deepEqual(byKey('fruta'), ['Fruta - Banana', 'Fruta - Uva', 'Fruta - Morango']);
     assert.deepEqual(byKey('recheio'), ['Recheio de Brownie', 'Recheio de Pedaços de Oreo', 'Recheio de Kitkat', 'Recheio de Bis']);
-    assert.equal(byKey('topping')[0], 'Topping - Pedaço de Brownie');
+    assert.equal(byKey('topping')[0], 'Topping - Nutella', 'v9: Nutella é o 1º topping');
     const pos = k => copo.find(l => l[3] === k)[4];
     assert.ok(pos('brigadeiro') < pos('fruta') && pos('fruta') < pos('recheio') && pos('recheio') < pos('topping'));
     assert.deepEqual(catalog.productGroups.filter(g => g[0] === 'Monte seu copo').map(g => g[1]), ['brigadeiro', 'fruta', 'recheio', 'topping']);

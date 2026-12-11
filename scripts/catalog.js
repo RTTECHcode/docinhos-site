@@ -86,7 +86,7 @@ const copoGroups = [
   { key: 'brigadeiro', min: 1, max: 2, label: 'Escolha o brigadeiro', options: ['Brigadeiro de Chocolate', 'Brigadeiro de Ninho', 'Brigadeiro de Kinder', 'Brigadeiro de Oreo', 'Brigadeiro de Maracujá'] },
   { key: 'fruta', min: 0, max: 2, label: 'Escolha sua fruta', options: ['Fruta - Banana', 'Fruta - Uva', 'Fruta - Morango'] },
   { key: 'recheio', min: 2, max: 2, label: 'Escolha o recheio', options: ['Recheio de Brownie', 'Recheio de Pedaços de Oreo', 'Recheio de Kitkat', 'Recheio de Bis'] },
-  { key: 'topping', min: 0, max: 2, label: 'Escolha o topping', options: ['Topping - Pedaço de Brownie', 'Topping - Nutella', 'Topping - Creme de Ovomaltine', 'Topping - Biscoito Oreo', 'Topping - Ferrero Rocher', 'Topping - Tubes de Morango', 'Topping - Tubes de Avelã', 'Topping - Kinder Bueno'] }
+  { key: 'topping', min: 0, max: 2, label: 'Escolha o topping', options: ['Topping - Nutella', 'Topping - Pedaço de Brownie', 'Topping - Creme de Ovomaltine', 'Topping - Biscoito Oreo', 'Topping - Ferrero Rocher', 'Topping - Tubes de Morango', 'Topping - Tubes de Avelã', 'Topping - Kinder Bueno'] }
 ];
 const acaiExtras = ['Banana','Confetes (tipo M&M)','Creme de Ovomaltine','Granola','Leite Condensado','Leite em Pó','Nutella','Ovomaltine em pó','Paçoca','Uva'];
 

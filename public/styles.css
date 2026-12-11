@@ -1204,6 +1204,8 @@ button.store-badge[hidden] { display: none; }
 /* K3 (M3): o "x" do produto acompanha a rolagem (antes era absoluto e sumia ao rolar; já era assim na main).
    Fica no mesmo lugar de antes: 14 px do topo e 12 px da direita do painel. */
 #product-modal .modal-close { position: sticky; top: -16px; z-index: 4; display: block; margin: -16px -6px -28px auto; }
+/* v9: no Monte seu copo o "x" grudado sobe para caber na faixa do nome (48 px) e não cobre o nome do potinho da direita */
+#product-modal .pm-lado > .modal-close { top: -29px; }
 /* v8 R2-07: o rodapé fixo não pode esconder opções: degradê acima dele, folga ao rolar até uma opção e respiro no fim da lista */
 #product-modal .modal-panel { scroll-padding-bottom: 130px; }
 .pm-foot { margin-top: 28px; }
