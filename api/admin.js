@@ -12,6 +12,7 @@
  */
 const crypto = require('node:crypto');
 const ordersLib = require('./_lib/orders');
+const { autoPauseReason, sqlFlag } = require('./_lib/pause'); // v9: Volto logo automático e categoria pausada
 const storeHours = require('./_lib/store-hours');
 const shipping = require('./_lib/shipping');
 const loyalty = require('./_lib/loyalty');
@@ -505,7 +506,8 @@ const PRODUCT_SPEC = {
   sort_order: v => vInt(v, 0, 100000, 'Ordem'), active: v => vBool(v, 'Ativo')
 };
 const vIcon = v => { try { return categoryIcons.parseIcon(v); } catch (e) { return bad(e.message); } };
-const CATEGORY_SPEC = { name: v => vStr(v, 1, 60, 'Nome'), sort_order: v => vInt(v, 0, 100000, 'Ordem'), active: v => vBool(v, 'Ativo'), icon: vIcon };
+// v9: paused = categoria pausada ("Volto logo" nos produtos dela). active = visível no cardápio (desligado = ocultar de vez).
+const CATEGORY_SPEC = { name: v => vStr(v, 1, 60, 'Nome'), sort_order: v => vInt(v, 0, 100000, 'Ordem'), active: v => vBool(v, 'Ativo'), paused: v => vBool(v, 'Pausada'), icon: vIcon };
 const COMPLEMENT_SPEC = {
   name: v => vStr(v, 1, 80, 'Nome'), price_cents: v => vCents(v, 'Preço'),
   kind: v => vEnum(v, ['size', 'additional'], 'Tipo'), active: v => vBool(v, 'Ativo')
@@ -532,17 +534,26 @@ A.me = { m: 'GET', fn: async ({ user }) => ({ user: { username: user.username, r
 
 A.catalog = { m: 'GET', fn: async () => {
   const [categories, products, complements, links, groups, pinned, settings] = await Promise.all([
-    q('select id, name, sort_order, active, icon from categories order by sort_order, id'),
+    q(`select c.id, c.name, c.sort_order, c.active, ${sqlFlag('c', 'paused')} as paused, c.icon from categories c order by c.sort_order, c.id`),
     q('select id, category_id, name, description, price_cents, image_path, active, sort_order, paused from products order by sort_order, name'),
     q(`select c.id, c.name, c.price_cents, c.kind, c.active,
               (select count(*) from product_complements pc where pc.complement_id = c.id)::int as uses
          from complements c order by uses desc, c.name`),
-    q('select product_id, complement_id, max_quantity, group_id, paused, sort_order from product_complements order by product_id, sort_order, complement_id'),
+    q(`select product_id, complement_id, max_quantity, group_id, paused, ${sqlFlag('pc', 'essential')} as essential, sort_order from product_complements pc order by product_id, sort_order, complement_id`),
     q('select id, product_id, key, label, min_choices, max_choices, sort_order from product_groups order by product_id, sort_order, id'),
     getPinned(), getSettings()
   ]);
   // v5: category_icons = ícones que o painel pode escolher ({ key, label, src, anim }).
   const category_icons = categoryIcons.CATEGORY_ICONS.map(i => ({ ...categoryIcons.iconInfo(i.key), label: i.label }));
+  // v9: auto_pause = por que o produto está em "Volto logo" automático (etapa obrigatória vazia / essencial em falta), ou null.
+  const compById = new Map(complements.map(c => [c.id, c]));
+  for (const p of products) {
+    const own = links.filter(l => l.product_id === p.id).map(l => {
+      const c = compById.get(l.complement_id) || {};
+      return { name: c.name, kind: c.kind, group_id: l.group_id, essential: l.essential, available: !l.paused && c.active !== false };
+    });
+    p.auto_pause = autoPauseReason(own, groups.filter(g => g.product_id === p.id));
+  }
   return { categories, products, complements, links, groups, pinned, settings: publicSettings(settings), storeState: await storeHours.getStoreState(getSql()), category_icons };
 } };
 
@@ -645,17 +656,19 @@ A.link_save = { m: 'POST', fn: async ({ body, user }) => {
   const productId = vId(body.product_id, 'Produto'), complementId = vId(body.complement_id, 'Complemento');
   const maxQty = body.max_quantity === undefined ? 1 : vInt(body.max_quantity, 1, 50, 'Quantidade máxima');
   const paused = body.paused === undefined ? false : vBool(body.paused, 'Pausado');
+  const essential = body.essential === undefined ? null : vBool(body.essential, 'Essencial'); // v9: "Se faltar, pausar o produto"
   const comp = own(await q('select id, kind, name from complements where id = $1', [complementId]), 'Complemento não encontrado.');
   own(await q('select id from products where id = $1', [productId]), 'Produto não encontrado.');
   let groupId = body.group_id === undefined || body.group_id === null ? null : vId(body.group_id, 'Grupo');
   if (comp.kind === 'size') groupId = null;
   if (groupId !== null) own(await q('select id from product_groups where id = $1 and product_id = $2', [groupId, productId]), 'Grupo não pertence a este produto.');
   // Ordem (arrastar no painel): vínculo novo vai para o fim da lista do produto; se mudar de grupo, também vai para o fim.
-  await q(`insert into product_complements (product_id, complement_id, max_quantity, group_id, paused, sort_order)
-           values ($1, $2, $3, $4, $5, (select coalesce(max(sort_order) + 1, 0) from product_complements where product_id = $1))
+  await q(`insert into product_complements (product_id, complement_id, max_quantity, group_id, paused, essential, sort_order)
+           values ($1, $2, $3, $4, $5, coalesce($6::boolean, false), (select coalesce(max(sort_order) + 1, 0) from product_complements where product_id = $1))
            on conflict (product_id, complement_id) do update set max_quantity = excluded.max_quantity, group_id = excluded.group_id, paused = excluded.paused,
+             essential = coalesce($6::boolean, product_complements.essential),
              sort_order = case when product_complements.group_id is distinct from excluded.group_id then excluded.sort_order else product_complements.sort_order end`,
-  [productId, complementId, maxQty, groupId, paused]);
+  [productId, complementId, maxQty, groupId, paused, essential]);
   await audit(user.username, 'vinculo_salvo', `produto #${productId} + ${comp.name}`);
   return { ok: true };
 } };
@@ -791,8 +804,9 @@ A.store_save = { m: 'POST', fn: async ({ body, user }) => {
 
 async function loadCommandCatalog() {
   const [products, complements, categories, links, settings] = await Promise.all([
-    q('select id, name, active, category_id from products'), q('select id, name, active from complements'),
-    q('select id, name, active from categories'), q('select product_id, complement_id, paused from product_complements'), getSettings()
+    // v9: para o comando, "ligado" = não pausado em produto e categoria ("Volto logo"); em complemento = disponível em todos.
+    q('select id, name, not paused as active, category_id from products'), q('select id, name, active from complements'),
+    q(`select c.id, c.name, not ${sqlFlag('c', 'paused')} as active from categories c`), q('select product_id, complement_id, paused from product_complements'), getSettings()
   ]);
   return { products, complements, categories, links, storePaused: settings.store_paused === '1' };
 }
@@ -824,19 +838,13 @@ A.command_apply = { m: 'POST', fn: async ({ body, user }) => {
     const id = vId(t.id);
     groups[t.type][to ? 'on' : 'off'].push(t.type === 'link' ? [vId(t.productId, 'Produto'), id] : id);
   }
-  // Ativar por comando segue a mesma regra do product_toggle: produto sem preço e sem tamanho não liga.
-  if (groups.product.on.length) {
-    const unsellable = await q(`select p.name from products p where p.id = any($1::int[]) and p.price_cents is null
-                                  and not exists (select 1 from product_complements pc join complements c on c.id = pc.complement_id
-                                                   where pc.product_id = p.id and c.kind = 'size' and c.active)
-                                order by p.name limit 5`, [groups.product.on]);
-    if (unsellable.length) bad(`${MSG_ACTIVE_NEEDS_PRICE} Sem preço: ${unsellable.map(r => r.name).join(', ')}.`);
-  }
+  // v9: pausar/reativar produto e categoria por comando mexe em paused ("Volto logo"), não em active (ocultar). Complemento
+  // continua em active (pausado em todos = "Indisponível" na loja). Reativar não mostra produto oculto nem sem preço.
   const queries = [];
-  const tables = { product: 'products', complement: 'complements', category: 'categories' };
-  for (const [type, table] of Object.entries(tables)) {
+  const tables = { product: ['products', 'paused'], complement: ['complements', 'active'], category: ['categories', 'paused'] };
+  for (const [type, [table, col]] of Object.entries(tables)) {
     for (const [side, ids] of Object.entries(groups[type])) {
-      if (ids.length) queries.push(getSql().query(`update ${table} set active = $2 where id = any($1::int[]) returning id`, [ids, side === 'on']));
+      if (ids.length) queries.push(getSql().query(`update ${table} set ${col} = $2 where id = any($1::int[]) returning id`, [ids, col === 'paused' ? side === 'off' : side === 'on']));
     }
   }
   for (const [side, pairs] of Object.entries(groups.link)) {

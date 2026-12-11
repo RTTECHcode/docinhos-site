@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { hasControlChars } = require('./_lib/validate');
+const { autoPauseReason, sqlFlag } = require('./_lib/pause'); // v9: Volto logo automático e categoria pausada
 const shipping = require('./_lib/shipping');
 const storeHours = require('./_lib/store-hours');
 const ordersLib = require('./_lib/orders');
@@ -214,13 +215,14 @@ function validateCustomer(b, storeAddress = STORE_ADDRESS) {
 // O que está desligado ou pausado fica só em catalog.off (nome), para a mensagem de recusa dizer qual item tirar.
 async function loadCatalog(sql, productIds) {
   const products = await sql.query(
-    `select p.id, p.name, p.price_cents, p.paused, (p.active and c.active) as available
+    `select p.id, p.name, p.price_cents, p.paused, (p.active and c.active) as available, ${sqlFlag('c', 'paused')} as category_paused
        from products p join categories c on c.id = p.category_id
       where p.id = any($1::int[])`,
     [productIds]
   );
   const links = await sql.query(
-    `select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, (c.active and not pc.paused) as available
+    `select pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, (c.active and not pc.paused) as available,
+            ${sqlFlag('pc', 'essential')} as essential
        from product_complements pc join complements c on c.id = pc.complement_id
       where pc.product_id = any($1::int[])`,
     [productIds]
@@ -242,6 +244,12 @@ async function loadCatalog(sql, productIds) {
   for (const g of groups) {
     if (!catalog.groups.has(g.product_id)) catalog.groups.set(g.product_id, new Map());
     catalog.groups.get(g.product_id).set(g.id, g);
+  }
+  // v9: categoria pausada ou "Volto logo" automático (etapa obrigatória sem opção / essencial em falta) = produto pausado,
+  // recusado com a mesma mensagem do produto pausado à mão.
+  for (const p of catalog.products.values()) {
+    const own = links.filter(l => l.product_id === p.id);
+    if (p.category_paused || autoPauseReason(own, [...(catalog.groups.get(p.id) || new Map()).values()])) p.paused = true;
   }
   return catalog;
 }

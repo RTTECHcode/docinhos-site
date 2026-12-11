@@ -186,7 +186,10 @@
         withHandle ? DG.dragHandle(c.name) : null,
         el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editLink(l, c) } },
           el('strong', { class: 'wrap', text: c.name }),
-          el('p', { class: 'muted small', text: (c.kind === 'size' ? 'Tamanho' : 'Adicional') + ' - ' + DG.money(c.price_cents) + (c.kind === 'additional' ? ' - até ' + l.max_quantity : '') })),
+          el('p', { class: 'muted small', text: (c.kind === 'size' ? 'Tamanho' : 'Adicional') + ' - ' + DG.money(c.price_cents) + (c.kind === 'additional' ? ' - até ' + l.max_quantity : '') }),
+          // v9: pausado em todos (complemento desligado na aba Complementos/Pausa) = "Indisponível" na loja, mesmo com o vínculo ligado.
+          !c.active ? el('p', { class: 'a5-warn small', text: 'Pausado em todos os produtos: aparece como "Indisponível" na loja.' }) : null,
+          l.essential ? el('p', { class: 'muted small', text: 'Essencial: se faltar, o produto fica em "Volto logo".' }) : null),
         DG.switchEl(!l.paused, 'Complemento ' + c.name + ' neste produto', async next => {
           return !!(await DG.run(() => DG.api('link_toggle', { body: { product_id: product.id, complement_id: c.id, paused: !next } }), c.name + (next ? ' disponível de novo' : ' pausado') + ' neste produto')) && ((l.paused = !next), true);
         })));
@@ -288,14 +291,21 @@
         const maxQ = el('input', { type: 'number', inputmode: 'numeric', min: 1, max: 50, value: String(l.max_quantity) });
         const group = el('select', {}, el('option', { value: '', text: 'Sem grupo' }), ...groups.map(g => el('option', { value: String(g.id), text: g.label })));
         group.value = l.group_id ? String(l.group_id) : '';
+        // v9: essencial = "Se faltar, pausar o produto" (vale mesmo em etapa opcional).
+        const essential = el('input', { type: 'checkbox' });
+        essential.checked = !!l.essential;
         body.append(
+          c.kind === 'additional' ? el('label', { class: 'field row' }, essential, el('span', {}, el('strong', { text: 'Se faltar, pausar o produto' }),
+            el('br', {}), el('span', { class: 'muted small', text: 'Quando este complemento estiver indisponível, o produto inteiro aparece com "Volto logo".' }))) : null,
           c.kind === 'additional' ? el('label', { class: 'field' }, el('span', { text: 'Quantidade máxima' }), maxQ) : null,
           c.kind === 'additional' ? el('label', { class: 'field' }, el('span', { text: 'Grupo' }), group) : null,
           el('button', { class: 'btn primary block', type: 'button', text: 'Salvar', on: { click: async () => {
             const payload = { product_id: product.id, complement_id: c.id, paused: l.paused, max_quantity: Number(maxQ.value) || 1, group_id: group.value ? Number(group.value) : null };
+            if (c.kind === 'additional') payload.essential = essential.checked;
             // B4: atualização otimista. Fecha e repinta na hora; se o servidor recusar, volta ao valor anterior e mostra o erro.
-            const prev = { max_quantity: l.max_quantity, group_id: l.group_id, sort_order: l.sort_order };
+            const prev = { max_quantity: l.max_quantity, group_id: l.group_id, sort_order: l.sort_order, essential: l.essential };
             l.max_quantity = payload.max_quantity; l.group_id = payload.group_id;
+            if ('essential' in payload) l.essential = payload.essential;
             // trocou de grupo: o servidor põe o complemento no fim da lista do produto (aqui também, até o refresh)
             if (prev.group_id !== payload.group_id) l.sort_order = Math.max(-1, ...catalog.links.filter(x => x.product_id === product.id).map(x => x.sort_order || 0)) + 1;
             close(); paintKeepScroll();
@@ -373,7 +383,7 @@
       const desc = el('textarea', { maxlength: 500 });
       desc.value = product.description || '';
       const price = el('input', { type: 'text', inputmode: 'decimal', placeholder: 'ex.: 12,50', value: DG.moneyInput(product.price_cents) });
-      const cat = el('select', {}, ...catalog.categories.map(c => el('option', { value: String(c.id), text: c.name + (c.active ? '' : ' (pausada)') })));
+      const cat = el('select', {}, ...catalog.categories.map(c => el('option', { value: String(c.id), text: c.name + (c.paused ? ' (pausada)' : '') + (c.active ? '' : ' (oculta)') })));
       cat.value = String(product.category_id);
       const order = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: String(product.sort_order) });
       // P2 / B2: produto novo leva "active" no Criar. Produto existente chama product_toggle na hora (a API já suporta) e o
@@ -384,14 +394,27 @@
         ? 'Informe o preço. Se o produto vai ter tamanhos, desligue "Disponível no cardápio", crie o item e vincule os tamanhos antes de ativar.'
         : 'Este produto está sem preço e sem tamanhos. Informe o preço ou vincule um tamanho antes de deixá-lo disponível.';
       const priceMissing = () => { const p = DG.parseMoney(price.value); return (p === null || Number.isNaN(p)) && !hasSizes(); };
-      const active = DG.switchEl(product.active, 'Produto ativo', async next => {
+      // v9: "Ocultar do cardápio" (active) é para item que saiu de vez: some da loja.
+      const active = DG.switchEl(product.active, 'Produto ' + (product.name || 'novo') + ' visível no cardápio', async next => {
         if (next && priceMissing()) { DG.toast(NO_PRICE_MSG, true); return false; }
         if (isNew) { product.active = next; return true; }
-        const r = await DG.run(() => DG.api('product_toggle', { body: { id: product.id, active: next } }), product.name + (next ? ' disponível de novo' : ' pausado'));
+        const r = await DG.run(() => DG.api('product_toggle', { body: { id: product.id, active: next } }), product.name + (next ? ' de volta ao cardápio' : ' oculto do cardápio'));
         if (!r) return false;
         product.active = next; syncCatalog({ active: next }); changed = true;
         return true;
       });
+      // v9: "Pausar" (paused) = "Volto logo": o item continua na loja, no fim da categoria, sem poder ser pedido.
+      const forSale = DG.switchEl(!product.paused, 'Produto ' + (product.name || 'novo') + ' à venda', async next => {
+        const r = await DG.run(() => DG.api('product_pause', { body: { id: product.id, paused: !next } }), product.name + (next ? ' à venda de novo' : ' pausado: aparece com "Volto logo"'));
+        if (!r) return false;
+        product.paused = !next; syncCatalog({ paused: !next }); changed = true;
+        return true;
+      });
+      const catNow = catalog.categories.find(c => c.id === product.category_id) || {};
+      const autoNote = isNew ? null
+        : catNow.paused ? el('p', { class: 'a5-warn small', role: 'status', text: 'A categoria "' + catNow.name + '" está pausada: este produto aparece com "Volto logo".' })
+        : product.auto_pause ? el('p', { class: 'a5-warn small', role: 'status', text: 'Em "Volto logo" automático: ' + product.auto_pause + '. Volta sozinho quando o complemento voltar.' })
+        : null;
       const saveBtn = el('button', { class: 'btn primary block', type: 'button', text: isNew ? 'Criar item' : 'Salvar alterações' });
       saveBtn.addEventListener('click', async () => {
         const cents = DG.parseMoney(price.value);
@@ -414,7 +437,9 @@
         el('label', { class: 'field' }, el('span', { text: 'Descrição' }), desc),
         el('div', { class: 'grid2' }, el('label', { class: 'field' }, el('span', { text: 'Preço (R$)' }), price), el('label', { class: 'field' }, el('span', { text: 'Ordem' }), order)),
         el('label', { class: 'field' }, el('span', { text: 'Categoria' }), cat),
-        el('div', { class: 'card row between' }, el('div', {}, el('strong', { text: 'Disponível no cardápio' }), el('p', { class: 'muted small', text: 'Desligue para pausar' })), active)];
+        isNew ? null : el('div', { class: 'card row between' }, el('div', {}, el('strong', { text: 'À venda' }), el('p', { class: 'muted small', text: 'Desligue para pausar: aparece com "Volto logo" e não pode ser pedido.' })), forSale),
+        autoNote,
+        el('div', { class: 'card row between' }, el('div', {}, el('strong', { text: 'Mostrar no cardápio' }), el('p', { class: 'muted small', text: 'Desligue para ocultar de vez (item que saiu do cardápio): some da loja.' })), active)];
       if (isNew) {
         // P1: "Criar item" no topo, visível sem rolar.
         body.append(saveBtn, ...fields.filter(Boolean), el('p', { class: 'muted small', text: 'Depois de criar, você poderá enviar a foto e vincular complementos.' }));
