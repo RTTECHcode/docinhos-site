@@ -417,7 +417,7 @@ async function cleanup() {
   });
   await t('o pedido continua recusando o complemento pausado (precificação do servidor); o disponível passa', async () => {
     const cat2 = await orderApi.loadCatalog(sql, [prod.id]);
-    assert.throws(() => orderApi.priceItems([{ product_id: prod.id, qty: 1, extras: [{ id: compPaused.id, qty: 1 }] }], cat2), e => e instanceof orderApi.ValidationError && /adicional inv/.test(e.message));
+    assert.throws(() => orderApi.priceItems([{ product_id: prod.id, qty: 1, extras: [{ id: compPaused.id, qty: 1 }] }], cat2), e => e instanceof orderApi.ValidationError && /adicional inv|indispon/.test(e.message)); // v9-pausa: a mensagem agora diz o nome da opcao
     assert.equal(orderApi.priceItems([{ product_id: prod.id, qty: 1, extras: [{ id: compOk.id, qty: 1 }] }], cat2).subtotal_cents, 1200);
     const r = await cpost('points_preview', { items: [{ product_id: prod.id, qty: 1, extras: [{ id: compPaused.id, qty: 1 }] }] });
     assert.equal(r.status, 400);

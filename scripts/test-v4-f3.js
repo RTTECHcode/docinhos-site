@@ -369,7 +369,10 @@ const row = async id => (await Q('select payment_status, payment_method, payment
       const [st] = await Q(`select value from settings where key = 'store_address'`);
       assert.equal(r.body.address_summary, (st && st.value) || ordersLib.STORE_ADDRESS);
       const txt = JSON.stringify(r.body);
-      assert.ok(!txt.includes('unit_total_cents') && !txt.includes('product_id') && !txt.includes('customer_phone'));
+      assert.ok(!txt.includes('unit_total_cents') && !txt.includes('customer_phone'));
+      // v9: reorder leva product_id/size_id de proposito (ids publicos do cardapio, para "Pedir de novo"). Em items, nao.
+      assert.ok(!JSON.stringify(r.body.items).includes('product_id'));
+      assert.ok(!JSON.stringify(r.body.reorder || []).match(/cents|phone|address/));
     });
     await t('entrega: só bairro e cidade gravados no pedido; rua, número e complemento nunca aparecem', async () => {
       const o = await mkOrder({ label: 'entrega' });

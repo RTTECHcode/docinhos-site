@@ -145,7 +145,7 @@ t('loja carrega pedir-de-novo.js antes do app.js e aplica depois do cardápio', 
   const html = read('public/index.html');
   assert.ok(html.indexOf('/pedir-de-novo.js') > 0 && html.indexOf('/pedir-de-novo.js') < html.indexOf('/app.js'));
   const app = read('public/app.js');
-  assert.match(app, /observeCats\(\);\n  aplicarPedirDeNovo\(\);/);
+  assert.match(app, /observeCats\(\);\r?\n  aplicarPedirDeNovo\(\);/); // \r?\n: os arquivos do projeto sao CRLF
   assert.match(app, /existing\.qty \+ it\.qty/, 'soma ao carrinho, não apaga');
 });
 t('conta e página do pedido guardam em sessionStorage e abrem a loja', () => {
