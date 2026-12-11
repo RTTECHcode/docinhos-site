@@ -67,6 +67,11 @@
       <div><dt>Recebido em</dt><dd id="t-created"></dd></div>
     </dl>
     <p class="track-note" id="t-note" hidden>Esta página atualiza sozinha.</p>
+    <!-- v9: "Pedir de novo" (mesmos itens no carrinho da loja, com preço e disponibilidade de agora) -->
+    <div class="reorder" id="t-reorder" hidden>
+      <button type="button" id="t-reorder-btn" class="button full">Pedir de novo</button>
+      <p class="reorder-hint">Os mesmos itens vão para o carrinho com os preços de hoje. O que estiver indisponível fica de fora.</p>
+    </div>
     <div class="login-need" id="t-login" hidden><a class="button" id="t-login-link" href="/conta/#entrar">Entrar na minha conta</a></div>
   </section>
   <!-- v4 F3: novo pagamento do mesmo pedido (POST /api/order?a=retry_payment com { t } ou { o }). Total e reservas continuam os do pedido. -->

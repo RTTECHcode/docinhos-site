@@ -102,6 +102,7 @@ body.conta { min-height: 100vh; min-height: 100dvh; display: flex; flex-directio
 .order-row strong { font-family: var(--numeric); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 1.2rem; color: var(--brand-deep); }
 .order-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .order-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-weight: 800; color: var(--brand-deep); }
+.order-again { min-height: 44px; } /* v9: "Pedir de novo" */
 .badge { display: inline-flex; align-items: center; padding: 4px 11px; border-radius: var(--pill); font-size: .78rem; font-weight: 800; background: #f1e7e2; color: var(--cacau); }
 .badge.tone-info { background: #e8effd; color: #25498f; }
 .badge.tone-warn { background: #fff0c2; color: #6e4313; }

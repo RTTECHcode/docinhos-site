@@ -226,6 +226,7 @@ fetch('/api/menu').then(r => { if (!r.ok) throw 0; return r.json(); }).then(data
   renderCats();
   renderMenu();
   observeCats();
+  aplicarPedirDeNovo(); // v9: botão "Pedir de novo" da conta ou da página do pedido
 }).catch(() => { statusEl.textContent = 'Cardápio indisponível no momento.'; });
 
 /* ---------- Navegação entre categorias ---------- */
@@ -779,7 +780,7 @@ function renderCartFab() {
   lastFabCount = n;
 }
 
-cartFab.addEventListener('click', () => { confirmRmKey = null; renderCart(); openModal('#cart-modal', { opener: cartFab }); });
+cartFab.addEventListener('click', () => { confirmRmKey = null; cartAviso = ''; renderCart(); openModal('#cart-modal', { opener: cartFab }); });
 
 // Tira do carrinho o que saiu do ar (produto pausado, tamanho ou complemento que não existe mais). Devolve os nomes removidos.
 function pruneCart() {
@@ -801,13 +802,15 @@ function pruneCart() {
 
 let confirmRmKey = null; // item do carrinho esperando a confirmação de remover
 const CART_QTY_MAX = 50;
+let cartAviso = ''; // v9: aviso do "Pedir de novo" (o que ficou de fora); some ao abrir o carrinho de novo
 function renderCart() {
   const removed = pruneCart();
   const noticeEl = document.querySelector('#cart-notice');
-  noticeEl.hidden = !removed.length;
-  noticeEl.textContent = removed.length
+  const removedText = removed.length
     ? (removed.length === 1 ? `O item "${removed[0]}" ficou indisponível e foi removido do carrinho.` : `Estes itens ficaram indisponíveis e foram removidos do carrinho: ${removed.join(', ')}.`)
     : '';
+  noticeEl.textContent = [cartAviso, removedText].filter(Boolean).join(' ');
+  noticeEl.hidden = !noticeEl.textContent;
   const itemsEl = document.querySelector('#cart-items');
   if (!cart.length) {
     itemsEl.innerHTML = '<div class="cart-empty">Seu carrinho está vazio. Escolha um docinho no cardápio!</div>';
@@ -859,6 +862,33 @@ document.addEventListener('click', e => {
     if (it && it.key === confirmRmKey) { cart.splice(Number(yes.dataset.rmYes), 1); confirmRmKey = null; save(); renderCart(); }
   } else if (no) { confirmRmKey = null; renderCart(); }
 });
+
+/* ---------- v9 "Pedir de novo": a conta e a página do pedido guardam os itens (ids e nomes, sem preço) em sessionStorage e
+   abrem a loja. Aqui eles são remontados com o cardápio atual (public/pedir-de-novo.js) e SOMADOS ao carrinho. ---------- */
+const REORDER_KEY = 'dg-pedir-de-novo';
+const REORDER_MAX_LINES = 30; // o servidor aceita até 30 itens por pedido (MAX_ITEMS em api/order.js)
+function aplicarPedirDeNovo() {
+  const raw = readStore(REORDER_KEY, sessionStorage);
+  try { sessionStorage.removeItem(REORDER_KEY); } catch { /* ignora */ }
+  const params = new URLSearchParams(location.search);
+  if (params.has('pedir-de-novo')) { params.delete('pedir-de-novo'); const qs = params.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); }
+  if (!Array.isArray(raw) || !raw.length || !window.DGPedirDeNovo) return;
+  const r = DGPedirDeNovo.montar(raw, menu);
+  let added = 0;
+  for (const it of r.items) {
+    const key = cartKey(it);
+    const existing = cart.find(i => i.key === key);
+    if (existing) { existing.qty = Math.min(existing.qty + it.qty, CART_QTY_MAX); existing.unitTotal = it.unitTotal; added++; }
+    else if (cart.length < REORDER_MAX_LINES) { cart.push({ key, ...it }); added++; }
+    else r.fora.push(it.name);
+  }
+  if (added) save();
+  cartAviso = DGPedirDeNovo.aviso(r.fora, added > 0);
+  confirmRmKey = null;
+  renderCart();
+  if (!modalStack.length) openModal('#cart-modal', { opener: cartFab });
+  if (added) toast(added === 1 ? 'Item do pedido adicionado ao carrinho.' : 'Itens do pedido adicionados ao carrinho.', 2600);
+}
 
 /* ---------- Pedidos recentes (C7): lista no navegador, só public_code + token de acompanhamento + data ---------- */
 const RECENT_MAX = 10;
@@ -2177,8 +2207,8 @@ payEls.againBtn.addEventListener('click', async () => {
   }
 });
 
-/* v4 N8: depois do pagamento aprovado, convite para avaliar no Google e seguir no Instagram. Só aparece se o servidor
-   mandar post_payment e uma vez por pedido (marcado no aparelho ao fechar ou ao tocar num dos links). */
+/* v4 N8: convite para avaliar no Google e seguir no Instagram. Só aparece se o servidor mandar post_payment (v9: só com o
+   pedido concluído, entregue ou retirado; logo após o pagamento não vem mais) e uma vez por pedido (marcado no aparelho ao fechar ou ao tocar num dos links). */
 const POST_SEEN_KEY = 'dg-post-payment-seen';
 const httpsUrl = u => { if (typeof u !== 'string' || u.length > 500) return ''; try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
 const postSeen = () => { const v = readStore(POST_SEEN_KEY); return Array.isArray(v) ? v.filter(c => typeof c === 'string') : []; };
