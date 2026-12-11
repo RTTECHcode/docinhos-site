@@ -543,6 +543,10 @@ A.catalog = { m: 'GET', fn: async () => {
     q('select id, product_id, key, label, min_choices, max_choices, sort_order from product_groups order by product_id, sort_order, id'),
     getPinned(), getSettings()
   ]);
+  // v9 açaí: máximo do grupo por tamanho. Sem a tabela (antes de migrate-2026-12-11-v9-acai-unico.js, erro 42P01), lista vazia.
+  let size_limits = [];
+  try { size_limits = await q('select group_id, size_complement_id, max_choices from product_group_size_limits order by group_id, size_complement_id'); }
+  catch (e) { if (!e || e.code !== '42P01') throw e; }
   // v5: category_icons = ícones que o painel pode escolher ({ key, label, src, anim }).
   const category_icons = categoryIcons.CATEGORY_ICONS.map(i => ({ ...categoryIcons.iconInfo(i.key), label: i.label }));
   // v9: auto_pause = por que o produto está em "Volto logo" automático (etapa obrigatória vazia / essencial em falta), ou null.
@@ -554,7 +558,7 @@ A.catalog = { m: 'GET', fn: async () => {
     });
     p.auto_pause = autoPauseReason(own, groups.filter(g => g.product_id === p.id));
   }
-  return { categories, products, complements, links, groups, pinned, settings: publicSettings(settings), storeState: await storeHours.getStoreState(getSql()), category_icons };
+  return { categories, products, complements, links, groups, size_limits, pinned, settings: publicSettings(settings), storeState: await storeHours.getStoreState(getSql()), category_icons };
 } };
 
 A.category_save = { m: 'POST', fn: async ({ body, user }) => {
@@ -703,7 +707,27 @@ A.group_save = { m: 'POST', fn: async ({ body, user }) => {
     const cur = own(await q('select * from product_groups where id = $1', [id]), 'Grupo não encontrado.');
     const merged = { ...cur, ...out };
     if (merged.min_choices > merged.max_choices) bad('O mínimo não pode ser maior que o máximo.');
-    row = own(await buildUpdate('product_groups', out, id), 'Grupo não encontrado.');
+    row = Object.keys(out).length ? own(await buildUpdate('product_groups', out, id), 'Grupo não encontrado.') : cur;
+  }
+  // v9 açaí: size_limits = [{ size_id, max_choices | null }] troca o máximo do grupo em cada tamanho do produto
+  // (null ou vazio = sem limite próprio, vale o máximo do grupo). Só tamanhos vinculados a este produto.
+  if (body.size_limits !== undefined) {
+    if (!Array.isArray(body.size_limits) || body.size_limits.length > 20) bad('Limites por tamanho inválidos.');
+    const sizes = new Set((await q(`select pc.complement_id from product_complements pc join complements c on c.id = pc.complement_id
+      where pc.product_id = $1 and c.kind = 'size'`, [row.product_id])).map(r => r.complement_id));
+    for (const s of body.size_limits) {
+      if (!s || typeof s !== 'object') bad('Limites por tamanho inválidos.');
+      const sizeId = vId(s.size_id, 'Tamanho');
+      if (!sizes.has(sizeId)) bad('Tamanho não pertence a este produto.');
+      if (s.max_choices === null || s.max_choices === undefined || s.max_choices === '') {
+        await q('delete from product_group_size_limits where group_id = $1 and size_complement_id = $2', [row.id, sizeId]);
+        continue;
+      }
+      const max = vInt(s.max_choices, 0, 50, 'Máximo do tamanho');
+      if (max < row.min_choices) bad('O máximo do tamanho não pode ser menor que o mínimo do grupo.');
+      await q(`insert into product_group_size_limits (group_id, size_complement_id, max_choices) values ($1, $2, $3)
+        on conflict (group_id, size_complement_id) do update set max_choices = excluded.max_choices`, [row.id, sizeId, max]);
+    }
   }
   await audit(user.username, 'grupo_salvo', `#${row.id} ${row.label} (produto #${row.product_id})`);
   return { ok: true, group: row };

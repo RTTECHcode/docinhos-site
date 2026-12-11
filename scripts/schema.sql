@@ -43,6 +43,14 @@ create table if not exists product_groups (
   unique (product_id, key)
 );
 alter table product_complements add column if not exists group_id integer references product_groups(id) on delete set null;
+-- v9 açaí (migrate-2026-12-11-v9-acai-unico.js): máximo do grupo conforme o tamanho escolhido (complemento kind 'size').
+-- Sem linha para o tamanho, vale product_groups.max_choices.
+create table if not exists product_group_size_limits (
+  group_id integer not null references product_groups(id) on delete cascade,
+  size_complement_id integer not null references complements(id) on delete cascade,
+  max_choices integer not null check (max_choices >= 0),
+  primary key (group_id, size_complement_id)
+);
 create table if not exists orders (
   id serial primary key,
   code text not null unique,

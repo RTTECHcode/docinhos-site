@@ -8,6 +8,7 @@
  *  - cima    textura contínua da superfície vista de cima (o motor achata em perspectiva);
  *  - lado    faixa de calda que escorre (repetível na horizontal, transparente embaixo);
  *  - pecas   folha de peças soltas em grade (colunas x linhas, célula quadrada, peça centrada).
+ * Campo pasta (opcional): subpasta de public/images/ (padrão copo-v2; o Monte seu açaí usa acai).
  */
 (function (root) {
   'use strict';
@@ -929,9 +930,10 @@
     if (extra) for (var k in extra) e[k] = extra[k];
     ARTE.push(e);
   }
-  function addSheet(nome, cols, rows, cell, fn) {
-    var s = sheet(cols, rows, cell, fn);
-    add(nome, 'pecas', s.w, s.h, s.draw, { cols: cols, rows: rows, cell: cell, n: cols * rows });
+  function addSheet(nome, cols, rows, cell, fn, extra) {
+    var s = sheet(cols, rows, cell, fn), e = { cols: cols, rows: rows, cell: cell, n: cols * rows };
+    if (extra) for (var k in extra) e[k] = extra[k];
+    add(nome, 'pecas', s.w, s.h, s.draw, e);
   }
   var T = 384; // tapete: 384 px (2x de 192 px na tela)
 
@@ -967,6 +969,89 @@
   addSheet('topping-tubes-morango-pecas', 4, 2, 192, function (ctx, r, s, i) { if (i < 4) tube(ctx, r, s, TUBE_MORANGO); else tubeHalf(ctx, r, s, TUBE_MORANGO); });
   addSheet('topping-tubes-avela-pecas', 4, 2, 192, function (ctx, r, s, i) { if (i < 4) tube(ctx, r, s, TUBE_AVELA); else tubeHalf(ctx, r, s, TUBE_AVELA); });
   addSheet('topping-kinder-bueno-pecas', 4, 2, 192, function (ctx, r, s) { kinderBarra(ctx, r, s); });
+
+  // ---------- MONTE SEU AÇAÍ (v9) ----------
+  // Mesmo traço do copo, em public/images/acai/ (mapa public/acai/acai-assets-map.js). Frutas, Nutella e creme de
+  // Ovomaltine reaproveitam as artes do copo; aqui só o que o açaí tem de novo.
+  var ACAI = { c1: '#3a1034', c2: '#5c2152', hi: '#b47ba8', sombra: '#1c0518' };
+  var CALDA_ACAI = { 'leite-condensado': { c1: '#eadbb6', c2: '#fbf4de', hi: '#ffffff' } };
+  var A = { pasta: 'acai' };
+
+  // Granola: aglomerado de flocos de aveia tostados, com pontinhos de mel.
+  function granola(ctx, r, s) {
+    var R = s * 0.36, k, n = 9 + ((r() * 4) | 0);
+    ctx.save(); ctx.rotate(r() * 7);
+    shardPath(ctx, r, R, 9, 0.35);
+    ctx.fillStyle = '#9c6a32'; ctx.fill();
+    for (k = 0; k < n; k++) {
+      var a = r() * 7, d = Math.sqrt(r()) * R * 0.8, w = s * (0.1 + r() * 0.06), h = w * (0.55 + r() * 0.2);
+      ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * d); ctx.rotate(r() * 7);
+      ctx.fillStyle = rgb(shade(hex('#d9b26c'), (r() - 0.5) * 0.35));
+      ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(110,64,24,0.55)'; ctx.lineWidth = Math.max(1, s * 0.012); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,240,200,0.55)'; ctx.beginPath(); ctx.ellipse(-w * 0.15, -h * 0.2, w * 0.55, h * 0.4, 0, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke();
+      ctx.restore();
+    }
+    speckles(ctx, r, 0, 0, R * 0.8, 10, ['rgba(92,48,14,0.7)', 'rgba(240,200,120,0.7)'], s * 0.01, s * 0.025);
+    gloss(ctx, -R * 0.3, -R * 0.35, R * 0.4, R * 0.18, -0.4, 0.25);
+    ctx.restore();
+  }
+  // Paçoca esfarelada: torrão de amendoim com bordas quebradiças e farelo.
+  function pacoca(ctx, r, s) {
+    var R = s * (0.26 + r() * 0.06);
+    ctx.save(); ctx.rotate(r() * 7);
+    shardPath(ctx, r, R, 8, 0.28);
+    var g = ctx.createLinearGradient(-R, -R, R, R);
+    g.addColorStop(0, '#ecc98f'); g.addColorStop(0.6, '#d6a964'); g.addColorStop(1, '#b8874a');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip();
+    speckles(ctx, r, 0, 0, R, 70, ['rgba(150,98,44,0.55)', 'rgba(255,236,196,0.6)', 'rgba(120,76,30,0.5)'], s * 0.008, s * 0.022);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(130,86,40,0.45)'; ctx.lineWidth = Math.max(1, s * 0.012); ctx.stroke();
+    speckles(ctx, r, 0, R * 0.2, R * 1.25, 8, ['#d9ae6c', '#c4955a'], s * 0.012, s * 0.03);
+    ctx.restore();
+  }
+  // Confete (tipo M&M), sem letra: pastilha colorida vista de leve inclinação, com a borda e o brilho.
+  var CONFETE = ['#d8282f', '#f3c623', '#2e9b48', '#1f68c9', '#f07a1e', '#6b3a1f'];
+  function confete(ctx, r, s, i) {
+    var cor = hex(CONFETE[i % CONFETE.length]), rx = s * 0.3, ry = rx * (0.62 + r() * 0.3);
+    ctx.save(); ctx.rotate((r() - 0.5) * 1.2);
+    ctx.fillStyle = rgb(shade(cor, -0.35)); ctx.beginPath(); ctx.ellipse(0, s * 0.05, rx, ry, 0, 0, 7); ctx.fill();
+    var g = ctx.createRadialGradient(-rx * 0.3, -ry * 0.4, rx * 0.1, 0, 0, rx * 1.05);
+    g.addColorStop(0, rgb(shade(cor, 0.35))); g.addColorStop(0.55, rgb(cor)); g.addColorStop(1, rgb(shade(cor, -0.25)));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 7); ctx.fill();
+    gloss(ctx, -rx * 0.35, -ry * 0.4, rx * 0.35, ry * 0.2, -0.3, 0.8);
+    ctx.restore();
+  }
+  // Pó (leite em pó, Ovomaltine em pó): monte fosco de grãos finos, visto de cima.
+  function poCima(ctx, W, H, r, p) {
+    noiseFill(ctx, W, H, r, p.c1, p.c2, 4, 4, 1.3);
+    crumbs(ctx, W, H, r, p.n || 900, p.graos, 0.8, p.gmax || 2.4);
+    var hi = hex(p.hi);
+    for (var i = 0; i < 9; i++) { // sombrinhas de monte (o pó assenta em montinhos)
+      var x = r() * W, y = r() * H, R = 20 + r() * 26;
+      wrap(W, H, x, y, R + 4, function (X, Y) {
+        var g = ctx.createRadialGradient(X - R * 0.3, Y - R * 0.3, 1, X, Y, R);
+        g.addColorStop(0, rgb(hi, 0.3)); g.addColorStop(1, rgb(hi, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.fill();
+      });
+    }
+  }
+  var PO = {
+    leite: { c1: '#ecdfc0', c2: '#fbf4e2', hi: '#ffffff', graos: ['#fffdf7', '#dccaa2', '#f3e8d0', '#d2bd90'], n: 1500, gmax: 2.8 },
+    ovomaltine: { c1: '#9a6634', c2: '#c08a52', hi: '#f2d5a8', graos: ['#5a3416', '#e3c08a', '#7a4a20', '#f2dcb2', '#3e220c'], n: 1300, gmax: 3.2 }
+  };
+
+  add('acai-lado', 'tapete', T, T, function (ctx, W, H, r) { brigLado(ctx, W, H, r, ACAI); }, A);
+  add('acai-cima', 'cima', T, T, function (ctx, W, H, r) { brigCima(ctx, W, H, r, ACAI); }, A);
+  addSheet('granola-pecas', 5, 2, 128, function (ctx, r, s) { granola(ctx, r, s); }, A);
+  addSheet('pacoca-pecas', 5, 2, 128, function (ctx, r, s) { pacoca(ctx, r, s); }, A);
+  addSheet('confete-pecas', 5, 2, 128, function (ctx, r, s, i) { confete(ctx, r, s, i); }, A);
+  Object.keys(CALDA_ACAI).forEach(function (k) {
+    add('calda-' + k + '-cima', 'cima', T, T, function (ctx, W, H, r) { caldaCima(ctx, W, H, r, CALDA_ACAI[k]); }, A);
+    add('calda-' + k + '-lado', 'lado', 512, 256, function (ctx, W, H, r) { caldaLado(ctx, W, H, r, CALDA_ACAI[k]); }, A);
+  });
+  Object.keys(PO).forEach(function (k) { add('po-' + k + '-cima', 'cima', T, T, function (ctx, W, H, r) { poCima(ctx, W, H, r, PO[k]); }, A); });
 
   root.COPO_ARTE = {
     lista: ARTE,

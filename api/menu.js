@@ -51,9 +51,19 @@ module.exports = async (req, res) => {
       select id, product_id, key, label, min_choices, max_choices
       from product_groups order by product_id, sort_order, id
     `;
+    // v9 açaí: limite do grupo por tamanho ({ [id do tamanho]: máximo }). Sem a tabela (antes da migração
+    // migrate-2026-12-11-v9-acai-unico.js, erro 42P01), o grupo vai sem maxBySize e vale só o maxChoices.
+    let limitRows = [];
+    try {
+      limitRows = await sql`select group_id, size_complement_id, max_choices from product_group_size_limits`;
+    } catch (error) { if (!error || error.code !== '42P01') throw error; }
+    const limitsByGroup = {};
+    for (const l of limitRows) (limitsByGroup[l.group_id] ||= {})[l.size_complement_id] = l.max_choices;
     const groupsByProduct = {};
     for (const g of groupRows) {
-      (groupsByProduct[g.product_id] ||= []).push({ id: g.id, key: g.key, label: g.label, minChoices: g.min_choices, maxChoices: g.max_choices });
+      const group = { id: g.id, key: g.key, label: g.label, minChoices: g.min_choices, maxChoices: g.max_choices };
+      if (limitsByGroup[g.id]) group.maxBySize = limitsByGroup[g.id];
+      (groupsByProduct[g.product_id] ||= []).push(group);
     }
     const byProduct = {}, linksByProduct = {};
     for (const l of links) {

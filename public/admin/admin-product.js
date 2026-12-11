@@ -179,6 +179,13 @@
     const byPos = (a, b) => (a.sort_order || 0) - (b.sort_order || 0) || seen.get(a.complement_id) - seen.get(b.complement_id);
     const myGroups = () => catalog.groups.filter(g => g.product_id === product.id).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
     const comp = id => catalog.complements.find(c => c.id === id);
+    // v9 açaí: máximo do grupo por tamanho (catalog.size_limits). Texto curto na lista, ex.: " (Açaí 300ml: até 3 · Açaí 500ml: até 5)".
+    const mySizes = () => catalog.links.filter(l => l.product_id === product.id).map(l => comp(l.complement_id)).filter(c => c && c.kind === 'size');
+    const sizeLimit = (g, s) => (catalog.size_limits || []).find(x => x.group_id === g.id && x.size_complement_id === s.id);
+    const limitsText = g => {
+      const parts = mySizes().map(s => { const l = sizeLimit(g, s); return l ? s.name + ': até ' + l.max_choices : null; }).filter(Boolean);
+      return parts.length ? ' (' + parts.join(' · ') + ')' : '';
+    };
     const saveOrder = body => DG.run(() => DG.api('reorder', { body }), 'Ordem salva.').then(r => !!r);
 
     function linkRow(l, c, withHandle) {
@@ -217,7 +224,7 @@
       const sizes = rows.filter(x => x.c.kind === 'size');
       if (sizes.length) sections.push(...linkSection('Tamanhos', 'escolha 1 na loja', sizes, { scope: 'sizes' }));
       for (const g of groups) {
-        sections.push(...linkSection(g.label, 'escolher de ' + g.min_choices + ' a ' + g.max_choices, rows.filter(x => x.c.kind !== 'size' && x.l.group_id === g.id), { scope: 'group', group_id: g.id }));
+        sections.push(...linkSection(g.label, 'escolher de ' + g.min_choices + ' a ' + g.max_choices + limitsText(g), rows.filter(x => x.c.kind !== 'size' && x.l.group_id === g.id), { scope: 'group', group_id: g.id }));
       }
       const loose = rows.filter(x => x.c.kind !== 'size' && !groups.some(g => g.id === x.l.group_id));
       if (loose.length) sections.push(...linkSection('Sem grupo', 'aparecem soltos, com + e -', loose, { scope: 'ungrouped' }));
@@ -234,7 +241,7 @@
       const list = el('div', { class: 'sort-list' }, ...groups.map(g => el('div', { class: 'card', 'data-sort-id': g.id }, el('div', { class: 'row between' },
         many ? DG.dragHandle(g.label) : null,
         el('button', { class: 'item-btn grow', type: 'button', on: { click: () => editGroup(g) } },
-          el('strong', { class: 'wrap', text: g.label }), el('p', { class: 'muted small', text: 'Escolher de ' + g.min_choices + ' a ' + g.max_choices + ' - chave: ' + g.key }))))));
+          el('strong', { class: 'wrap', text: g.label }), el('p', { class: 'muted small', text: 'Escolher de ' + g.min_choices + ' a ' + g.max_choices + limitsText(g) + ' - chave: ' + g.key }))))));
       if (many) {
         DG.sortable(list, {
           // a ordem dos grupos também manda na lista de complementos acima: repinta só aquela parte
@@ -326,6 +333,11 @@
         const min = el('input', { type: 'number', inputmode: 'numeric', min: 0, max: 50, value: String(g ? g.min_choices : 0) });
         const max = el('input', { type: 'number', inputmode: 'numeric', min: 1, max: 50, value: String(g ? g.max_choices : 1) });
         const order = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: String(g ? g.sort_order : Math.max(-1, ...groups.map(x => x.sort_order)) + 1) });
+        // v9 açaí: máximo próprio de cada tamanho do produto (vazio = vale o Máximo do grupo). Só ao editar um grupo existente.
+        const sizeInputs = g ? mySizes().map(s => {
+          const l = sizeLimit(g, s);
+          return { s, input: el('input', { type: 'number', inputmode: 'numeric', min: 0, max: 50, placeholder: 'igual ao Máximo', value: l ? String(l.max_choices) : '' }) };
+        }) : [];
         // v8 R5-18: a chave técnica não aparece mais: é gerada do título ao criar e não muda ao editar. O servidor valida de novo.
         const slug = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 34) || 'grupo';
         const newKey = () => {
@@ -339,6 +351,7 @@
         const save = el('button', { class: 'btn primary block', type: 'button', text: 'Salvar', on: { click: async () => {
           const payload = { label: label.value.trim(), key: g ? g.key : newKey(), min_choices: Number(min.value), max_choices: Number(max.value), sort_order: Number(order.value) };
           if (g) payload.id = g.id; else payload.product_id = product.id;
+          if (sizeInputs.length) payload.size_limits = sizeInputs.map(x => ({ size_id: x.s.id, max_choices: x.input.value === '' ? null : Number(x.input.value) }));
           if (await DG.run(() => DG.api('group_save', { body: payload }), 'Grupo salvo.')) { close(); refresh(); }
         } } });
         const check = () => {
@@ -349,13 +362,20 @@
           else if (b < 1) msg = 'O máximo precisa ser pelo menos 1.';
           else if (a < 0) msg = 'O mínimo não pode ser negativo.';
           else if (a > b) msg = 'O mínimo não pode ser maior que o máximo.';
+          else {
+            const ruim = sizeInputs.find(x => x.input.value !== '' && (!Number.isInteger(Number(x.input.value)) || Number(x.input.value) < a || Number(x.input.value) > 50));
+            if (ruim) msg = 'O máximo de ' + ruim.s.name + ' precisa ser um número inteiro de ' + a + ' a 50 (ou vazio).';
+          }
           problem.textContent = msg; problem.hidden = !msg;
           save.disabled = !!msg;
         };
-        [label, min, max].forEach(i => i.addEventListener('input', check));
+        [label, min, max, ...sizeInputs.map(x => x.input)].forEach(i => i.addEventListener('input', check));
         body.append(
           el('label', { class: 'field' }, el('span', { text: 'Título (ex.: Escolha 2 recheios)' }), label),
           el('div', { class: 'grid2' }, el('label', { class: 'field' }, el('span', { text: 'Mínimo' }), min), el('label', { class: 'field' }, el('span', { text: 'Máximo' }), max)),
+          sizeInputs.length ? el('div', { class: 'stack' },
+            el('p', { class: 'muted small', text: 'Máximo por tamanho (opcional). Vazio = vale o Máximo acima. Ex.: açaí de 300 ml até 3, de 500 ml até 5.' }),
+            el('div', { class: 'grid2' }, ...sizeInputs.map(x => el('label', { class: 'field' }, el('span', { text: x.s.name }), x.input)))) : null,
           problem,
           el('label', { class: 'field' }, el('span', { text: 'Ordem' }), order),
           save,
