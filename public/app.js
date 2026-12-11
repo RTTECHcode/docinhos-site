@@ -450,7 +450,7 @@ function openProduct(id, opener) {
     ${pmGroups.map(g => `
       <div class="comp-group choice-group" data-gid="${g.id}" role="group" aria-labelledby="gt-${g.id}">
         <div class="group-head"><h4 id="gt-${g.id}" tabindex="-1">${esc(g.label)}</h4><span class="group-count" data-gcount aria-live="polite">0/${g.max}</span></div>
-        <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) + ' · obrigatório' : `Até ${g.max} · opcional`}</p>
+        <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) + ' · obrigatório' : g.max ? `Até ${g.max} · opcional` : 'Nenhuma opção disponível agora · pode seguir sem'}</p>
         <p class="group-error" data-gerr role="alert" hidden></p>
         <div class="chips${comCopo ? ' chips-foto' : ''}">
           ${g.opts.map(o => {
@@ -787,7 +787,8 @@ function pruneCart() {
   const removed = [];
   cart = cart.filter(i => {
     const p = findProduct(i.productId);
-    if (!p) return true; // não está no cardápio carregado: o servidor decide
+    // Fora do cardápio carregado = produto ou categoria desligados no painel (o /api/order recusaria do mesmo jeito).
+    if (!p) { removed.push(i.name); return false; }
     const comps = p.complements || [];
     const ok = !p.unavailable
       && (!i.size || comps.some(c => c.id === i.size.id && !c.unavailable))
