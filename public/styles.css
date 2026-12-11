@@ -725,6 +725,7 @@ body.modal-open .store-badge.open::before, body.modal-open .cat-ico { animation-
 .recent-list span { font-size: .82rem; font-weight: 700; color: var(--ink-soft); }
 
 .track-msg { font-weight: 800; }
+.track-msg:empty { display: none; } /* v9: sem mensagem, sem espaço vazio */
 .timeline { list-style: none; margin: 14px 0; padding-left: 4px; }
 .tl-step { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 0 0 20px 34px; font-weight: 700; color: var(--ink-soft); }
 .tl-step::before { content: ""; position: absolute; left: 4px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid #b8a29a; }

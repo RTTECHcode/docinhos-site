@@ -88,8 +88,8 @@
       ol.append(c);
     }
     ol.hidden = false;
-    $('t-msg').textContent = cancelled ? 'Este pedido foi cancelado. Se tiver dúvida, fale com a gente pelo WhatsApp.' : status === 'completed' ? 'Pedido concluído. Obrigada pela preferência!' : (label ? 'Situação atual: ' + label + '.' : '');
-    $('t-pay').textContent = label;
+    // v9: a situação aparece uma vez só, na etapa atual da linha do tempo (antes: também aqui e em "Situação").
+    $('t-msg').textContent = cancelled ? 'Este pedido foi cancelado. Se tiver dúvida, fale com a gente pelo WhatsApp.' : status === 'completed' ? 'Pedido concluído. Obrigada pela preferência!' : '';
     // v4 N10: encomenda com data marcada (rótulo pronto do servidor: "Agendado: sex 21/11, 15:00-15:30").
     var sched = String(d.scheduled_label || '').replace(/^Agendado:\s*/, '');
     $('t-sched-row').hidden = !sched;
@@ -115,7 +115,7 @@
     else if (ps === 'rejected' || ps === 'cancelled') { banner.textContent = 'O pagamento não foi concluído. Se já pagou, fale com a gente pelo WhatsApp informando o código do pedido.'; banner.className = 'track-msg pay-banner warn'; banner.hidden = false; }
     else banner.hidden = true;
     $('t-note').textContent = fast ? 'Esta página atualiza sozinha a cada 5 segundos enquanto o pagamento é confirmado.' : NOTE_TEXT;
-    $('t-note').hidden = status === 'completed' || cancelled;
+    $('t-note').hidden = status === 'completed' || cancelled || (!!PENDING[ps] && !banner.hidden); // v9: o aviso do pagamento já diz que a tela muda sozinha
     if (status === 'completed' || cancelled) stop();
     renderPix(cancelled ? null : d.pix, d.total_cents);
     renderAgain(d, cancelled);
@@ -356,7 +356,13 @@
   showRecent();
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token) && !byId) {
     $('t-code').textContent = '';
-    $('t-msg').textContent = token || orderId ? 'Link de acompanhamento inválido.' : 'Abra o link de acompanhamento que você recebeu, ou escolha um pedido recente abaixo.';
+    var temRecentes = !$('t-recent-box').hidden;
+    $('t-msg').textContent = token || orderId ? 'Link de acompanhamento inválido.' : 'Abra o link de acompanhamento que você recebeu' + (temRecentes ? ', ou escolha um pedido recente abaixo.' : '.');
+    // v9: sem pedido para mostrar, a página não fica sem saída
+    var box = document.createElement('div'); box.className = 'login-need';
+    var menuLink = document.createElement('a'); menuLink.className = 'button'; menuLink.href = '/#cardapio'; menuLink.textContent = 'Ver cardápio';
+    box.append(menuLink);
+    $('t-msg').after(box);
     return;
   }
   load();
