@@ -17,6 +17,7 @@ const orderApi = require('./order')._internal; // D4: a prévia de pontos reapro
 const { hitExceeded } = require('./_lib/rate-limit');
 const club = require('./_lib/club'); // v4 N3
 const coupons = require('./_lib/coupons'); // v4 N6
+const ordersLib = require('./_lib/orders'); // v9: reorderItems
 const { phoneKey } = require('./_lib/text');
 const getSql = () => require('./_lib/db'); // carregado sob demanda, como no admin
 
@@ -74,6 +75,8 @@ function orderView(o) {
     payment_status: o.payment_status, payment_label: paymentLabel(o.payment_status),
     delivery_method: o.delivery_method,
     items_summary: items.map(i => `${Number(i && i.qty) || 1}x ${String((i && i.name) || 'Item').slice(0, 80)}${i && i.size ? ` (${String(i.size).slice(0, 40)})` : ''}${i && i.reward ? ' (prêmio do Clube)' : ''}`),
+    // v9: itens para o botão "Pedir de novo" (a loja confere preço e disponibilidade no cardápio atual).
+    reorder: ordersLib.reorderItems(o.items),
     // F3: os pedidos guardam só o SHA-256 do token de acompanhamento (o token não volta). O link da conta usa o número interno
     // do pedido (?o=) e só abre com a sessão do próprio cliente (order-status confere o dono). Nada novo é gravado.
     tracking_url: Number.isInteger(o.id) ? `/pedido.html?o=${o.id}` : null

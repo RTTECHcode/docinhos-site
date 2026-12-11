@@ -132,6 +132,29 @@ function publicItems(items) {
     extras: Array.isArray(i.extras) ? i.extras.slice(0, 30).map(x => String((x && x.name) || x || '').slice(0, 80)).filter(Boolean) : []
   }));
 }
+// v9 "Pedir de novo": o que a loja precisa para remontar os itens do pedido no carrinho. Só ids do cardápio, nomes e
+// quantidades (o mesmo pedido que a página já mostra, mais os adicionais do copo); nunca preço, telefone ou endereço.
+// A loja confere tudo no cardápio atual (preço e disponibilidade) e o servidor recalcula no checkout.
+// Prêmio do Clube fica de fora (é troca de pontos, não compra). Pedidos antigos não têm size_id/extra_ids: vão só os nomes.
+const posId = v => (Number.isInteger(v) && v > 0 ? v : null);
+const posQty = (v, max) => (Number.isInteger(v) && v > 0 ? Math.min(v, max) : 1);
+function reorderItems(items) {
+  const list = Array.isArray(items) ? items.slice(0, 30) : [];
+  return list.filter(i => i && typeof i === 'object' && !i.reward && posId(i.product_id)).map(i => {
+    const names = Array.isArray(i.extras) ? i.extras.slice(0, 30).map(x => String((x && x.name) || x || '')) : [];
+    const ids = Array.isArray(i.extra_ids) && i.extra_ids.length === names.length ? i.extra_ids : null;
+    const extras = names.map((raw, k) => {
+      const m = /^(.*\S) x(\d{1,2})$/.exec(raw); // "Nutella x2" (gravado assim quando qty > 1)
+      const id = ids && ids[k] ? posId(ids[k].id) : null;
+      const qty = ids && ids[k] ? posQty(ids[k].qty, 20) : (m ? posQty(Number(m[2]), 20) : 1);
+      return { id, name: (m && qty > 1 ? m[1] : raw).slice(0, 80), qty };
+    }).filter(x => x.id || x.name);
+    return {
+      product_id: i.product_id, name: String(i.name || 'Item').slice(0, 80), qty: posQty(i.qty, 20),
+      size_id: posId(i.size_id), size: i.size ? String(i.size).slice(0, 40) : null, extras
+    };
+  });
+}
 // F3: endereço resumido do rastreio. Entrega: só bairro e cidade (do CEP, gravados no pedido; nunca rua, número ou
 // complemento; pedido antigo sem esses campos = null). Retirada: o endereço da loja.
 function addressSummary(row, storeAddr = STORE_ADDRESS) {
@@ -188,5 +211,5 @@ function adminView(row) {
 module.exports = {
   OrderError, PUBLIC_CODE_RE, PUBLIC_CODE_WINDOW, newPublicCode, TRACKING_RE, newTrackingToken, hashTrackingToken,
   FLOW, STATUSES, LABELS, TS_COLUMN, normalizeStatus, statusLabel, displayStatus, DISPLAY_LABELS, checkTransition, sweepOrders, changeStatus,
-  trackingView, TRACKING_COLUMNS, ADMIN_COLUMNS, adminView, STORE_ADDRESS, storeAddress, publicItems, addressSummary
+  trackingView, TRACKING_COLUMNS, ADMIN_COLUMNS, adminView, STORE_ADDRESS, storeAddress, publicItems, addressSummary, reorderItems
 };

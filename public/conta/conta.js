@@ -367,7 +367,18 @@
     // v4 F3: o servidor manda tracking_url "/pedido.html?o=<id>" (abre só com a sessão do dono).
     const trackHref = o.tracking_url && /^\/pedido\.html\?o=[0-9]{1,12}$/.test(o.tracking_url) ? o.tracking_url : recentToken ? '/pedido.html?t=' + encodeURIComponent(recentToken) : '';
     if (trackHref) foot.append(el('a', { class: 'order-link', href: trackHref, text: 'Acompanhar pedido', 'aria-label': `Acompanhar o pedido ${o.public_code || ''}`.trim() }));
+    // v9: "Pedir de novo" leva os mesmos itens para o carrinho da loja (preço e disponibilidade de agora; a loja confere).
+    if (Array.isArray(o.reorder) && o.reorder.length) {
+      const again = el('button', { class: 'button order-again', type: 'button', text: 'Pedir de novo', 'aria-label': `Pedir de novo os itens do pedido ${o.public_code || ''}`.trim() });
+      again.addEventListener('click', () => pedirDeNovo(o.reorder));
+      foot.append(again);
+    }
     return el('li', { class: 'order' }, head, meta, sched, items, ...rows, foot);
+  }
+  // v9: guarda só ids, nomes e quantidades (sem preço) nesta aba e abre a loja, que monta o carrinho com o cardápio atual.
+  function pedirDeNovo(list) {
+    try { sessionStorage.setItem('dg-pedir-de-novo', JSON.stringify(list.slice(0, 30))); } catch { showNotice('Não foi possível usar o carrinho neste navegador.'); return; }
+    location.href = '/?pedir-de-novo=1';
   }
   async function loadOrders() {
     const status = $('#pedidos-status'), list = $('#pedidos-lista');

@@ -172,7 +172,7 @@ const ledgerKinds = async orderId => (await Q('select kind, points from loyalty_
       assert.equal(r.status, 201);
       assert.equal((await pay(r.body, 'approved')).outcome, 'updated');
       let s = await track(r.body.tracking_token);
-      assert.equal(s.body.status_key, 'received'); assert.ok(s.body.post_payment);
+      assert.equal(s.body.status_key, 'received'); assert.equal(s.body.post_payment, null); // v9: só depois de concluído
       const c = await acall('order_status', { method: 'POST', cookie: AC, body: { id: r.body.id, status: 'cancelled' } });
       assert.equal(c.status, 200);
       s = await track(r.body.tracking_token);

@@ -150,11 +150,15 @@ function priceItems(rawItems, catalog) {
     }
     const unit = (product.price_cents || 0) + (size ? size.price_cents : 0) + extrasCents;
 
+    // v9 "Pedir de novo": ids do tamanho e dos adicionais gravados junto (extra_ids na mesma ordem de extras), para a loja
+    // remontar o item pelo cardápio atual. Pedidos antigos sem esses campos são remontados pelo nome (_lib/orders.reorderItems).
     return {
       product_id: product.id,
       name: product.name,
       size: size ? size.name : null,
+      size_id: size ? size.id : null,
       extras,
+      extra_ids: rawExtras.map(e => ({ id: e.id, qty: e.qty })),
       qty: raw.qty,
       unit_total_cents: unit
     };

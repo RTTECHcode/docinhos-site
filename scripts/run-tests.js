@@ -6,7 +6,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const PUROS = ['test-netlify', 'test-v5-icones', 'test-copo-v2', 'test-v5-ordem-puro', 'test-v6-pix-aviso', 'test-v4-f5-pure', 'test-v4-qa-status', 'test-order-pricing', 'test-dev-server-mime', 'test-mp-webhook', 'test-v8-funil-puro'];
+const PUROS = ['test-netlify', 'test-v5-icones', 'test-copo-v2', 'test-v5-ordem-puro', 'test-v6-pix-aviso', 'test-v4-f5-pure', 'test-v4-qa-status', 'test-order-pricing', 'test-dev-server-mime', 'test-mp-webhook', 'test-v8-funil-puro', 'test-v9-extras-puro'];
 
 const args = process.argv.slice(2);
 const continuar = args.includes('--continuar');

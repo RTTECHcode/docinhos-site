@@ -870,6 +870,29 @@ async function attachDuplicatePayments(rows) {
   return rows.map(r => ({ ...r, duplicate_payment_ids: byId.get(r.id) || [] }));
 }
 
+// v9 "Pedir avaliação": review_requested_at (quando a loja pediu a avaliação no Google pelo WhatsApp) e wa_opted_out
+// (o cliente tinha aceitado receber mensagens no WhatsApp e depois saiu: aí o painel não oferece o botão).
+// Desvio para o erro 42703: antes da migração da coluna, a lista segue funcionando (sem a marca de "já pedida").
+async function attachReviewInfo(rows) {
+  if (!rows.length) return rows;
+  const ids = rows.map(r => r.id);
+  const optOut = `(c.id is not null and not c.whatsapp_consent and c.whatsapp_opt_out_at is not null) as wa_opted_out`;
+  let info;
+  try {
+    info = await q(`select o.id, o.review_requested_at, ${optOut} from orders o left join customers c on c.id = o.customer_id where o.id = any($1::int[])`, [ids]);
+  } catch (e) {
+    if (!e || e.code !== '42703') throw e;
+    info = await q(`select o.id, null::timestamptz as review_requested_at, ${optOut} from orders o left join customers c on c.id = o.customer_id where o.id = any($1::int[])`, [ids]);
+  }
+  const byId = new Map(info.map(i => [i.id, i]));
+  return rows.map(r => {
+    const i = byId.get(r.id);
+    return { ...r, review_requested_at: i && i.review_requested_at ? new Date(i.review_requested_at).toISOString() : null, wa_opted_out: !!(i && i.wa_opted_out) };
+  });
+}
+// Link de avaliação dos Ajustes (null = desligado: o painel não mostra "Pedir avaliação").
+const reviewUrlNow = async () => (await gifts.reviewSettings(getSql())).google_review_url;
+
 // Lista do painel: só pedidos com menos de 24 h (todos os status). Os mais antigos ficam no histórico (order_history).
 // v4 N10: pedido agendado fica na lista até 24 h depois da data marcada. f=scheduled mostra só os agendados, ordenados
 // pela data marcada (a mais próxima primeiro).
@@ -887,7 +910,7 @@ A.orders = { m: 'GET', fn: async ({ query }) => {
         and ($4::boolean = false or scheduled_for is not null)
       order by case when $4::boolean then scheduled_for end asc, created_at desc limit 200`, [status, f === 'paid', search, f === 'scheduled']);
   // N8: gift = { id, label } quando o telefone tem mimo pendente concedido antes deste pedido (senão null).
-  return { orders: (await attachDuplicatePayments(await gifts.attachGifts(getSql(), rows))).map(ordersLib.adminView), window_hours: 24 };
+  return { orders: (await attachReviewInfo(await attachDuplicatePayments(await gifts.attachGifts(getSql(), rows)))).map(ordersLib.adminView), window_hours: 24, review_url: await reviewUrlNow() };
 } };
 
 const vDate = (v, label) => {
@@ -927,8 +950,8 @@ A.order_history = { m: 'GET', fn: async ({ query }) => {
         and ($6::boolean = false or scheduled_for is not null)`,
       [from, to, status, f === 'paid', search, f === 'scheduled']))[0].n;
   }
-  const withGifts = await attachDuplicatePayments(await gifts.attachGifts(getSql(), rows.map(({ total_rows, ...r }) => r)));
-  return { orders: withGifts.map(ordersLib.adminView), page, page_size: pageSize, total, total_pages: Math.max(1, Math.ceil(total / pageSize)) };
+  const withGifts = await attachReviewInfo(await attachDuplicatePayments(await gifts.attachGifts(getSql(), rows.map(({ total_rows, ...r }) => r))));
+  return { orders: withGifts.map(ordersLib.adminView), page, page_size: pageSize, total, total_pages: Math.max(1, Math.ceil(total / pageSize)), review_url: await reviewUrlNow() };
 } };
 
 // Status: new -> accepted -> preparing -> ready -> awaiting_delivery -> completed (+ cancelled). Só avança; cancelar vale até concluir.
@@ -951,6 +974,21 @@ A.order_status = { m: 'POST', fn: async ({ body, user }) => {
   }
   if (row.changed) await audit(user.username, 'pedido_status', `${row.public_code || row.code} -> ${status}${reversal ? ' (pontos estornados)' : ''}`);
   return { ok: true, order: { id: row.id, code: row.code, public_code: row.public_code, fulfillment_status: row.fulfillment_status, fulfillment_label: ordersLib.statusLabel(row.fulfillment_status, row.delivery_method) } };
+} };
+
+// v9 "Pedir avaliação": o painel abre o WhatsApp (wa.me) e avisa aqui para marcar o pedido. Só pedido concluído
+// (entregue ou retirado). Mandar de novo é permitido (a tela pede um toque a mais) e atualiza a data.
+A.review_request = { m: 'POST', fn: async ({ body, user }) => {
+  const id = vId(body.id, 'Pedido');
+  const [row] = await q('select id, code, public_code, fulfillment_status from orders where id = $1', [id]);
+  if (!row) throw new HttpError(404, 'Pedido não encontrado.');
+  if (!['completed', 'delivered'].includes(row.fulfillment_status)) throw new HttpError(409, 'Peça a avaliação só depois que o pedido for entregue ou retirado.');
+  let at = null;
+  try {
+    [{ review_requested_at: at }] = await q('update orders set review_requested_at = now() where id = $1 returning review_requested_at', [id]);
+  } catch (e) { if (!e || e.code !== '42703') throw e; } // sem a migração: o WhatsApp abre, só não fica marcado
+  await audit(user.username, 'avaliacao_pedida', row.public_code || row.code);
+  return { ok: true, saved: !!at, review_requested_at: at ? new Date(at).toISOString() : null };
 } };
 
 // "Conferir pagamento" (P6): consulta o Mercado Pago e aplica o resultado com as mesmas regras do webhook

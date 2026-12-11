@@ -117,6 +117,7 @@
     $('t-note').textContent = fast ? 'Esta página atualiza sozinha a cada 5 segundos enquanto o pagamento é confirmado.' : NOTE_TEXT;
     $('t-note').hidden = status === 'completed' || cancelled || (!!PENDING[ps] && !banner.hidden); // v9: o aviso do pagamento já diz que a tela muda sozinha
     if (status === 'completed' || cancelled) stop();
+    renderReorder(d.reorder);
     renderPix(cancelled ? null : d.pix, d.total_cents);
     renderAgain(d, cancelled);
     renderThanks(d.public_code, d.post_payment);
@@ -212,7 +213,7 @@
   $('t-pix-copy').addEventListener('click', copyPix);
   $('t-pix-code').addEventListener('focus', function () { $('t-pix-code').select(); });
 
-  /* v4 N8: avaliação no Google e Instagram depois do pagamento aprovado. Só se o servidor mandar post_payment;
+  /* v4 N8: avaliação no Google e Instagram. Só se o servidor mandar post_payment (v9: pago e concluído, entregue ou retirado);
      uma vez por pedido (marcado no aparelho ao fechar ou ao tocar num dos links). */
   var SEEN_KEY = 'dg-post-payment-seen';
   function seenList() { try { var v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); return Array.isArray(v) ? v.filter(function (c) { return typeof c === 'string'; }) : []; } catch (e) { return []; } }
@@ -235,6 +236,19 @@
   $('t-thanks-close').addEventListener('click', function () { markSeen(thanksCode); $('t-thanks').hidden = true; $('t-wa').focus(); });
   $('t-review').addEventListener('click', function () { markSeen(thanksCode); });
   $('t-insta').addEventListener('click', function () { markSeen(thanksCode); });
+
+  /* v9: "Pedir de novo". O servidor manda reorder (ids do cardápio, nomes e quantidades, sem preço). Fica guardado só nesta aba
+     (sessionStorage) e a loja remonta o carrinho com o cardápio atual, somando ao que já estiver lá. */
+  var reorderList = [];
+  function renderReorder(list) {
+    reorderList = Array.isArray(list) ? list.filter(function (i) { return i && typeof i === 'object'; }).slice(0, 30) : [];
+    $('t-reorder').hidden = !reorderList.length;
+  }
+  $('t-reorder-btn').addEventListener('click', function () {
+    if (!reorderList.length) return;
+    try { sessionStorage.setItem('dg-pedir-de-novo', JSON.stringify(reorderList)); } catch (e) { $('t-msg').textContent = 'Não foi possível usar o carrinho neste navegador.'; return; }
+    location.href = '/?pedir-de-novo=1';
+  });
 
   function stop() { clearInterval(timer); timer = null; }
 
@@ -281,6 +295,7 @@
     $('t-login-link').href = '/conta/?voltar=pedido&o=' + orderId + '#entrar';
     $('t-login').hidden = false;
     $('t-again').hidden = true;
+    $('t-reorder').hidden = true;
   }
 
   /* v4 F3: "Gerar novo pagamento" quando o pagamento falhou, venceu ou ficou pendente. O servidor confere tudo

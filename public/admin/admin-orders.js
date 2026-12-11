@@ -47,6 +47,7 @@
     if (seq !== st.reqSeq || ver !== st.version) return null;
     const prev = st.seen;
     st.orders = r.orders;
+    st.reviewUrl = r.review_url || null; // v9: link de avaliação dos Ajustes (null = "Pedir avaliação" desligado)
     // U-06: som, vibração e contagem no título (só com a lista completa, sem busca nem filtro)
     if (DG.alerts) DG.alerts.observe(r.orders, !!(st.search || st.filter));
     const ids = new Set(r.orders.map(o => o.id));
@@ -224,7 +225,8 @@
         el('span', { class: 'muted small', text: DG.fmtDate(o.created_at) })),
       el('div', { class: 'row wrap-row' },
         DG.statusPill(o),
-        el('span', { class: 'muted small', text: (isPickup(o) ? 'Retirada' : 'Entrega') + (o.payment_method ? ' - ' + (METHOD[o.payment_method] || o.payment_method) : '') })));
+        el('span', { class: 'muted small', text: (isPickup(o) ? 'Retirada' : 'Entrega') + (o.payment_method ? ' - ' + (METHOD[o.payment_method] || o.payment_method) : '') }),
+        o.review_requested_at ? el('span', { class: 'pill review-asked', text: 'Avaliação pedida' }) : null));
   }
 
   // v4 N10: "Todos" (quadro) ou "Agendados" (lista pela data marcada).
@@ -286,6 +288,14 @@
             if (ok) paintStatus();
           } }
         })));
+        paintReview();
+      };
+      // v9: "Pedir avaliação" aparece quando o pedido é concluído (também se concluir com a folha aberta).
+      const reviewSlot = el('div', {});
+      const paintReview = () => {
+        const cur = byId(o.id) || o;
+        const box = DG.reviewBox(cur, st.reviewUrl, () => renderAll());
+        reviewSlot.replaceChildren(...(box ? [box] : []));
       };
       paintStatus();
       body.append(
@@ -305,6 +315,7 @@
         ...DG.orderItems(o.items),
         o.notes ? el('div', { class: 'card' }, el('strong', { text: 'Observações' }), el('p', { class: 'wrap', text: o.notes })) : null,
         DG.orderTotals(o),
+        reviewSlot,
         el('h3', { class: 'section-title', text: 'Andamento' }), statusBox,
         canCheckPay(o) ? el('button', { class: 'btn block', type: 'button', text: 'Conferir pagamento', on: { click: async function () { this.disabled = true; await checkPayment(o.id); const c = byId(o.id) || o; Object.assign(o, c); this.disabled = false; if (!canCheckPay(c)) { this.hidden = true; } paintStatus(); } } }) : null,
         el('a', { class: 'btn primary block', href: whatsLink(o.customer_phone, o.customer_name, codeOf(o)), target: '_blank', rel: 'noopener noreferrer' }, 'Chamar cliente no WhatsApp', el('span', { class: 'sr-only', text: ' (abre em nova aba)' })),
