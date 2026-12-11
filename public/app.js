@@ -1496,9 +1496,20 @@ function fillDays() {
     const key = dayKey(d);
     const parts = Object.fromEntries(fmt.formatToParts(d).map(p => [p.type, p.value]));
     const dm = `${parts.day}/${parts.month}`;
-    whenDayEl.append(option(key, i === 0 ? `Hoje (${dm})` : i === 1 ? `Amanhã (${dm})` : `${parts.weekday} (${dm})`));
+    const wd = parts.weekday.charAt(0).toUpperCase() + parts.weekday.slice(1); // "Sábado (12/12)"
+    whenDayEl.append(option(key, i === 0 ? `Hoje (${dm})` : i === 1 ? `Amanhã (${dm})` : `${wd} (${dm})`));
   }
   if (prev && [...whenDayEl.options].some(o => o.value === prev)) whenDayEl.value = prev;
+  else dayAuto = true;
+}
+// v9: enquanto o cliente não escolhe o dia, a loja pula para o primeiro dia com horário livre (loja fechada hoje,
+// dia sem expediente). Quando ele escolhe um dia, fica no dia escolhido.
+let dayAuto = true;
+function nextDayIfEmpty(slots) {
+  if (!dayAuto || slots.some(s => s.available) || whenDayEl.selectedIndex >= whenDayEl.options.length - 1) return false;
+  whenDayEl.selectedIndex += 1;
+  loadSlots();
+  return true;
 }
 function renderWhen() {
   whenFieldEl.hidden = !scheduling;
@@ -1522,7 +1533,7 @@ async function loadSlots(force) {
   const mode = isPickup() ? 'pickup' : 'delivery';
   const ck = date + '|' + mode;
   const cached = slotCache.get(ck);
-  if (!force && cached && Date.now() - cached.at < SLOT_CACHE_MS) { fillSlots(cached.slots); return; }
+  if (!force && cached && Date.now() - cached.at < SLOT_CACHE_MS) { if (!nextDayIfEmpty(cached.slots)) fillSlots(cached.slots); return; }
   const mine = ++slotSeq;
   whenSlotEl.disabled = true;
   whenSlotEl.replaceChildren(option('', 'Carregando horários...'));
@@ -1536,7 +1547,7 @@ async function loadSlots(force) {
     if (d.enabled === false) { setScheduling(null); toast('O agendamento foi desligado agora. Faça o pedido para o quanto antes.', 6000); return; }
     const slots = Array.isArray(d.slots) ? d.slots.filter(s => s && typeof s.start === 'string' && typeof s.label === 'string') : [];
     slotCache.set(ck, { at: Date.now(), slots });
-    fillSlots(slots);
+    if (!nextDayIfEmpty(slots)) fillSlots(slots);
   } catch {
     if (mine === slotSeq) { fillSlots([]); showWhenStatus('Sem conexão para carregar os horários. Tente de novo.', 'warn'); }
   }
@@ -1572,7 +1583,7 @@ function chosenWhenText() {
 checkoutFormEl.addEventListener('change', e => {
   const n = e.target && e.target.name;
   if (n === 'when') { renderWhen(); loadSlots(); }
-  else if (n === 'when_day') loadSlots();
+  else if (n === 'when_day') { dayAuto = false; loadSlots(); }
   else if (n === 'delivery') { renderWhen(); loadSlots(); }
 });
 
