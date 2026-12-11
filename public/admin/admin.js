@@ -47,6 +47,14 @@
   // v4 N1: situação única do pedido. A API manda status_key (cor) e status_label (texto); a tela não monta rótulo.
   const STATUS_CLASS = { awaiting_payment: 'warn', payment_failed: 'off', refunded: 'off', cancelled: 'off', received: 'ok', completed: 'ok' };
   DG.statusPill = o => el('span', { class: 'pill st-' + (o.status_key || 'x') + ' ' + (STATUS_CLASS[o.status_key] || ''), text: o.status_label || o.fulfillment_label || o.fulfillment_status || '' });
+  // v9: telefone legível ("11987654321" ou "+5511987654321" -> "(11) 98765-4321"); fora do padrão, fica como veio.
+  DG.fmtPhone = p => {
+    let d = String(p || '').replace(/\D/g, '');
+    if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+    if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+    return String(p || '');
+  };
   DG.isAdmin = () => !!(DG.state.user && DG.state.user.role === 'admin');
   // v4: datas no fuso da loja (São Paulo). daySP devolve AAAA-MM-DD (para <input type="date">), fmtDay mostra dd/mm/aaaa.
   DG.daySP = iso => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '');
@@ -58,12 +66,35 @@
     o.scheduled_label ? el('span', { class: 'pill sched', text: o.scheduled_label }) : null,
     o.gift ? el('span', { class: 'pill gift', text: 'Mimo: ' + o.gift.label }) : null
   ].filter(Boolean);
+  // v9: adicionais do copo por etapa (Brigadeiro, Recheio, Fruta, Topping), pelo grupo do cardápio (DG.state.catalog);
+  // sem o catálogo carregado, pelo prefixo do nome. null = item sem etapas de copo (lista simples, como antes).
+  const etapaMaps = new WeakMap();
+  DG.etapaDe = productId => {
+    const c = DG.state.catalog;
+    if (!c || !Array.isArray(c.links) || !window.CopoEtapas) return null;
+    let byProduct = etapaMaps.get(c);
+    if (!byProduct) {
+      byProduct = new Map();
+      const names = new Map((c.complements || []).map(x => [x.id, x.name]));
+      const groups = new Map((c.groups || []).map(g => [g.id, CopoEtapas.etapaDoGrupo((g.key || '') + ' ' + (g.label || ''))]));
+      for (const l of c.links) {
+        if (l.group_id == null || !groups.get(l.group_id)) continue;
+        if (!byProduct.has(l.product_id)) byProduct.set(l.product_id, new Map());
+        byProduct.get(l.product_id).set(names.get(l.complement_id), groups.get(l.group_id));
+      }
+      etapaMaps.set(c, byProduct);
+    }
+    const m = byProduct.get(productId);
+    return m ? nome => m.get(nome) || null : null;
+  };
+  DG.copoEtapas = i => (window.CopoEtapas && i ? CopoEtapas.agrupar(i.extras, DG.etapaDe(i.product_id)) : null);
   // Itens: prêmio do Clube aparece como "Prêmio do Clube" (não cobra), não como R$ 0,00.
   DG.orderItems = items => (Array.isArray(items) ? items : []).map(i => el('div', { class: 'card' + (i.reward ? ' item-reward' : '') },
     el('div', { class: 'row between' }, el('strong', { class: 'wrap', text: (i.qty || 1) + 'x ' + (i.name || '') }),
       i.reward ? el('span', { class: 'pill club-cost', text: 'Prêmio do Clube' }) : el('span', { text: DG.money((i.unit_total_cents || 0) * (i.qty || 1)) })),
     i.size ? el('p', { class: 'muted small wrap', text: 'Tamanho: ' + i.size }) : null,
-    Array.isArray(i.extras) && i.extras.length ? el('p', { class: 'muted small wrap', text: 'Extras: ' + i.extras.map(x => (x && x.name) || x).join(', ') }) : null,
+    ...(DG.copoEtapas(i) || []).map(g => el('p', { class: 'small wrap ord-etapa', text: g.titulo + ': ' + g.itens.join(', ') })),
+    !DG.copoEtapas(i) && Array.isArray(i.extras) && i.extras.length ? el('p', { class: 'muted small wrap', text: 'Extras: ' + i.extras.map(x => (x && x.name) || x).join(', ') }) : null,
     i.reward && i.points_cost ? el('p', { class: 'muted small', text: 'Trocado por ' + Number(i.points_cost).toLocaleString('pt-BR') + ' pontos' }) : null));
   // Totais: todos os valores vêm do servidor; a tela só mostra.
   DG.orderTotals = o => {
@@ -287,9 +318,10 @@
   DG.loadCatalog = async () => { DG.state.catalog = await DG.api('catalog'); return DG.state.catalog; };
   DG.setStoreBadge = paused => { $('#store-badge').hidden = !paused; };
 
-  async function boot() {
+  async function boot(jaLogado) {
     // v8 B-04: antes de pedir os dados, vê se há sessão (200 { logged: false } em vez de 401 no console).
-    try { const s = await DG.api('session'); if (!s.logged) return; } catch { return; }
+    // v9 item 21: logo depois do login a sessão já existe; pula essa ida ao servidor para sair mais rápido da tela de login.
+    if (!jaLogado) { try { const s = await DG.api('session'); if (!s.logged) return; } catch { return; } }
     try { await DG.api('me'); } catch { return; }
     $('#login-view').hidden = true;
     if (DG.state.user && DG.state.user.needsSecurity && DG.forceSecurity) { DG.forceSecurity(); return; }
@@ -456,7 +488,7 @@
     try {
       await DG.api('login', { body: { username: $('#login-user').value, password: $('#login-pass').value } });
       $('#login-pass').value = '';
-      await boot();
+      await boot(true);
     } catch (ex) { err.textContent = ex.message; err.hidden = false; }
     btn.disabled = false;
   });

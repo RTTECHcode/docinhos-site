@@ -28,7 +28,7 @@
     { key: 'completed', at: 'completed_at' }
   ];
   // Nomes fixos das etapas da linha do tempo. O rótulo da situação atual vem pronto do servidor (status_label, v4 N1).
-  var STEP_NAMES = { new: 'Pedido recebido', accepted: 'Aceito', preparing: 'Em preparo', ready: 'Pronto', awaiting_delivery: 'Saiu para entrega', completed: 'Concluído' };
+  var STEP_NAMES = { new: 'Pedido recebido', accepted: 'Aceito', preparing: 'Em preparo', ready: 'Pronto', awaiting_delivery: 'Aguardando o entregador', completed: 'Concluído' };
   // status_key -> etapa da linha do tempo (todas as situações de pagamento ficam na primeira etapa).
   var KEY_STEP = { awaiting_payment: 'new', payment_failed: 'new', refunded: 'new', received: 'new', accepted: 'accepted', preparing: 'preparing', ready: 'ready', awaiting_delivery: 'awaiting_delivery', completed: 'completed' };
 
@@ -88,8 +88,8 @@
       ol.append(c);
     }
     ol.hidden = false;
-    $('t-msg').textContent = cancelled ? 'Este pedido foi cancelado. Se tiver dúvida, fale com a gente pelo WhatsApp.' : status === 'completed' ? 'Pedido concluído. Obrigada pela preferência!' : (label ? 'Situação atual: ' + label + '.' : '');
-    $('t-pay').textContent = label;
+    // v9: a situação aparece uma vez só, na etapa atual da linha do tempo (antes: também aqui e em "Situação").
+    $('t-msg').textContent = cancelled ? 'Este pedido foi cancelado. Se tiver dúvida, fale com a gente pelo WhatsApp.' : status === 'completed' ? 'Pedido concluído. Obrigada pela preferência!' : '';
     // v4 N10: encomenda com data marcada (rótulo pronto do servidor: "Agendado: sex 21/11, 15:00-15:30").
     var sched = String(d.scheduled_label || '').replace(/^Agendado:\s*/, '');
     $('t-sched-row').hidden = !sched;
@@ -97,14 +97,7 @@
     $('t-total').textContent = Number.isInteger(d.total_cents) ? brl(d.total_cents) : '';
     // v4 F3: itens (nome, tamanho, quantidade) e endereço resumido (bairro e cidade; na retirada, o endereço da loja).
     var items = Array.isArray(d.items) ? d.items.filter(function (i) { return i && typeof i.name === 'string' && Number.isInteger(i.qty); }).slice(0, 30) : [];
-    var ul = $('t-items');
-    ul.replaceChildren();
-    items.forEach(function (i) {
-      var li = document.createElement('li');
-      li.textContent = i.qty + 'x ' + i.name + (typeof i.size === 'string' && i.size ? ' (' + i.size + ')' : '');
-      if (i.reward === true) { var tag = document.createElement('span'); tag.className = 'reward-tag'; tag.textContent = ' · prêmio do Clube'; li.append(tag); }
-      ul.append(li);
-    });
+    paintItems(items);
     $('t-items-row').hidden = !items.length;
     var addr = typeof d.address_summary === 'string' ? d.address_summary.trim() : '';
     $('t-addr-label').textContent = pickup ? 'Retirada em' : 'Entrega em';
@@ -122,7 +115,7 @@
     else if (ps === 'rejected' || ps === 'cancelled') { banner.textContent = 'O pagamento não foi concluído. Se já pagou, fale com a gente pelo WhatsApp informando o código do pedido.'; banner.className = 'track-msg pay-banner warn'; banner.hidden = false; }
     else banner.hidden = true;
     $('t-note').textContent = fast ? 'Esta página atualiza sozinha a cada 5 segundos enquanto o pagamento é confirmado.' : NOTE_TEXT;
-    $('t-note').hidden = status === 'completed' || cancelled;
+    $('t-note').hidden = status === 'completed' || cancelled || (!!PENDING[ps] && !banner.hidden); // v9: o aviso do pagamento já diz que a tela muda sozinha
     if (status === 'completed' || cancelled) stop();
     renderPix(cancelled ? null : d.pix, d.total_cents);
     renderAgain(d, cancelled);
@@ -130,6 +123,49 @@
     // v4 U-08: o WhatsApp da página já leva o código do pedido.
     var num = String(window.WHATSAPP_NUMBER || '').replace(/\D/g, '');
     if (num && d.public_code) $('t-wa').href = 'https://wa.me/' + num + '?text=' + encodeURIComponent('Olá! Tenho uma dúvida sobre o meu pedido ' + d.public_code + '.');
+  }
+
+  /* v9: o que foi escolhido no copo, por etapa (Brigadeiro, Recheio, Fruta, Topping), como no carrinho. A etapa de cada sabor
+     vem do grupo do cardápio (/api/menu, uma vez); sem ele, do prefixo do nome. Outros itens: "Adicionais: ...". */
+  var etapasMenu = null, etapasPedido = false, lastItems = [];
+  function paintItems(items) {
+    lastItems = items;
+    var ul = $('t-items');
+    ul.replaceChildren();
+    items.forEach(function (i) {
+      var li = document.createElement('li');
+      li.textContent = i.qty + 'x ' + i.name + (typeof i.size === 'string' && i.size ? ' (' + i.size + ')' : '');
+      if (i.reward === true) { var tag = document.createElement('span'); tag.className = 'reward-tag'; tag.textContent = ' · prêmio do Clube'; li.append(tag); }
+      extrasLines(i).forEach(function (t) { var s = document.createElement('span'); s.className = 'ti-etapa'; s.textContent = t; li.append(s); });
+      ul.append(li);
+    });
+    if (items.some(function (i) { return Array.isArray(i.extras) && i.extras.length; })) loadEtapas();
+  }
+  function extrasLines(i) {
+    var ex = Array.isArray(i.extras) ? i.extras.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 30) : [];
+    if (!ex.length) return [];
+    var map = etapasMenu && etapasMenu[i.name];
+    var g = window.CopoEtapas ? CopoEtapas.agrupar(ex, map ? function (n) { return map[n] || null; } : null) : null;
+    return g ? g.map(function (e) { return e.titulo + ': ' + e.itens.join(', '); }) : ['Adicionais: ' + ex.join(', ')];
+  }
+  function loadEtapas() {
+    if (etapasPedido || !window.CopoEtapas) return;
+    etapasPedido = true;
+    fetch('/api/menu').then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+      if (!m || !Array.isArray(m.categories)) return;
+      var out = {};
+      m.categories.forEach(function (c) {
+        (c.products || []).forEach(function (p) {
+          var gs = {};
+          (p.groups || []).forEach(function (g) { gs[g.id] = CopoEtapas.etapaDoGrupo((g.key || '') + ' ' + (g.label || '')); });
+          var cm = {};
+          (p.complements || []).forEach(function (x) { if (x.groupId != null && gs[x.groupId]) cm[x.name] = gs[x.groupId]; });
+          out[p.name] = cm;
+        });
+      });
+      etapasMenu = out;
+      paintItems(lastItems);
+    }).catch(function () { /* fica a etapa pelo nome */ });
   }
 
   /* v4 U-01/U-09: Pix pendente. O servidor só manda pix enquanto o pagamento está pendente e o código não venceu. */
@@ -320,7 +356,13 @@
   showRecent();
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token) && !byId) {
     $('t-code').textContent = '';
-    $('t-msg').textContent = token || orderId ? 'Link de acompanhamento inválido.' : 'Abra o link de acompanhamento que você recebeu, ou escolha um pedido recente abaixo.';
+    var temRecentes = !$('t-recent-box').hidden;
+    $('t-msg').textContent = token || orderId ? 'Link de acompanhamento inválido.' : 'Abra o link de acompanhamento que você recebeu' + (temRecentes ? ', ou escolha um pedido recente abaixo.' : '.');
+    // v9: sem pedido para mostrar, a página não fica sem saída
+    var box = document.createElement('div'); box.className = 'login-need';
+    var menuLink = document.createElement('a'); menuLink.className = 'button'; menuLink.href = '/#cardapio'; menuLink.textContent = 'Ver cardápio';
+    box.append(menuLink);
+    $('t-msg').after(box);
     return;
   }
   load();

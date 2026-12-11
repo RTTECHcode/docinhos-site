@@ -96,6 +96,8 @@ button, input, textarea, select { font-family: inherit; }
   text-decoration: none;
 }
 @media (hover: hover) { .hero-link:hover, .footer-link:hover { text-decoration: underline; } }
+/* v9: no desktop, "Quem somos" alinha com a borda direita do conteúdo da barra do topo (não com a borda da janela) */
+@media (min-width: 700px) { .hero-link { right: max(6px, calc((100% - var(--page)) / 2 + 4px)); } }
 .hero-badge { position: relative; display: inline-grid; place-items: center; width: 147px; height: 147px; }
 .hero-badge::before {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
@@ -189,6 +191,19 @@ button, input, textarea, select { font-family: inherit; }
 
 main { max-width: var(--page); margin: 0 auto; padding: 4px 16px 8px; }
 #status { text-align: center; color: var(--ink-soft); font-weight: 700; padding: 40px 0; }
+/* v9: cards-esqueleto do cardápio carregando (mesmo tamanho dos cards; brilho só sem prefers-reduced-motion) */
+#status.sk-wrap:has(.sk-card) { padding: 0; }
+.sk-title { width: 55%; max-width: 260px; height: 26px; margin: 30px 0 16px; border-radius: 10px; background: #f3e3dc; }
+.sk-card { display: flex; align-items: center; gap: 14px; min-height: 136px; padding: 14px; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); }
+.sk-img { flex: 0 0 104px; height: 104px; margin-left: -8px; border-radius: 26px 26px 26px 8px; background: var(--blush); opacity: .6; }
+.sk-body { flex: 1; display: grid; gap: 10px; }
+.sk-line { height: 14px; border-radius: 7px; background: #f3e3dc; }
+.sk-line.short { width: 70%; }
+.sk-pill { width: 96px; height: 34px; margin-top: 4px; border-radius: 8px 14px 14px 8px; background: #fbefc9; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk-card .sk-line, .sk-card .sk-pill, .sk-title { animation: sk-pulse 1.2s ease-in-out infinite alternate; }
+}
+@keyframes sk-pulse { from { opacity: 1; } to { opacity: .45; } }
 .category { scroll-margin-top: 66px; }
 .category h2 {
   display: flex; align-items: center; gap: 12px;
@@ -710,6 +725,7 @@ body.modal-open .store-badge.open::before, body.modal-open .cat-ico { animation-
 .recent-list span { font-size: .82rem; font-weight: 700; color: var(--ink-soft); }
 
 .track-msg { font-weight: 800; }
+.track-msg:empty { display: none; } /* v9: sem mensagem, sem espaço vazio */
 .timeline { list-style: none; margin: 14px 0; padding-left: 4px; }
 .tl-step { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 0 0 20px 34px; font-weight: 700; color: var(--ink-soft); }
 .tl-step::before { content: ""; position: absolute; left: 4px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid #b8a29a; }
@@ -853,6 +869,10 @@ body.modal-open .store-badge.open::before, body.modal-open .cat-ico { animation-
 }
 /* com o carrinho visível, o Acompanhe sobe para ficar acima dele (nunca em cima dele) */
 body:has(#cart-fab:not([hidden])) .track-fab { bottom: calc(14px + 52px + 12px + env(safe-area-inset-bottom)); }
+/* v9: espaço no fim da lista para os botões flutuantes (Categorias, carrinho, Acompanhe) não cobrirem o último card */
+body:has(#cat-fab:not([hidden])) #menu, body:has(#cart-fab:not([hidden])) #menu { padding-bottom: 72px; }
+body:has(#track-fab:not([hidden])) #menu { padding-bottom: 96px; }
+body:has(#track-fab:not([hidden])):has(#cart-fab:not([hidden])) #menu { padding-bottom: 160px; }
 
 /* U-01 (v6): aviso discreto de Pix pendente; fica acima do botão Categorias e à esquerda dos botões flutuantes da direita */
 .pix-aviso {
@@ -1085,6 +1105,7 @@ button.store-badge[hidden] { display: none; }
 .pay-again-status.warn { color: var(--brand-deep); }
 .track-items { list-style: none; display: grid; gap: 2px; margin: 0; padding: 0; }
 .track-items .reward-tag { font-size: .78rem; font-weight: 800; color: var(--brand-deep); }
+.track-items .ti-etapa { display: block; padding-left: 12px; font-size: .84rem; color: var(--ink-soft); }
 .login-need { display: grid; gap: 10px; justify-items: center; text-align: center; }
 
 /* v4 A4 U-12: rodapé fixo no modal do produto (total e botão sempre à vista). */

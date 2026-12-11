@@ -49,7 +49,7 @@ const statusLabel = (status, method) => {
 const DISPLAY_LABELS = {
   cancelled: 'Cancelado', refunded: 'Pagamento estornado', payment_failed: 'Pagamento não concluído', awaiting_payment: 'Aguardando pagamento',
   received: 'Pedido recebido', accepted: 'Pedido aceito', preparing: 'Em preparo', ready: 'Pronto',
-  awaiting_delivery: 'Saiu para entrega', completed: 'Concluído'
+  awaiting_delivery: 'Aguardando o entregador', completed: 'Concluído'
 };
 function displayStatus(row) {
   const f = normalizeStatus(row.fulfillment_status);
@@ -122,12 +122,14 @@ async function storeAddress(sql) {
   return (r && r.value) || STORE_ADDRESS;
 }
 
-// F3: itens do pedido no rastreio público: só nome, tamanho e quantidade (sem preço, complemento ou id).
+// F3: itens do pedido no rastreio público: só nome, tamanho e quantidade (sem preço ou id).
+// v9: + os nomes dos adicionais escolhidos (sabores do copo), que o cliente já viu no carrinho; nada de preço.
 function publicItems(items) {
   const list = Array.isArray(items) ? items.slice(0, 30) : [];
   return list.filter(i => i && typeof i === 'object').map(i => ({
     name: String(i.name || 'Item').slice(0, 80), size: i.size ? String(i.size).slice(0, 40) : null,
-    qty: Number.isInteger(i.qty) && i.qty > 0 ? i.qty : 1, reward: !!i.reward
+    qty: Number.isInteger(i.qty) && i.qty > 0 ? i.qty : 1, reward: !!i.reward,
+    extras: Array.isArray(i.extras) ? i.extras.slice(0, 30).map(x => String((x && x.name) || x || '').slice(0, 80)).filter(Boolean) : []
   }));
 }
 // F3: endereço resumido do rastreio. Entrega: só bairro e cidade (do CEP, gravados no pedido; nunca rua, número ou

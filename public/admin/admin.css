@@ -522,6 +522,9 @@ div:has(> .empty-state:only-child) + .btn.block { margin-top: 12px; }
 .badge.ok { background: var(--ok-soft); color: var(--ok); }
 .ord-sum { margin: 2px 0 0; padding: 0; list-style: none; font-size: 14px; display: grid; gap: 1px; }
 .ord-sum li { overflow-wrap: anywhere; }
+/* v9: camadas do copo (cartão e detalhe), uma por linha, na ordem de montagem */
+.ord-sum .ord-etapa { display: block; padding-left: 12px; font-size: 13px; color: var(--soft); }
+p.ord-etapa { margin: 2px 0 0; }
 .ord-note { margin: 2px 0 0; font-size: 13px; font-style: italic; color: var(--soft); overflow-wrap: anywhere; }
 .ord-ago { font-size: 12px; color: var(--soft); font-weight: 700; }
 .pause-note { margin: 0 0 12px; }

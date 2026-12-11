@@ -19,8 +19,9 @@ const LONG_LOCK_MS = 24 * 3600 * 1000;
 const RECOVERY_POINTS_LOCK = '48 hours';
 
 // Texto do consentimento mostrado ao cliente. Mudou o texto = mude a versão (fica gravada com o aceite).
-const CONSENT_VERSION = 'v1-2026-11';
-const CONSENT_TEXT = 'Quero receber novidades, promoções e avisos de pedidos da Docinhos da Gigi pelo WhatsApp. Posso sair a qualquer momento respondendo SAIR ou pela minha conta.';
+// v2 (v9): sem "avisos de pedidos" (a política diz que os avisos do próprio pedido não dependem do consentimento).
+const CONSENT_VERSION = 'v2-2026-12';
+const CONSENT_TEXT = 'Quero receber novidades e promoções da Docinhos da Gigi pelo WhatsApp. Posso sair a qualquer momento respondendo SAIR ou pela minha conta.';
 
 class CustomerError extends Error {
   constructor(status, message, code) { super(message); this.status = status; this.code = code || null; }

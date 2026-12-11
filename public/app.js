@@ -119,6 +119,7 @@ function openModal(id, opts = {}) {
   if (closing.size) { pendingOpen = [id, opts]; return; }
   if (id === '#checkout-modal') window.Funil && Funil.evento('checkout_iniciou'); // v8 R7: medição anônima
   clearTimeout(modal._hideTimer);
+  hideAddedNotice(); // v9: o aviso "Adicionado" ficava por cima do topo do modal
   modal._opener = opts.opener || document.activeElement;
   modalStack.push(id);
   modal._seq = ++modalSeq;
@@ -253,9 +254,14 @@ function renderCats() {
     `<a class="cat-chip${catIconOf(c) ? ' has-ico' : ''}" href="#cat-${c.id}" data-cat="${c.id}">${catIcon(c, i)}${esc(c.name)}</a>`).join('');
   catList.innerHTML = vis.map((c, i) =>
     `<li><a class="cat-item" href="#cat-${c.id}" data-cat="${c.id}">${catIcon(c, i)}<span>${esc(c.name)}</span><span class="cat-count">${c.products.length}</span></a></li>`).join('');
-  catFab.hidden = vis.length === 0;
+  syncCatFab();
   if (vis.length) setActiveCat(vis[0].id);
 }
+// v9: com todas as categorias à vista na barra (desktop), o botão flutuante "Categorias" sobra: só aparece se a barra rola.
+function syncCatFab() {
+  catFab.hidden = !catsEl.children.length || catsEl.scrollWidth <= catsEl.clientWidth + 1;
+}
+window.addEventListener('resize', syncCatFab);
 
 function setActiveCat(id) {
   if (id == null || String(id) === String(activeCat)) return;
@@ -393,6 +399,17 @@ document.addEventListener('click', e => {
 });
 
 const findProduct = id => menu.flatMap(c => c.products).find(p => p.id === id);
+// v9: etapa de cada adicional pelo grupo do cardápio carregado (sem o cardápio, o CopoEtapas usa o prefixo do nome).
+function etapaNoCardapio(productId) {
+  const p = findProduct(productId);
+  if (!p || !window.CopoEtapas) return null;
+  const groups = new Map((p.groups || []).map(g => [Number(g.id), g]));
+  return nome => {
+    const c = (p.complements || []).find(x => x.name === nome);
+    const g = c && c.groupId != null ? groups.get(Number(c.groupId)) : null;
+    return g ? CopoEtapas.etapaDoGrupo(`${g.key || ''} ${g.label || ''}`) : null;
+  };
+}
 
 document.addEventListener('click', e => {
   const card = e.target.closest('.card[data-pid]');
@@ -569,7 +586,7 @@ function pmMostrarEtapa() {
   const g = pmGroups[pmEtapa], seg = pmGroups[pmEtapa + 1];
   if (!on || !g || !seg) return;
   const nome = x => CopoModal.tituloCurto(x.label);
-  prox.textContent = !g.min && !groupCount(g) ? `Continuar sem ${nome(g)}` : `Próximo: ${nome(seg)}`;
+  prox.textContent = !g.min && !groupCount(g) ? `Continuar sem ${nome(g).toLowerCase()}` : `Próximo: ${nome(seg)}`; // v9: "Continuar sem fruta"
   prox.setAttribute('aria-disabled', String(groupCount(g) < g.min));
 }
 // Aviso flutuante "Mais N opções" logo acima do rodapé, enquanto houver opção escondida abaixo dele. O toque rola a lista.
@@ -819,7 +836,9 @@ function renderCart() {
   }
   document.querySelector('#checkout-btn').hidden = false;
   itemsEl.innerHTML = cart.map((i, idx) => {
-    const comps = [i.size && i.size.name, ...i.extras.map(x => x.qty > 1 ? `${x.name} ×${x.qty}` : x.name)].filter(Boolean).map(esc).join(' • ');
+    const etapas = window.CopoEtapas ? CopoEtapas.agrupar(i.extras, etapaNoCardapio(i.productId)) : null; // v9: copo na ordem de montagem
+    const comps = etapas ? [i.size && esc(i.size.name), ...etapas.map(g => `${esc(g.titulo)}: ${g.itens.map(esc).join(', ')}`)].filter(Boolean).join('<br>')
+      : [i.size && i.size.name, ...i.extras.map(x => x.qty > 1 ? `${x.name} ×${x.qty}` : x.name)].filter(Boolean).map(esc).join(' • ');
     return `
     <div class="cart-item">
       <div class="ci-info">
@@ -1496,9 +1515,20 @@ function fillDays() {
     const key = dayKey(d);
     const parts = Object.fromEntries(fmt.formatToParts(d).map(p => [p.type, p.value]));
     const dm = `${parts.day}/${parts.month}`;
-    whenDayEl.append(option(key, i === 0 ? `Hoje (${dm})` : i === 1 ? `Amanhã (${dm})` : `${parts.weekday} (${dm})`));
+    const wd = parts.weekday.charAt(0).toUpperCase() + parts.weekday.slice(1); // "Sábado (12/12)"
+    whenDayEl.append(option(key, i === 0 ? `Hoje (${dm})` : i === 1 ? `Amanhã (${dm})` : `${wd} (${dm})`));
   }
   if (prev && [...whenDayEl.options].some(o => o.value === prev)) whenDayEl.value = prev;
+  else dayAuto = true;
+}
+// v9: enquanto o cliente não escolhe o dia, a loja pula para o primeiro dia com horário livre (loja fechada hoje,
+// dia sem expediente). Quando ele escolhe um dia, fica no dia escolhido.
+let dayAuto = true;
+function nextDayIfEmpty(slots) {
+  if (!dayAuto || slots.some(s => s.available) || whenDayEl.selectedIndex >= whenDayEl.options.length - 1) return false;
+  whenDayEl.selectedIndex += 1;
+  loadSlots();
+  return true;
 }
 function renderWhen() {
   whenFieldEl.hidden = !scheduling;
@@ -1522,7 +1552,7 @@ async function loadSlots(force) {
   const mode = isPickup() ? 'pickup' : 'delivery';
   const ck = date + '|' + mode;
   const cached = slotCache.get(ck);
-  if (!force && cached && Date.now() - cached.at < SLOT_CACHE_MS) { fillSlots(cached.slots); return; }
+  if (!force && cached && Date.now() - cached.at < SLOT_CACHE_MS) { if (!nextDayIfEmpty(cached.slots)) fillSlots(cached.slots); return; }
   const mine = ++slotSeq;
   whenSlotEl.disabled = true;
   whenSlotEl.replaceChildren(option('', 'Carregando horários...'));
@@ -1536,7 +1566,7 @@ async function loadSlots(force) {
     if (d.enabled === false) { setScheduling(null); toast('O agendamento foi desligado agora. Faça o pedido para o quanto antes.', 6000); return; }
     const slots = Array.isArray(d.slots) ? d.slots.filter(s => s && typeof s.start === 'string' && typeof s.label === 'string') : [];
     slotCache.set(ck, { at: Date.now(), slots });
-    fillSlots(slots);
+    if (!nextDayIfEmpty(slots)) fillSlots(slots);
   } catch {
     if (mine === slotSeq) { fillSlots([]); showWhenStatus('Sem conexão para carregar os horários. Tente de novo.', 'warn'); }
   }
@@ -1572,7 +1602,7 @@ function chosenWhenText() {
 checkoutFormEl.addEventListener('change', e => {
   const n = e.target && e.target.name;
   if (n === 'when') { renderWhen(); loadSlots(); }
-  else if (n === 'when_day') loadSlots();
+  else if (n === 'when_day') { dayAuto = false; loadSlots(); }
   else if (n === 'delivery') { renderWhen(); loadSlots(); }
 });
 

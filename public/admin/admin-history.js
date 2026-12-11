@@ -25,7 +25,7 @@
 
   function detail(o) {
     DG.sheet('Pedido ' + (o.public_code || o.code), (body, close) => {
-      const rows = [['Cliente', o.customer_name], ['Telefone', o.customer_phone], ['Recebe', o.delivery_method === 'pickup' ? 'Retirada' : 'Entrega'], ['Endereço', o.address || '-'],
+      const rows = [['Cliente', o.customer_name], ['Telefone', DG.fmtPhone(o.customer_phone)], ['Recebe', o.delivery_method === 'pickup' ? 'Retirada' : 'Entrega'], ['Endereço', o.address || '-'],
         ['Pagamento', (PAY[o.payment_status] || o.payment_status) + (o.payment_method ? ' (' + (METHOD[o.payment_method] || o.payment_method) + ')' : '')],
         ['Situação', statusText(o)], ['Feito em', fullDate(o.created_at)]];
       if (o.completed_at) rows.push(['Concluído em', fullDate(o.completed_at)]);

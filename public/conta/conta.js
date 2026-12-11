@@ -449,7 +449,7 @@
       $('#d-telefone').textContent = showPhone(c.phone);
       $('#d-email').textContent = c.email || 'não informado';
       $('#d-aniversario').textContent = c.birth_day && c.birth_month ? `${c.birth_day} de ${MONTHS[c.birth_month - 1]}` : 'não informado';
-      $('#dados-consent-text').textContent = consentInfo ? consentInfo.text : 'Receber novidades, promoções e avisos de pedidos pelo WhatsApp.';
+      $('#dados-consent-text').textContent = consentInfo ? consentInfo.text : 'Receber novidades e promoções pelo WhatsApp.';
       consentBox().checked = !!c.whatsapp_consent;
       try { const ad = await api('address'); fillAddress($('#form-endereco'), ad.address); } catch (e) { if (e.status !== 401) throw e; }
       $('.notice.ok', $('#form-endereco')).hidden = true; setError($('#form-endereco'), '');
