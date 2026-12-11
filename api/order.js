@@ -77,7 +77,8 @@ function mpDate(date) {
  * catalog = {
  *   products: Map<productId, { id, name, price_cents }>,           // só ativos
  *   complements: Map<productId, Map<complementId, { id, name, price_cents, kind, max_quantity, group_id }>>,
- *   groups?: Map<productId, Map<groupId, { id, label, min_choices, max_choices }>>   // opcional
+ *   groups?: Map<productId, Map<groupId, { id, label, min_choices, max_choices, max_by_size? }>>   // opcional
+ *   max_by_size (v9 açaí): { [id do tamanho]: máximo } ou null; com o tamanho escolhido listado, substitui max_choices.
  * }
  * Produtos com grupos: a soma das qty dos adicionais de cada grupo deve ficar entre min_choices e max_choices.
  * Adicionais sem grupo seguem só a regra de max_quantity.
@@ -136,7 +137,10 @@ function priceItems(rawItems, catalog) {
     const groups = (catalog.groups && catalog.groups.get(product.id)) || new Map();
     for (const g of groups.values()) {
       const total = groupTotals.get(g.id) || 0;
-      if (total > g.max_choices) fail(`Item ${n}: escolha até ${g.max_choices} em "${g.label}".`);
+      // v9 açaí: limite pelo tamanho escolhido (product_group_size_limits). Sem linha para o tamanho, vale max_choices.
+      const bySize = g.max_by_size && size ? g.max_by_size[size.id] : undefined;
+      const max = Number.isInteger(bySize) ? bySize : g.max_choices;
+      if (total > max) fail(`Item ${n}: escolha até ${max} em "${g.label}"${Number.isInteger(bySize) ? ` no tamanho ${size.name}` : ''}.`);
       // Opções pausadas/inativas não chegam em `links`: o mínimo exigido não passa do que ainda existe no grupo
       // (a loja faz o mesmo cálculo, então um recheio pausado não trava o produto).
       const available = [...links.values()].filter(c => c.kind === 'additional' && c.group_id === g.id).length;
@@ -218,6 +222,19 @@ async function loadCatalog(sql, productIds) {
        from product_groups where product_id = any($1::int[])`,
     [productIds]
   );
+  // v9 açaí: limite do grupo por tamanho (migrate-2026-12-11-v9-acai-unico.js). Sem a tabela (deploy antes da migração,
+  // erro 42P01), vale só o max_choices do grupo, como antes.
+  let limits = [];
+  try {
+    limits = await sql.query(
+      `select l.group_id, l.size_complement_id, l.max_choices
+         from product_group_size_limits l join product_groups g on g.id = l.group_id
+        where g.product_id = any($1::int[])`,
+      [productIds]
+    );
+  } catch (e) { if (!e || e.code !== '42P01') throw e; }
+  const limitsByGroup = {};
+  for (const l of limits) (limitsByGroup[l.group_id] ||= {})[l.size_complement_id] = l.max_choices;
   const catalog = { products: new Map(), complements: new Map(), groups: new Map() };
   for (const p of products) catalog.products.set(p.id, p);
   for (const l of links) {
@@ -226,7 +243,7 @@ async function loadCatalog(sql, productIds) {
   }
   for (const g of groups) {
     if (!catalog.groups.has(g.product_id)) catalog.groups.set(g.product_id, new Map());
-    catalog.groups.get(g.product_id).set(g.id, g);
+    catalog.groups.get(g.product_id).set(g.id, { ...g, max_by_size: limitsByGroup[g.id] || null });
   }
   return catalog;
 }

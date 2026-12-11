@@ -414,11 +414,15 @@ function openProduct(id, opener) {
   sel = { size: firstSize, extras: {} };
   pmCompleto = null;
   // Grupos de escolha: a API pode não enviar `groups` (ainda); sem eles tudo segue como complemento com +/−.
+  // v9 açaí: pmSpecs guarda o limite base e o maxBySize de cada grupo; trocar o tamanho recalcula g.max (pmTrocarLimites).
+  pmSpecs = {};
   pmGroups = (Array.isArray(activeProduct.groups) ? activeProduct.groups : []).map(g => {
     const opts = extras.filter(c => c.groupId != null && Number(c.groupId) === Number(g.id));
     const free = opts.filter(c => !c.unavailable).length; // pausados não contam para o limite nem para o mínimo
-    const max = Number(g.maxChoices) > 0 ? Math.min(Number(g.maxChoices), free) : free;
-    return { id: Number(g.id), label: String(g.label || ''), min: Math.min(Math.max(0, Number(g.minChoices) || 0), max), max, opts };
+    const spec = { maxChoices: g.maxChoices, maxBySize: g.maxBySize || null, free, min: Math.max(0, Number(g.minChoices) || 0) };
+    pmSpecs[Number(g.id)] = spec;
+    const max = pmLimiteDe(spec);
+    return { id: Number(g.id), label: String(g.label || ''), min: Math.min(spec.min, max), max, opts };
   }).filter(g => g.opts.length);
   // v5: no "Monte seu copo" (tem grupo de brigadeiro) as etapas seguem as camadas do copo, de baixo para cima:
   // brigadeiro, recheio, fruta, complementos, topping (recheio sempre antes da fruta). Outros produtos: ordem do painel.
@@ -458,7 +462,7 @@ function openProduct(id, opener) {
       <div class="comp-group choice-group" data-gid="${g.id}" role="group" aria-labelledby="gt-${g.id}">
         <div class="group-head"><h4 id="gt-${g.id}" tabindex="-1">${esc(g.label)}</h4><span class="group-count" data-gcount aria-live="polite">0/${g.max}</span></div>
         ${g.pool ? `<p class="hint" data-pool-hint>${pmPoolTexto(g.pool, 0)}</p>` : `
-        <p class="hint">${g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) + ' · obrigatório' : `Até ${g.max} · opcional`}</p>
+        <p class="hint" data-ghint>${pmHintTexto(g)}</p>
         `}
         <p class="group-error" data-gerr role="alert" hidden></p>
         <div class="chips${bancada ? ' chips-foto' : ''}">
@@ -638,6 +642,55 @@ function pmPoolTexto(pool, n) {
   if (!n) return `Até ${pool.max} no total, somando as etapas · opcional`;
   return n >= pool.max ? `${pool.max} de ${pool.max} escolhidos · completo` : `${n} de ${pool.max} escolhidos · pode mais ${pool.max - n}`;
 }
+function pmHintTexto(g) {
+  return g.min ? (g.min === g.max ? `Escolha ${g.max}` : g.max === g.min + 1 ? `Escolha ${g.min} ou ${g.max}` : `Escolha de ${g.min} a ${g.max}`) + ' · obrigatório' : `Até ${g.max} · opcional`;
+}
+// v9 açaí: limite do grupo no tamanho escolhido (maxBySize, igual ao servidor). Sem linha para o tamanho, vale maxChoices.
+let pmSpecs = {};
+function pmLimiteDe(spec) {
+  const porTam = spec.maxBySize && sel.size ? spec.maxBySize[sel.size.id] : undefined;
+  // igual ao servidor: inteiro (0 inclusive) vale; sem linha, o maxChoices do grupo
+  const cap = Number.isInteger(porTam) ? porTam : Number(spec.maxChoices) > 0 ? Number(spec.maxChoices) : spec.free;
+  return Math.min(cap, spec.free);
+}
+// Troca de tamanho: recalcula os máximos (grupos e pools do açaí), tira as últimas escolhas que passarem do novo
+// limite e atualiza contadores, dicas e etapas.
+function pmTrocarLimites() {
+  if (!pmGroups.length) return;
+  const pools = new Set();
+  pmGroups.forEach(g => {
+    if (g.pool) { pools.add(g.pool); return; }
+    const spec = pmSpecs[g.id];
+    if (spec) { g.max = pmLimiteDe(spec); g.min = Math.min(spec.min, g.max); }
+  });
+  pools.forEach(p => {
+    const spec = pmSpecs[p.id];
+    if (!spec) return;
+    p.max = pmLimiteDe(spec);
+    p.grupos.forEach(v => { v.max = Math.min(p.max, v.opts.filter(o => !o.unavailable).length); });
+  });
+  let tirados = 0;
+  const cortar = (opts, max) => {
+    let n = opts.filter(o => sel.extras[o.id]).length;
+    for (let j = opts.length - 1; j >= 0 && n > max; j--) {
+      const o = opts[j];
+      if (!sel.extras[o.id]) continue;
+      delete sel.extras[o.id];
+      const box = document.querySelector(`#product-modal [data-opt="${o.id}"]`);
+      if (box) box.checked = false;
+      n--; tirados++;
+    }
+  };
+  pmGroups.forEach(g => { if (!g.pool) cortar(g.opts, g.max); });
+  pools.forEach(p => { p.grupos.forEach(v => cortar(v.opts, v.max)); cortar(p.grupos.flatMap(v => v.opts), p.max); });
+  pmGroups.forEach(g => {
+    refreshUmGrupo(g);
+    const h = groupRoot(g)?.querySelector('[data-ghint]');
+    if (h) h.textContent = pmHintTexto(g);
+  });
+  pmMostrarEtapa();
+  if (tirados) toast(tirados === 1 ? 'Esse tamanho permite menos itens: tiramos o último escolhido.' : `Esse tamanho permite menos itens: tiramos os ${tirados} últimos escolhidos.`, 2600);
+}
 function groupRoot(g) { return document.querySelector(`[data-gid="${g.id}"]`); }
 function refreshGroup(g) {
   (g.pool ? g.pool.grupos : [g]).forEach(refreshUmGrupo);
@@ -709,6 +762,7 @@ document.addEventListener('click', e => {
     if (sizeBtn.disabled || sizeBtn.getAttribute('aria-pressed') === 'true') return;
     sel.size = comps.find(c => c.id === Number(sizeBtn.dataset.size));
     document.querySelectorAll('[data-size]').forEach(b => { if (b.disabled) return; if (!b.classList.contains('pm-size')) b.textContent = b === sizeBtn ? '✓' : '+'; b.setAttribute('aria-pressed', String(b === sizeBtn)); });
+    pmTrocarLimites(); // v9 açaí: o limite do grupo pode mudar com o tamanho
     updatePmTotal();
     return;
   }

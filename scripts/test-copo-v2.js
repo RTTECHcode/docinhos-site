@@ -265,9 +265,11 @@ function semComentarios(js) { return js.replace(/\/\*[\s\S]*?\*\//g, '').replace
 
   await t('Q3: textos das etapas e "Adicionar" com aria-disabled até cumprir os mínimos', () => {
     const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
-    const linha = app.split('\n').find(l => l.includes('<p class="hint">${g.min'));
-    assert.ok(linha, 'linha da dica das etapas');
-    const dica = new Function('g', 'return `' + linha.trim().replace(/^<p class="hint">/, '').replace(/<\/p>$/, '') + '`;');
+    // v9 açaí: a dica saiu do template para pmHintTexto(g), que a troca de tamanho também chama
+    assert.match(app, /<p class="hint" data-ghint>\$\{pmHintTexto\(g\)\}<\/p>/, 'linha da dica das etapas');
+    const ini = app.indexOf('function pmHintTexto(g)');
+    assert.ok(ini > 0, 'função da dica das etapas');
+    const dica = new Function(app.slice(ini, app.indexOf('\n}', ini) + 2) + '\nreturn pmHintTexto;')();
     assert.equal(dica({ min: 2, max: 2 }), 'Escolha 2 · obrigatório');
     assert.equal(dica({ min: 1, max: 2 }), 'Escolha 1 ou 2 · obrigatório');
     assert.equal(dica({ min: 1, max: 3 }), 'Escolha de 1 a 3 · obrigatório');
