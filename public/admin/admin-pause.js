@@ -193,7 +193,7 @@
   function closeSheet(catalog, done) {
     DG.sheet('Fechar loja', (body, close) => {
       let choice = '30';
-      const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Prazo' });
+      const chips = el('div', { class: 'chips a5-wrap-chips', role: 'group', 'aria-label': 'Prazo' }); // quebra linha no celular
       const OPTS = [['30', '30 min'], ['60', '1 h'], ['custom', 'Personalizado'], ['indef', 'Até eu reabrir']];
       const customBox = el('div', { class: 'stack', hidden: true });
       const mins = el('input', { type: 'number', min: 1, max: 1440, inputmode: 'numeric', placeholder: 'Ex.: 45' });
@@ -201,7 +201,13 @@
       customBox.append(el('label', { class: 'field' }, el('span', { text: 'Fechar por quantos minutos (1 a 1440)' }), mins),
         el('p', { class: 'muted small', text: 'ou' }),
         el('label', { class: 'field' }, el('span', { text: 'Reabrir às (horário de São Paulo)' }), time));
-      const paint = () => chips.replaceChildren(...OPTS.map(([k, t]) => el('button', { class: 'chip', type: 'button', text: t, 'aria-pressed': String(k === choice), on: { click: () => { choice = k; customBox.hidden = k !== 'custom'; paint(); } } })));
+      // v9: a mensagem padrão acompanha o prazo ("Volte em instantes!" não combina com "Até eu reabrir"); texto escrito pela Gigi fica.
+      const PADRAO = { curto: 'Estamos com os pedidos pausados no momento. Volte em instantes!', indef: 'Estamos com os pedidos pausados no momento. Voltamos em breve!' };
+      const syncMsg = () => {
+        if (msg.value.trim() && msg.value.trim() !== PADRAO.curto && msg.value.trim() !== PADRAO.indef) return;
+        msg.value = choice === 'indef' ? PADRAO.indef : PADRAO.curto;
+      };
+      const paint = () => chips.replaceChildren(...OPTS.map(([k, t]) => el('button', { class: 'chip', type: 'button', text: t, 'aria-pressed': String(k === choice), on: { click: () => { choice = k; customBox.hidden = k !== 'custom'; syncMsg(); paint(); } } })));
       paint();
       const msg = el('textarea', { maxlength: 200 });
       msg.value = catalog.settings.storePausedMessage || '';
@@ -223,7 +229,7 @@
         const r = await DG.run(() => DG.api('store_close', { body: payload }), 'Loja fechada.');
         if (r) { close(); done(); } else go.disabled = false;
       });
-      body.append(el('p', { class: 'muted small', text: 'Por quanto tempo a loja fica fechada? Os clientes não conseguem pedir.' }), chips, customBox,
+      body.append(el('p', { class: 'muted small', text: 'Por quanto tempo a loja fica fechada? Os clientes só conseguem agendar.' }), chips, customBox,
         el('label', { class: 'field' }, el('span', { text: 'Mensagem para os clientes' }), msg), go);
     });
   }
