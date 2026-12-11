@@ -23,6 +23,8 @@ async function api(a, body) {
   return { status: res.status, json: await res.json().catch(() => ({})) };
 }
 (async () => {
+  // F3: cria admin e reativa itens; só no banco DEV (mesma trava do club-seed: só com scripts/dev-env.js carregado).
+  if (process.env.GIGI_ENV_LOADED !== '1') { console.error('Recusado: este script só roda no banco de desenvolvimento (node -r ./scripts/dev-env.js ...).'); process.exit(1); }
   const cmd = process.argv[2];
   fs.mkdirSync(DIR, { recursive: true });
   if (cmd === 'setup') {

@@ -42,6 +42,8 @@ async function insertEvent(sql, row) {
   await sql.query(
     'insert into funnel_events (evento, sessao, utm_source, contexto) values ($1, $2, $3, $4)',
     [row.evento, row.sessao, row.utm_source, row.contexto]);
+  // F3: o POST é anônimo; sem limpeza a tabela só cresce. Guarda 90 dias, como o rate_hits faz com 1 dia.
+  if (Math.random() < 0.02) await sql.query(`delete from funnel_events where momento < now() - interval '90 days'`);
 }
 
 /**
