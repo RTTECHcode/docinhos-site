@@ -23,6 +23,7 @@
         ...DG.orderFlags(o)));
   }
 
+  let reviewUrl = null; // v9: link de avaliação dos Ajustes (vem com a lista)
   function detail(o) {
     DG.sheet('Pedido ' + (o.public_code || o.code), (body, close) => {
       const rows = [['Cliente', o.customer_name], ['Telefone', o.customer_phone], ['Recebe', o.delivery_method === 'pickup' ? 'Retirada' : 'Entrega'], ['Endereço', o.address || '-'],
@@ -40,6 +41,7 @@
         ...DG.orderItems(o.items),
         o.notes ? el('div', { class: 'card' }, el('strong', { text: 'Observações' }), el('p', { class: 'wrap', text: o.notes })) : null,
         DG.orderTotals(o),
+        DG.reviewBox(o, reviewUrl),
         el('button', { class: 'btn block', type: 'button', text: 'Fechar', on: { click: close } }));
     });
   }
@@ -64,6 +66,7 @@
         let r;
         try { r = await DG.api('order_history', { query }); } catch (e) { list.replaceChildren(el('p', { class: 'error', text: e.message })); pager.replaceChildren(); return; }
         if (DG.state.tab !== 'history') return;
+        reviewUrl = r.review_url || null;
         list.replaceChildren(...(r.orders.length ? r.orders.map(card) : [DG.empty('Nenhum pedido antigo encontrado.')]));
         const pages = Math.max(1, r.total_pages || 1);
         const go = n => { st.page = n; load(); window.scrollTo(0, 0); };

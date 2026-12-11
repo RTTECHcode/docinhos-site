@@ -497,3 +497,7 @@ create unique index if not exists funnel_events_ref_uniq on funnel_events (ref) 
 -- v8 R6-03: pagamentos aprovados a mais no mesmo pedido (cobrança dupla). O pedido segue com o 1º; o painel avisa para
 -- estornar. Migração: scripts/migracoes/migrate-2026-11-29-v8-pagamento-duplicado.js
 alter table orders add column if not exists duplicate_payment_ids text[] not null default '{}';
+
+-- v9: quando a loja pediu a avaliação no Google pelo WhatsApp ("Pedir avaliação" no painel). Nulo = ainda não pediu.
+-- Migração: scripts/migracoes/migrate-2026-12-10-v9-pedido-avaliacao.js
+alter table orders add column if not exists review_requested_at timestamptz;

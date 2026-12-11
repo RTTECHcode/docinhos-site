@@ -105,6 +105,48 @@
     paint();
     return box;
   };
+  // v9 "Pedir avaliação": pedido concluído (entregue ou retirado) + link do Google nos Ajustes (reviewUrl; null = desligado).
+  // O botão é um link wa.me (abre o WhatsApp no próprio toque, sem bloqueio de pop-up) e avisa o servidor para marcar o pedido.
+  // Já pedida: mostra quando e deixa "Mandar de novo" (toque a mais, para não repetir sem querer).
+  // Cliente que aceitou o WhatsApp e depois saiu (wa_opted_out): sem botão, só o aviso.
+  DG.waLink = (phone, text) => {
+    let digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length <= 11) digits = '55' + digits;
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
+  };
+  DG.reviewText = (o, url) => 'Oi, ' + (String(o.customer_name || '').trim().split(/\s+/)[0] || 'tudo bem') + '! Aqui é da Docinhos da Gigi. '
+    + 'Esperamos que tenha gostado do pedido ' + (o.public_code || o.code) + '. Se puder, deixe sua avaliação no Google, ajuda muito a gente: ' + url + ' Obrigada!';
+  DG.reviewBox = (o, reviewUrl, onChange) => {
+    const done = o.fulfillment_status === 'completed' || o.fulfillment_status === 'delivered';
+    if (!done || !reviewUrl || !/^https:\/\//i.test(reviewUrl) || !o.customer_phone) return null;
+    const box = el('div', { class: 'card stack review-box', 'aria-live': 'polite' });
+    const mark = () => {
+      DG.api('review_request', { body: { id: o.id } }).then(r => {
+        o.review_requested_at = r.review_requested_at || new Date().toISOString();
+        if (!r.saved) DG.toast('WhatsApp aberto. A marca de "avaliação pedida" não foi salva (falta a migração v9).', true);
+        paint(); if (onChange) onChange();
+      }).catch(e => DG.toast(e.message || 'Não foi possível marcar o pedido.', true));
+    };
+    const link = (cls, text) => el('a', { class: cls, href: DG.waLink(o.customer_phone, DG.reviewText(o, reviewUrl)), target: '_blank', rel: 'noopener noreferrer', on: { click: mark } },
+      text, el('span', { class: 'sr-only', text: ' (abre o WhatsApp em nova aba)' }));
+    const paint = () => {
+      if (o.wa_opted_out) {
+        box.replaceChildren(el('p', { class: 'muted small wrap', text: 'Pedir avaliação: este cliente pediu para não receber mensagens pelo WhatsApp (saiu da lista).' }));
+        return;
+      }
+      if (o.review_requested_at) {
+        box.replaceChildren(
+          el('p', { class: 'wrap', text: 'Avaliação pedida em ' + DG.fmtDate(o.review_requested_at) + '.' }),
+          link('btn small', 'Mandar de novo'));
+        return;
+      }
+      box.replaceChildren(
+        el('p', { class: 'muted small wrap', text: 'Pedido entregue. Peça uma avaliação no Google: o WhatsApp abre com a mensagem pronta.' }),
+        link('btn primary block', 'Pedir avaliação'));
+    };
+    paint();
+    return box;
+  };
   // Campo numérico inteiro com rótulo. Lê com DG.readInt(input, min, max, rótulo): número ou { problem }.
   DG.intField = (label, value, min, max) => {
     const input = el('input', { type: 'number', inputmode: 'numeric', step: 1, min, max, value: value === null || value === undefined ? '' : String(value) });
