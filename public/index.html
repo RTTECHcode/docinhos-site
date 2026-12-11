@@ -25,6 +25,8 @@
 <meta name="twitter:image:alt" content="Logo da Docinhos da Gigi ao lado de um Copo da Felicidade">
 <meta name="theme-color" content="#3b1a12">
 <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- v9: o cardápio começa a baixar junto com o HTML (o app.js faz fetch('/api/menu') sem opções: mesmo modo e credenciais) -->
+<link rel="preload" href="/api/menu" as="fetch" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/images/branding/apple-touch-icon.png">
@@ -116,7 +118,8 @@
 <nav id="categorias" class="categorias" aria-label="Categorias"></nav>
 <main id="cardapio">
   <section id="best-strip" class="best-strip" aria-labelledby="best-title" hidden></section>
-  <div id="status">Carregando cardápio...</div>
+  <!-- v9: cards-esqueleto enquanto o cardápio chega (o app.js troca pelo cardápio ou pelo aviso de erro) -->
+  <div id="status" class="sk-wrap" role="status"><span class="sr-only">Carregando cardápio...</span><div class="sk-title" aria-hidden="true"></div><div class="grid" aria-hidden="true"><div class="sk-card"><span class="sk-img"></span><span class="sk-body"><span class="sk-line"></span><span class="sk-line short"></span><span class="sk-pill"></span></span></div><div class="sk-card"><span class="sk-img"></span><span class="sk-body"><span class="sk-line"></span><span class="sk-line short"></span><span class="sk-pill"></span></span></div><div class="sk-card"><span class="sk-img"></span><span class="sk-body"><span class="sk-line"></span><span class="sk-line short"></span><span class="sk-pill"></span></span></div><div class="sk-card"><span class="sk-img"></span><span class="sk-body"><span class="sk-line"></span><span class="sk-line short"></span><span class="sk-pill"></span></span></div></div></div>
   <div id="menu"></div>
 </main>
 <footer>

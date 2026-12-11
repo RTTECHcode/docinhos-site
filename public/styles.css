@@ -189,6 +189,19 @@ button, input, textarea, select { font-family: inherit; }
 
 main { max-width: var(--page); margin: 0 auto; padding: 4px 16px 8px; }
 #status { text-align: center; color: var(--ink-soft); font-weight: 700; padding: 40px 0; }
+/* v9: cards-esqueleto do cardápio carregando (mesmo tamanho dos cards; brilho só sem prefers-reduced-motion) */
+#status.sk-wrap:has(.sk-card) { padding: 0; }
+.sk-title { width: 55%; max-width: 260px; height: 26px; margin: 30px 0 16px; border-radius: 10px; background: #f3e3dc; }
+.sk-card { display: flex; align-items: center; gap: 14px; min-height: 136px; padding: 14px; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); }
+.sk-img { flex: 0 0 104px; height: 104px; margin-left: -8px; border-radius: 26px 26px 26px 8px; background: var(--blush); opacity: .6; }
+.sk-body { flex: 1; display: grid; gap: 10px; }
+.sk-line { height: 14px; border-radius: 7px; background: #f3e3dc; }
+.sk-line.short { width: 70%; }
+.sk-pill { width: 96px; height: 34px; margin-top: 4px; border-radius: 8px 14px 14px 8px; background: #fbefc9; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk-card .sk-line, .sk-card .sk-pill, .sk-title { animation: sk-pulse 1.2s ease-in-out infinite alternate; }
+}
+@keyframes sk-pulse { from { opacity: 1; } to { opacity: .45; } }
 .category { scroll-margin-top: 66px; }
 .category h2 {
   display: flex; align-items: center; gap: 12px;
