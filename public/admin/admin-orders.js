@@ -267,9 +267,11 @@
   function openOrder(o) {
     DG.sheet('Pedido ' + codeOf(o), (body, close) => {
       const statusBox = el('div', { class: 'status-grid' });
+      const pillBox = el('dd', {}, DG.statusPill(o)); // v9: o selo da situação acompanha a mudança feita aqui
       const STEPS = ['new', 'accepted', 'preparing', 'ready', 'awaiting_delivery', 'completed', 'cancelled'];
       const paintStatus = () => {
         const cur = byId(o.id) || o;
+        pillBox.replaceChildren(DG.statusPill(cur));
         const now = cur.fulfillment_status === 'delivered' ? 'completed' : cur.fulfillment_status;
         // P3: o status não volta. Mostra só o atual (marcado) e as etapas à frente; concluído e cancelado são finais.
         const idx = STEPS.indexOf(now);
@@ -290,10 +292,10 @@
         el('div', { class: 'card' }, el('dl', { class: 'kv' },
           el('dt', { text: 'Pedido' }), el('dd', { text: codeOf(o) }),
           el('dt', { text: 'Cliente' }), el('dd', { text: o.customer_name }),
-          el('dt', { text: 'Telefone' }), el('dd', { text: o.customer_phone }),
+          el('dt', { text: 'Telefone' }), el('dd', { text: DG.fmtPhone(o.customer_phone) }),
           el('dt', { text: 'Recebe' }), el('dd', { text: isPickup(o) ? 'Retirada' : 'Entrega' + (o.distance_km !== null && o.distance_km !== undefined && Number.isFinite(Number(o.distance_km)) ? ' (' + Number(o.distance_km).toFixed(1).replace('.', ',') + ' km)' : '') }),
           el('dt', { text: 'Endereço' }), el('dd', { text: o.address || '-' }),
-          el('dt', { text: 'Situação' }), el('dd', {}, DG.statusPill(o)),
+          el('dt', { text: 'Situação' }), pillBox,
           el('dt', { text: 'Pagamento' }), el('dd', { text: (PAY[o.payment_status] || o.payment_status) + (o.payment_method ? ' (' + (METHOD[o.payment_method] || o.payment_method) + ')' : '') }),
           el('dt', { text: 'Hora' }), el('dd', { text: DG.fmtDate(o.created_at) }))),
         DG.orderFlags(o).length ? el('div', { class: 'row wrap-row' }, ...DG.orderFlags(o)) : null,

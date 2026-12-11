@@ -47,6 +47,14 @@
   // v4 N1: situação única do pedido. A API manda status_key (cor) e status_label (texto); a tela não monta rótulo.
   const STATUS_CLASS = { awaiting_payment: 'warn', payment_failed: 'off', refunded: 'off', cancelled: 'off', received: 'ok', completed: 'ok' };
   DG.statusPill = o => el('span', { class: 'pill st-' + (o.status_key || 'x') + ' ' + (STATUS_CLASS[o.status_key] || ''), text: o.status_label || o.fulfillment_label || o.fulfillment_status || '' });
+  // v9: telefone legível ("11987654321" ou "+5511987654321" -> "(11) 98765-4321"); fora do padrão, fica como veio.
+  DG.fmtPhone = p => {
+    let d = String(p || '').replace(/\D/g, '');
+    if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+    if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+    return String(p || '');
+  };
   DG.isAdmin = () => !!(DG.state.user && DG.state.user.role === 'admin');
   // v4: datas no fuso da loja (São Paulo). daySP devolve AAAA-MM-DD (para <input type="date">), fmtDay mostra dd/mm/aaaa.
   DG.daySP = iso => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '');
