@@ -88,7 +88,8 @@ const copoGroups = [
   { key: 'recheio', min: 2, max: 2, label: 'Escolha o recheio', options: ['Recheio de Brownie', 'Recheio de Pedaços de Oreo', 'Recheio de Kitkat', 'Recheio de Bis'] },
   { key: 'topping', min: 0, max: 2, label: 'Escolha o topping', options: ['Topping - Pedaço de Brownie', 'Topping - Nutella', 'Topping - Creme de Ovomaltine', 'Topping - Biscoito Oreo', 'Topping - Ferrero Rocher', 'Topping - Tubes de Morango', 'Topping - Tubes de Avelã', 'Topping - Kinder Bueno'] }
 ];
-const acaiExtras = ['Banana','Confetes (tipo M&M)','Creme de Ovomaltine','Granola','Leite Condensado','Leite em Pó','Nutella','Ovomaltine em pó','Paçoca','Uva'];
+// v9: Nutella em 1º (pedido do dono; no banco, migrate-2026-12-10-v9-acai-nutella-primeiro.js)
+const acaiExtras = ['Nutella','Banana','Confetes (tipo M&M)','Creme de Ovomaltine','Granola','Leite Condensado','Leite em Pó','Ovomaltine em pó','Paçoca','Uva'];
 
 // [produto, chave, rótulo, mín, máx, ordem]
 const productGroups = [];
