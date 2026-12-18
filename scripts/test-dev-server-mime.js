@@ -12,8 +12,8 @@ function t(name, fn) {
 }
 
 t('tipos pedidos pelo A3 e conferidos na F3', () => {
-  assert.equal(mimeOf('public/admin/manifest.webmanifest'), 'application/manifest+json');
-  assert.equal(mimeOf('public/admin/pedido.wav'), 'audio/wav');
+  assert.equal(mimeOf('public/painel/manifest.webmanifest'), 'application/manifest+json');
+  assert.equal(mimeOf('public/painel/pedido.wav'), 'audio/wav');
   assert.equal(mimeOf('public/images/foto.AVIF'), 'image/avif');
   assert.equal(mimeOf('public/robots.txt'), 'text/plain; charset=utf-8');
   assert.equal(mimeOf('public/sitemap.xml'), 'application/xml; charset=utf-8');

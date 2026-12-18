@@ -159,7 +159,7 @@ t('conta e página do pedido guardam em sessionStorage e abrem a loja', () => {
 
 console.log('Pedir avaliação (painel)');
 t('texto do WhatsApp: primeiro nome, código e link do Google', () => {
-  const src = read('public/admin/admin.js');
+  const src = read('public/painel/admin.js');
   const m = /DG\.reviewText = ([\s\S]*?Obrigada!');/.exec(src);
   assert.ok(m, 'DG.reviewText encontrado');
   const reviewText = eval(m[1]); // eslint-disable-line no-eval
@@ -170,7 +170,7 @@ t('texto do WhatsApp: primeiro nome, código e link do Google', () => {
   assert.ok(txt.length < 300, 'mensagem curta');
 });
 t('botão só para concluído, com link configurado; servidor recusa pedido não concluído', () => {
-  const src = read('public/admin/admin.js');
+  const src = read('public/painel/admin.js');
   assert.match(src, /const done = o\.fulfillment_status === 'completed' \|\| o\.fulfillment_status === 'delivered';/);
   assert.match(src, /if \(!done \|\| !reviewUrl/);
   const adm = read('api/admin.js');

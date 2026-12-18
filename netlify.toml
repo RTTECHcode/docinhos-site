@@ -19,6 +19,19 @@
   # netlify.toml vai junto para o adaptador aplicar os cabeçalhos de segurança nas respostas da API.
   included_files = ["api/**", "netlify.toml"]
 
+# Painel mudou de /admin para /painel (17/12). Links e atalhos antigos continuam funcionando.
+[[redirects]]
+  from = "/admin"
+  to = "/painel/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/admin/*"
+  to = "/painel/:splat"
+  status = 301
+  force = true
+
 # /api/<nome> -> Function <nome>, com status 200 (reescrita, a URL não muda; a query string segue junto).
 [[redirects]]
   from = "/api/:name"

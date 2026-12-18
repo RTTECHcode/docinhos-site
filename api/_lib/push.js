@@ -181,7 +181,7 @@ async function sendMany(sql, rows, message, opts = {}) {
 const brl = cents => 'R$ ' + (cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 function paidMessage(order) {
   const code = order.public_code || order.code;
-  return { title: `Pedido ${code} pago`, body: brl(order.total_cents), tag: `pedido-${code}`, url: '/admin/#pedidos' };
+  return { title: `Pedido ${code} pago`, body: brl(order.total_cents), tag: `pedido-${code}`, url: '/painel/#pedidos' };
 }
 
 // Pedido pago (webhook e conferência): avisa todos os aparelhos inscritos UMA vez por pedido.
@@ -219,7 +219,7 @@ async function sendTest(sql, username, opts = {}) {
   if (!cfg) throw new PushError(409, 'As notificações estão desligadas no servidor (faltam as chaves VAPID).', 'push_disabled');
   const rows = await sql.query('select id, endpoint, p256dh, auth from admin_push_subscriptions where username = $1 order by id', [username]);
   if (!rows.length) throw new PushError(409, 'Nenhum aparelho com notificação ativada para o seu usuário.', 'no_subscription');
-  return sendMany(sql, rows, { title: 'Teste de notificação', body: 'Os avisos de pedido pago vão chegar assim.', tag: 'teste', url: '/admin/' }, { ...opts, cfg });
+  return sendMany(sql, rows, { title: 'Teste de notificação', body: 'Os avisos de pedido pago vão chegar assim.', tag: 'teste', url: '/painel/' }, { ...opts, cfg });
 }
 
 module.exports = { removeAllFor,

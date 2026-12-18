@@ -74,11 +74,11 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.match(mig, /having max\(sort_order\) = 0/);
   });
   await t('painel: o módulo de arrastar é carregado antes das telas que o usam e não usa innerHTML nem estilo inline em HTML', () => {
-    const html = read('public/admin/index.html');
-    assert.ok(html.indexOf('/admin/admin-sort.js') > 0, 'index.html sem admin-sort.js');
-    assert.ok(html.indexOf('/admin/admin-sort.js') < html.indexOf('/admin/admin-product.js'));
-    assert.ok(html.indexOf('/admin/admin-sort.js') < html.indexOf('/admin/admin-menu.js'));
-    for (const f of ['public/admin/admin-sort.js', 'public/admin/admin-menu.js', 'public/admin/admin-product.js']) assert.ok(!/innerHTML/.test(read(f)), f + ' usa innerHTML');
+    const html = read('public/painel/index.html');
+    assert.ok(html.indexOf('/painel/admin-sort.js') > 0, 'index.html sem admin-sort.js');
+    assert.ok(html.indexOf('/painel/admin-sort.js') < html.indexOf('/painel/admin-product.js'));
+    assert.ok(html.indexOf('/painel/admin-sort.js') < html.indexOf('/painel/admin-menu.js'));
+    for (const f of ['public/painel/admin-sort.js', 'public/painel/admin-menu.js', 'public/painel/admin-product.js']) assert.ok(!/innerHTML/.test(read(f)), f + ' usa innerHTML');
   });
   await t('contrato da API documenta a rota reorder e a migração', () => {
     const doc = read('docs/planos/api-contrato.md');

@@ -1,0 +1,18 @@
+{
+  "id": "/painel/",
+  "name": "Painel Docinhos da Gigi",
+  "short_name": "Painel Gigi",
+  "description": "Pedidos, cardápio e ajustes da Docinhos da Gigi.",
+  "lang": "pt-BR",
+  "start_url": "/painel/#pedidos",
+  "scope": "/painel/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff4ec",
+  "theme_color": "#3b1a12",
+  "icons": [
+    { "src": "/painel/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/painel/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/painel/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

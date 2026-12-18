@@ -1,8 +1,8 @@
 'use strict';
 /* Avisos do painel (v4 U-06 e O-01).
-   - Pedido pago novo (status_key "received"): som (arquivo /admin/pedido.wav), vibração e contagem no título da aba.
+   - Pedido pago novo (status_key "received"): som (arquivo /painel/pedido.wav), vibração e contagem no título da aba.
      O navegador só toca som depois de um toque: botão "Ativar som" (preferência guardada neste aparelho).
-   - PWA: registra o service worker (/admin/sw.js, sem cache de dados) e oferece "Instalar o painel" quando o navegador deixa.
+   - PWA: registra o service worker (/painel/sw.js, sem cache de dados) e oferece "Instalar o painel" quando o navegador deixa.
    - Web Push (contrato 10.9): "Receber notificações" neste aparelho. Sem chave VAPID no servidor o botão some e a tela explica.
    - Aviso de webhook recusado (health_detail, só admin: F5-S-06). Acende quando o check webhook_no_401_24h falha
      (F5-S-01: várias recusas depois do último aviso aceito), não por qualquer 401 avulso.
@@ -24,7 +24,7 @@
   const loggedIn = () => !!(DG.state.user && !$('#app').hidden);
 
   // ---------- som, vibração e título ----------
-  function audio() { if (!st.audio) { st.audio = new Audio('/admin/pedido.wav'); st.audio.preload = 'auto'; } return st.audio; }
+  function audio() { if (!st.audio) { st.audio = new Audio('/painel/pedido.wav'); st.audio.preload = 'auto'; } return st.audio; }
   async function playSound() {
     const a = audio();
     try { a.currentTime = 0; await a.play(); st.blocked = false; } catch { st.blocked = true; }
@@ -167,7 +167,7 @@
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (st.blocked) { st.blocked = false; paintButtons(); } }, { once: true, capture: true }));
 
   // ---------- PWA e push ----------
-  const swReady = ('serviceWorker' in navigator) ? navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(() => null) : Promise.resolve(null);
+  const swReady = ('serviceWorker' in navigator) ? navigator.serviceWorker.register('/painel/sw.js', { scope: '/painel/' }).catch(() => null) : Promise.resolve(null);
   if ('serviceWorker' in navigator) {
     // clique na notificação com o painel já aberto: o service worker manda abrir Pedidos
     navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'dg-open' && loggedIn()) DG.go('orders'); });

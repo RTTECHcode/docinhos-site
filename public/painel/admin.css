@@ -1,4 +1,4 @@
-/* Painel /admin - mobile-first (360px), sem estilos inline (CSP: style-src 'self').
+/* Painel /painel - mobile-first (360px), sem estilos inline (CSP: style-src 'self').
    A7 (F4): mesma identidade da loja (cacau, morango, rosa, manteiga, creme) e tokens únicos.
    Contraste AA nos textos, alvos de toque >= 44px, foco visível por teclado e prefers-reduced-motion. */
 :root {

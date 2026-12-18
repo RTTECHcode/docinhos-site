@@ -1,5 +1,5 @@
 'use strict';
-/* Painel /admin - núcleo: helpers, API, login, navegação e aba Conta.
+/* Painel /painel - núcleo: helpers, API, login, navegação e aba Conta.
    Regra: dado vindo do servidor só entra na tela via textContent / createElement (nunca innerHTML). */
 (function () {
   const DG = window.DG = { state: { user: null, catalog: null, tab: 'orders' }, tabs: {} };
