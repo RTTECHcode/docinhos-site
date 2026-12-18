@@ -289,8 +289,9 @@
               if (r) { catalog.pinned = r.pinned; pinned.clear(); r.pinned.forEach(x => pinned.add(x)); paint(); }
             } } }))) : [DG.empty('Nenhum complemento encontrado.')]),
           el('h2', { class: 'section-title', text: 'Produtos' }),
-          ...(prods.length ? prods.map(p => toggleRow(p.name, DG.money(p.price_cents), p.active,
-            async next => !!(await DG.run(() => DG.api('product_toggle', { body: { id: p.id, active: next } }), p.name + (next ? ' disponível de novo' : ' pausado'))) && ((p.active = next), true),
+          // Pausar = "Volto logo" (products.paused): o produto continua no cardápio. Antes gravava active=false e o produto sumia.
+          ...(prods.length ? prods.map(p => toggleRow(p.name, DG.money(p.price_cents), !p.paused,
+            async next => !!(await DG.run(() => DG.api('product_pause', { body: { id: p.id, paused: !next } }), p.name + (next ? ' à venda de novo' : ' pausado: aparece com "Volto logo"'))) && ((p.paused = !next), true),
             el('button', { class: 'btn small', type: 'button', text: 'Extras', 'aria-label': 'Complementos de ' + p.name, on: { click: () => linksSheet(p, catalog) } }))) : [DG.empty('Nenhum produto encontrado.')]));
       };
       // Depois de pausar/desfazer/reativar em lote: recarrega lotes e as listas de baixo sem apagar a prévia ou o botão Desfazer.
