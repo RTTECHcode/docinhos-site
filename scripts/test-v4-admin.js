@@ -110,7 +110,7 @@ async function mkOrder(ph, { total = 1500, pay = 'approved', name = `${P} Pedido
     });
     await t('staff: 403 em cupons, relatórios, CSV, prêmios (salvar), mimos pendentes, ajustes do pós-pagamento e mimo por telefone', async () => {
       for (const a of ['coupons', 'report_sales', 'report_customers', 'report_customers_csv', 'report_sales_csv', 'review_gifts']) assert.equal((await acall(a, { cookie: SC })).status, 403, a);
-      for (const a of ['coupon_save', 'coupon_toggle', 'coupon_audience', 'coupon_campaign_create', 'club_reward_save', 'club_reward_toggle', 'review_settings_save'])
+      for (const a of ['coupon_save', 'coupon_toggle', 'club_reward_save', 'club_reward_toggle', 'review_settings_save'])
         assert.equal((await acall(a, { method: 'POST', cookie: SC, body: {} })).status, 403, a);
       assert.equal((await acall('gift_grant', { method: 'POST', cookie: SC, body: { phone: phone() } })).status, 403);
       for (const a of ['club_rewards', 'review_settings', 'push_config']) assert.equal((await acall(a, { cookie: SC })).status, 200, a);
@@ -143,24 +143,16 @@ async function mkOrder(ph, { total = 1500, pay = 'approved', name = `${P} Pedido
       assert.ok((await lastAudit(ADM, 'cupom_salvo')).detail.includes('ZZV4A2-ADM'));
     });
 
-    // Cliente com consentimento e gasto enorme: o público "gastou acima de" só pega ele (nenhum cliente real).
+    // Cliente com consentimento e gasto enorme (usado nos relatórios abaixo; nenhum cliente real).
     const P1 = phone();
     await Q(`insert into customers (name, phone, password_hash, security_question, security_answer_hash, whatsapp_consent, whatsapp_consent_at)
       values ($1, $2, 'zz', 'prof_favorito', 'zz', true, now())`, ['=' + P + ' Formula', P1]);
     const big = await mkOrder(P1, { total: 90000000 });
-    await t('público, campanha, mensagem com link do site e marcação de enviado', async () => {
-      const aud = await acall('coupon_audience', { method: 'POST', cookie: AC, body: { coupon_id: couponId, audience: { type: 'spent_over', cents: 89000000 } } });
-      assert.equal(aud.status, 200); assert.equal(aud.json.count, 1);
-      assert.equal((await acall('coupon_audience', { method: 'POST', cookie: AC, body: { coupon_id: couponId, audience: { type: 'nope' } } })).status, 400);
-      const k = await acall('coupon_campaign_create', { method: 'POST', cookie: AC, body: { coupon_id: couponId, audience: { type: 'spent_over', cents: 89000000 } } });
-      assert.equal(k.status, 200); assert.equal(k.json.count, 1);
-      const g = await acall('coupon_campaign', { cookie: AC, query: `&id=${k.json.campaign_id}` });
-      assert.equal(g.json.targets.length, 1);
-      const msg = g.json.targets[0].message;
-      assert.ok(msg.includes('ZZV4A2-ADM') && msg.includes('15% de desconto') && /https:\/\/[^\s]+\/\?cupom=ZZV4A2-ADM/.test(msg));
-      const s = await acall('coupon_target_sent', { method: 'POST', cookie: AC, body: { campaign_id: k.json.campaign_id, customer_id: g.json.targets[0].customer_id } });
-      assert.ok(s.json.sent_at);
-      assert.equal((await acall('coupon_campaign', { cookie: AC, query: `&coupon_id=${couponId}` })).json.campaigns[0].sent, 1);
+    // v10: as campanhas por cupom (coupon_audience/coupon_campaign*) saíram; o público e as campanhas são as wa_* (test-v5-whatsapp.js).
+    await t('rotas antigas de campanha por cupom não existem mais (404)', async () => {
+      for (const a of ['coupon_audience', 'coupon_campaign_create', 'coupon_target_sent'])
+        assert.equal((await acall(a, { method: 'POST', cookie: AC, body: {} })).status, 404, a);
+      assert.equal((await acall('coupon_campaign', { cookie: AC })).status, 404);
     });
 
     console.log('N3: prêmios (admin)');
@@ -285,22 +277,25 @@ async function mkOrder(ph, { total = 1500, pay = 'approved', name = `${P} Pedido
     });
 
     console.log('O-01: saúde');
-    await t('/api/health: só sim/não (sem valores); 3 recusas do webhook depois do último aceito derrubam (F5-S-01); health_detail com resumo', async () => {
+    await t('/api/health: público só { ok } (v10); 3 recusas do webhook depois do último aceito derrubam (F5-S-01); checks e resumo só no health_detail', async () => {
       const r1 = await new Promise(res => healthHandler({ method: 'GET' }, { setHeader() {}, status(c) { return { json: d => res({ status: c, body: d }) }; } }));
       assert.ok([200, 503].includes(r1.status));
-      assert.deepEqual(Object.keys(r1.body.checks).sort(), ['database', 'mercadopago_token', 'mercadopago_webhook_secret', 'webhook_no_401_24h']);
-      assert.ok(Object.values(r1.body.checks).every(v => typeof v === 'boolean'));
-      assert.equal(r1.body.checks.database, true);
+      assert.deepEqual(Object.keys(r1.body), ['ok'], 'v10: verificações não são públicas');
+      const d1 = await acall('health_detail', { cookie: AC });
+      assert.deepEqual(Object.keys(d1.json.health.checks).sort(), ['database', 'mercadopago_token', 'mercadopago_webhook_secret', 'webhook_no_401_24h']);
+      assert.ok(Object.values(d1.json.health.checks).every(v => typeof v === 'boolean'));
+      assert.equal(d1.json.health.checks.database, true);
       // F5-S-01: um aceito agora zera o alerta; 1 ou 2 recusas depois dele não derrubam; a 3ª derruba.
       await monitor.recordWebhookEvent(sql, 'accepted', EV_MARK);
       await monitor.recordWebhookEvent(sql, 'unauthorized', EV_MARK);
       await monitor.recordWebhookEvent(sql, 'unauthorized', EV_MARK);
-      const r15 = await new Promise(res => healthHandler({ method: 'GET' }, { setHeader() {}, status(c) { return { json: d => res({ status: c, body: d }) }; } }));
-      assert.equal(r15.body.checks.webhook_no_401_24h, true, '2 recusas depois do aceito não acendem');
+      const d15 = await acall('health_detail', { cookie: AC });
+      assert.equal(d15.json.health.checks.webhook_no_401_24h, true, '2 recusas depois do aceito não acendem');
       await monitor.recordWebhookEvent(sql, 'unauthorized', EV_MARK);
       const r2 = await new Promise(res => healthHandler({ method: 'GET' }, { setHeader() {}, status(c) { return { json: d => res({ status: c, body: d }) }; } }));
-      assert.equal(r2.status, 503); assert.equal(r2.body.checks.webhook_no_401_24h, false);
+      assert.equal(r2.status, 503); assert.deepEqual(r2.body, { ok: false });
       const d = await acall('health_detail', { cookie: AC });
+      assert.equal(d.json.health.checks.webhook_no_401_24h, false);
       assert.equal(d.status, 200); assert.ok(d.json.health.unauthorized_24h >= 1); assert.ok(d.json.health.last_unauthorized_at);
       await Q(`delete from webhook_events where detail = $1`, [EV_MARK]);
     });

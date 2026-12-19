@@ -60,9 +60,9 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     for (const u of updates) assert.ok(!/sort_order/.test(u), 'sobrescreve sort_order: ' + u);
     assert.match(seed, /insert into product_complements \(product_id, complement_id, max_quantity, group_id, sort_order\)/);
   });
-  await t('loja: /api/menu ordena por tipo, ordem e nome e tem desvio para banco sem a coluna (42703)', () => {
+  await t('loja: /api/menu ordena por tipo, ordem, preço do tamanho (v10) e nome e tem desvio para banco sem a coluna (42703)', () => {
     const menu = read('api/menu.js');
-    assert.match(menu, /order by c\.kind, pc\.sort_order, c\.name/);
+    assert.match(menu, /order by c\.kind, pc\.sort_order, \(case when c\.kind = 'size' then c\.price_cents end\), c\.name/);
     assert.match(menu, /42703/);
     assert.match(menu, /order by c\.sort_order, c\.id, p\.sort_order, p\.name/);
   });

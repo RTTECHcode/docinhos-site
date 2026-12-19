@@ -65,6 +65,8 @@ function forgetWhatsAppText() {
 }
 
 const isId = n => Number.isInteger(n) && n > 0;
+// v10: o mesmo teto do servidor (MAX_ITEM_QTY em api/order.js). Era 50 e o pedido só falhava no "Enviar pedido".
+const CART_QTY_MAX = 20;
 const cartKey = i => `${i.productId}|${i.size ? i.size.id : ''}|${i.extras.map(x => `${x.id}x${x.qty}`).sort().join(',')}`;
 function validCartItem(i) {
   return !!i && isId(i.productId) && typeof i.name === 'string'
@@ -78,7 +80,7 @@ function loadCart() {
   const raw = readStore(CART_KEY) ?? readStore(CART_KEY, sessionStorage);
   try { sessionStorage.removeItem(CART_KEY); } catch { /* ignora */ }
   if (!Array.isArray(raw)) return [];
-  return raw.filter(validCartItem).map(i => ({ ...i, key: cartKey(i) }));
+  return raw.filter(validCartItem).map(i => ({ ...i, qty: Math.min(i.qty, CART_QTY_MAX), key: cartKey(i) }));
 }
 let cart = loadCart();
 const save = () => { writeStore(CART_KEY, cart); renderCartFab(); };
@@ -861,7 +863,7 @@ function addToCart(product, sel2) {
   const item = { productId: product.id, name: product.name, size, extras, unitTotal: pmTotalCents(), qty: 1 };
   const key = cartKey(item);
   const existing = cart.find(i => i.key === key);
-  if (existing) existing.qty += 1;
+  if (existing) existing.qty = Math.min(existing.qty + 1, CART_QTY_MAX);
   else cart.push({ key, ...item });
   save();
 }
@@ -885,9 +887,12 @@ function renderCartFab() {
 cartFab.addEventListener('click', () => { confirmRmKey = null; cartAviso = ''; renderCart(); openModal('#cart-modal', { opener: cartFab }); });
 
 // Tira do carrinho o que saiu do ar (produto pausado, tamanho ou complemento que não existe mais). Devolve os nomes removidos.
+// v10: também recalcula o preço de cada item com o cardápio de agora (o unitTotal salvo no navegador podia estar
+// velho ou adulterado; o servidor sempre recalcula, mas a tela mostrava outro total).
 function pruneCart() {
   if (!menu.length) return [];
   const removed = [];
+  let repriced = false;
   cart = cart.filter(i => {
     const p = findProduct(i.productId);
     // Fora do cardápio carregado = produto ou categoria desligados no painel (o /api/order recusaria do mesmo jeito).
@@ -896,15 +901,17 @@ function pruneCart() {
     const ok = !p.unavailable
       && (!i.size || comps.some(c => c.id === i.size.id && !c.unavailable))
       && i.extras.every(x => comps.some(c => c.id === x.id && !c.unavailable));
-    if (!ok) removed.push(i.name);
-    return ok;
+    if (!ok) { removed.push(i.name); return false; }
+    const priceOf = id => comps.find(c => c.id === id).priceCents;
+    const unit = (p.priceCents || 0) + (i.size ? priceOf(i.size.id) : 0) + i.extras.reduce((s, x) => s + priceOf(x.id) * x.qty, 0);
+    if (unit !== i.unitTotal) { i.unitTotal = unit; repriced = true; }
+    return true;
   });
-  if (removed.length) save();
+  if (removed.length || repriced) save();
   return removed;
 }
 
 let confirmRmKey = null; // item do carrinho esperando a confirmação de remover
-const CART_QTY_MAX = 50;
 let cartAviso = ''; // v9: aviso do "Pedir de novo" (o que ficou de fora); some ao abrir o carrinho de novo
 function renderCart() {
   const removed = pruneCart();

@@ -26,12 +26,13 @@ module.exports = async (req, res) => {
     const linkCols = `pc.product_id, c.id, c.name, c.price_cents, c.kind, pc.max_quantity, pc.group_id, (pc.paused or not c.active) as paused, ${sqlFlag('pc', 'essential')} as essential`;
     let links;
     try {
-      links = await sql.query(`select ${linkCols} from product_complements pc join complements c on c.id = pc.complement_id order by c.kind, pc.sort_order, c.name`);
+    // v10: tamanhos com a mesma ordem no painel saem do mais barato ao mais caro (antes: alfabética, e o padrão podia ser o maior).
+      links = await sql.query(`select ${linkCols} from product_complements pc join complements c on c.id = pc.complement_id order by c.kind, pc.sort_order, (case when c.kind = 'size' then c.price_cents end), c.name`);
     } catch (error) {
       if (!error || error.code !== '42703') throw error; // 42703 = coluna inexistente
-      links = await sql.query(`select ${linkCols} from product_complements pc join complements c on c.id = pc.complement_id order by c.kind, c.name`);
+      links = await sql.query(`select ${linkCols} from product_complements pc join complements c on c.id = pc.complement_id order by c.kind, (case when c.kind = 'size' then c.price_cents end), c.name`);
     }
-    // Configurações da loja (painel /admin). Valores padrão se a chave ainda não existir.
+    // Configurações da loja (painel /painel). Valores padrão se a chave ainda não existir.
     const settingRows = await sql`select key, value from settings where key in ('store_address', 'delivery_fee_cents', 'store_paused', 'store_paused_message', 'instagram_url')`;
     const st = {};
     for (const s of settingRows) st[s.key] = s.value;

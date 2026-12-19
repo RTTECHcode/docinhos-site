@@ -220,9 +220,11 @@ function validateHours(list) {
 }
 
 // Substitui a grade inteira numa transação (só a tabela store_hours).
+// v10: a trava evita que dois salvamentos ao mesmo tempo apaguem antes um do outro e gravem a grade em dobro
+// (aconteceu no banco de teste: cada dia duplicado). Leituras continuam liberadas (exclusive não bloqueia select).
 async function saveHours(sql, list) {
   const rows = validateHours(list);
-  const queries = [sql.query('delete from store_hours')];
+  const queries = [sql.query('lock table store_hours in exclusive mode'), sql.query('delete from store_hours')];
   if (rows.length) {
     queries.push(sql.query(
       'insert into store_hours (weekday, opens, closes) select * from unnest($1::int[], $2::time[], $3::time[])',

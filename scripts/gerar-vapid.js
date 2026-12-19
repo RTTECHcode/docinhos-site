@@ -1,7 +1,7 @@
 'use strict';
 // U-06 (v4): gera um par de chaves VAPID para o Web Push do painel. Só imprime na tela: não grava nada em arquivo.
 // Uso (Renan): node scripts/gerar-vapid.js
-// Depois, na Vercel (Settings > Environment Variables, ambiente Production), crie:
+// Depois, na Netlify (Site configuration > Environment variables, contexto Production), crie:
 //   VAPID_PUBLIC_KEY  = a chave pública abaixo
 //   VAPID_PRIVATE_KEY = a chave privada abaixo (segredo: não mande por WhatsApp nem coloque no código)
 //   VAPID_SUBJECT     = mailto:seu-email@exemplo.com (um e-mail de contato real)
@@ -21,7 +21,7 @@ if (require.main === module) {
   console.log('VAPID_PUBLIC_KEY=' + k.publicKey);
   console.log('VAPID_PRIVATE_KEY=' + k.privateKey);
   console.log('VAPID_SUBJECT=mailto:troque-pelo-seu-email@exemplo.com');
-  console.log('\nCopie as três linhas para a Vercel (Production). A chave privada é segredo.');
+  console.log('\nCopie as três linhas para a Netlify (Production). A chave privada é segredo.');
 }
 
 module.exports = { generate };

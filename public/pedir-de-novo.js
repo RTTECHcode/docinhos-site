@@ -8,7 +8,7 @@
    Função pura: usada pelo app.js (navegador) e pelo teste (Node). */
 (function (root) {
   'use strict';
-  const QTY_MAX = 50; // o mesmo limite do carrinho (CART_QTY_MAX no app.js)
+  const QTY_MAX = 20; // o mesmo limite do carrinho (CART_QTY_MAX no app.js) e do servidor (MAX_ITEM_QTY em api/order.js)
   const norm = s => String(s == null ? '' : s).trim().toLowerCase();
   const posInt = v => (Number.isInteger(v) && v > 0 ? v : 0);
 

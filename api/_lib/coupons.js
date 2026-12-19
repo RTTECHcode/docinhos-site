@@ -14,7 +14,6 @@
  *  - Disparo por WhatsApp: público (só conta com consentimento ativo), lista guardada em coupon_campaigns/targets.
  */
 const { phoneKeySql } = require('./text');
-const { siteUrl } = require('./site');
 const MIN_PRODUCTS_AFTER_DISCOUNT = 100; // R$ 1,00
 
 class CouponError extends Error { constructor(status, message, code) { super(message); this.status = status; this.code = code || null; } }
@@ -144,7 +143,14 @@ function parseWhen(v, label, end) {
   if (v === undefined || v === null || v === '') return null;
   if (typeof v !== 'string') bad(`${label}: data inválida.`, 'invalid_date');
   const t = v.trim();
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(t) ? new Date(`${t}T${end ? '23:59:59' : '00:00:00'}-03:00`) : new Date(t);
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  // v10: o Date do JS rola datas inexistentes (2026-02-30 vira 02/03); confere se dia e mês existem.
+  if (ymd) {
+    const [y, m, dd] = ymd.slice(1).map(Number);
+    const u = new Date(Date.UTC(y, m - 1, dd));
+    if (u.getUTCFullYear() !== y || u.getUTCMonth() !== m - 1 || u.getUTCDate() !== dd) bad(`${label}: data inválida.`, 'invalid_date');
+  }
+  const d = ymd ? new Date(`${t}T${end ? '23:59:59' : '00:00:00'}-03:00`) : new Date(t);
   if (Number.isNaN(d.getTime()) || d.getFullYear() < 2020 || d.getFullYear() > 2100) bad(`${label}: data inválida.`, 'invalid_date');
   return d;
 }
@@ -195,10 +201,14 @@ async function save(sql, body, by) {
     if (body.code !== undefined && body.code !== null && normalizeCode(body.code) !== (await sql.query('select code from coupons where id = $1', [id]).then(r => (r[0] ? r[0].code : null)))) {
       bad('O código do cupom não pode ser alterado. Crie outro cupom.', 'code_locked');
     }
+    // v10: na edição, active, stacks_with_club e note que não vierem no corpo ficam como estão (antes voltavam ao
+    // padrão e um cupom desligado religava). O painel manda todos; isto protege chamadas diretas à API.
     [row] = await sql.query(
       `update coupons set kind = $2, value = $3, min_order_cents = $4, starts_at = $5, expires_at = $6, max_uses = $7, max_uses_per_customer = $8,
-              active = $9, stacks_with_club = $10, note = $11, updated_at = now() where id = $1 returning id`,
-      [id, body.kind, body.value, minOrder, starts, expires, maxUses, perCustomer, active, stacks, note]);
+              active = coalesce($9, active), stacks_with_club = coalesce($10, stacks_with_club),
+              note = case when $12::boolean then $11 else note end, updated_at = now() where id = $1 returning id`,
+      [id, body.kind, body.value, minOrder, starts, expires, maxUses, perCustomer,
+        body.active === undefined ? null : active, body.stacks_with_club === undefined ? null : stacks, note, body.note !== undefined]);
     if (!row) throw new CouponError(404, 'Cupom não encontrado.', 'not_found');
   }
   return getOne(sql, row.id);
@@ -251,79 +261,7 @@ function audienceSql() {
 }
 const audienceParams = a => [a.type, a.days || 0, a.cents || 0];
 
-async function audiencePreview(sql, body) {
-  if (!body || !isInt(body.coupon_id) || body.coupon_id < 1) bad('Cupom inválido.');
-  const audience = validateAudience(body.audience);
-  const [c] = await sql.query('select id from coupons where id = $1', [body.coupon_id]);
-  if (!c) throw new CouponError(404, 'Cupom não encontrado.', 'not_found');
-  const rows = await sql.query(audienceSql(), audienceParams(audience));
-  return { audience, count: rows.length, capped: rows.length >= MAX_TARGETS, preview: rows.slice(0, 10).map(r => ({ customer_id: r.id, name: r.name })) };
-}
-
-async function campaignCreate(sql, body, by) {
-  if (!body || !isInt(body.coupon_id) || body.coupon_id < 1) bad('Cupom inválido.');
-  const audience = validateAudience(body.audience);
-  const [c] = await sql.query('select id from coupons where id = $1', [body.coupon_id]);
-  if (!c) throw new CouponError(404, 'Cupom não encontrado.', 'not_found');
-  const rows = await sql.query(audienceSql(), audienceParams(audience));
-  if (!rows.length) throw new CouponError(409, 'Nenhum cliente com consentimento de WhatsApp neste público.', 'empty_audience');
-  const [camp] = await sql.query('insert into coupon_campaigns (coupon_id, audience, created_by) values ($1, $2::jsonb, $3) returning id, created_at',
-    [body.coupon_id, JSON.stringify(audience), String(by || 'admin').slice(0, 60)]);
-  await sql.query(
-    `insert into coupon_campaign_targets (campaign_id, customer_id) select $1::int, x from unnest($2::int[]) as x on conflict do nothing`,
-    [camp.id, rows.map(r => r.id)]);
-  return { campaign_id: camp.id, count: rows.length, audience, created_at: iso(camp.created_at) };
-}
-
-const dmy = d => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(d));
-function discountText(c) { return c.kind === 'percent' ? `${c.value}% de desconto` : `${moneyBR(c.value)} de desconto`; }
-
-// Mensagem pronta (o link wa.me é montado na tela, não aqui).
-function buildMessage(coupon, name) {
-  const first = String(name || '').trim().split(/\s+/)[0] || 'tudo bem';
-  const valid = coupon.expires_at ? ` Vale até ${dmy(coupon.expires_at)}.` : '';
-  return `Oi, ${first}! Aqui é a Gigi, dos Docinhos da Gigi. Separei um cupom para você: ${coupon.code} (${discountText(coupon)}).${valid} É só abrir o link e fazer o seu pedido: ${siteUrl()}/?cupom=${coupon.code}`;
-}
-
-// Campanha com a lista de clientes, mensagem pronta e situação de envio. Sem id: lista as campanhas do cupom (coupon_id).
-async function campaignGet(sql, { id = null, couponId = null }) {
-  if (id === null) {
-    if (!isInt(couponId) || couponId < 1) bad('Informe a campanha ou o cupom.');
-    const rows = await sql.query(
-      `select k.id, k.audience, k.created_by, k.created_at, count(t.customer_id)::int as total, count(t.sent_at)::int as sent
-         from coupon_campaigns k left join coupon_campaign_targets t on t.campaign_id = k.id
-        where k.coupon_id = $1 group by k.id order by k.created_at desc, k.id desc limit 50`, [couponId]);
-    return { campaigns: rows.map(r => ({ id: r.id, audience: r.audience, created_by: r.created_by, created_at: iso(r.created_at), total: r.total, sent: r.sent })) };
-  }
-  if (!isInt(id) || id < 1) bad('Campanha inválida.');
-  const [k] = await sql.query(`select k.id, k.coupon_id, k.audience, k.created_by, k.created_at from coupon_campaigns k where k.id = $1`, [id]);
-  if (!k) throw new CouponError(404, 'Campanha não encontrada.', 'not_found');
-  const [coupon] = await sql.query('select * from coupons where id = $1', [k.coupon_id]);
-  const targets = await sql.query(
-    `select t.customer_id, c.name, c.phone, t.sent_at, t.sent_by from coupon_campaign_targets t join customers c on c.id = t.customer_id
-      where t.campaign_id = $1 order by c.name, t.customer_id`, [id]);
-  return {
-    campaign: { id: k.id, coupon_id: k.coupon_id, coupon_code: coupon.code, audience: k.audience, created_by: k.created_by, created_at: iso(k.created_at) },
-    targets: targets.map(t => ({
-      customer_id: t.customer_id, name: t.name, phone: t.phone, message: buildMessage(coupon, t.name), sent_at: iso(t.sent_at), sent_by: t.sent_by || null
-    }))
-  };
-}
-
-async function targetSent(sql, body, by) {
-  if (!body || !isInt(body.campaign_id) || !isInt(body.customer_id) || body.campaign_id < 1 || body.customer_id < 1) bad('Dados inválidos.');
-  const sent = body.sent === undefined ? true : body.sent;
-  if (typeof sent !== 'boolean') bad('Dados inválidos.');
-  const rows = await sql.query(
-    `update coupon_campaign_targets set sent_at = case when $3::boolean then coalesce(sent_at, now()) else null end,
-            sent_by = case when $3::boolean then coalesce(sent_by, $4::text) else null end
-      where campaign_id = $1 and customer_id = $2 returning sent_at`, [body.campaign_id, body.customer_id, sent, String(by || 'admin').slice(0, 60)]);
-  if (!rows.length) throw new CouponError(404, 'Cliente não encontrado nesta campanha.', 'not_found');
-  return { sent_at: iso(rows[0].sent_at) };
-}
-
 module.exports = {
   CouponError, MSG_INVALID, MIN_PRODUCTS_AFTER_DISCOUNT, normalizeCode, discountFor, eligibleSql, reserveStatement, releaseStale,
-  onPaymentStatus, releaseForOrder, evaluate, adminList, save, toggle, validateAudience, audiencePreview, campaignCreate,
-  campaignGet, targetSent, buildMessage, audienceSql, audienceParams, MAX_TARGETS
+  onPaymentStatus, releaseForOrder, evaluate, adminList, save, toggle, validateAudience, audienceSql, audienceParams, MAX_TARGETS
 };

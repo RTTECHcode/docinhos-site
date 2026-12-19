@@ -1639,28 +1639,6 @@ A.coupon_toggle = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
   await audit(user.username, 'cupom_' + (coupon.active ? 'ligado' : 'desligado'), coupon.code);
   return { ok: true, coupon };
 } };
-A.coupon_audience = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
-  const r = await coupons.audiencePreview(getSql(), body);
-  await audit(user.username, 'cupom_publico_consultado', `cupom #${body.coupon_id}: ${JSON.stringify(r.audience)} -> ${r.count} clientes`);
-  return { ok: true, ...r };
-} };
-A.coupon_campaign_create = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
-  const r = await coupons.campaignCreate(getSql(), body, user.username);
-  await audit(user.username, 'cupom_campanha_criada', `campanha #${r.campaign_id} (cupom #${body.coupon_id}): ${JSON.stringify(r.audience)} -> ${r.count} clientes`);
-  return { ok: true, ...r };
-} };
-A.coupon_campaign = { m: 'GET', role: 'admin', fn: async ({ query, user }) => {
-  const id = query.get('id') ? Number.parseInt(query.get('id'), 10) : null;
-  const couponId = query.get('coupon_id') ? Number.parseInt(query.get('coupon_id'), 10) : null;
-  const r = await coupons.campaignGet(getSql(), { id: Number.isNaN(id) ? -1 : id, couponId: Number.isNaN(couponId) ? -1 : couponId });
-  if (r.campaign) await audit(user.username, 'cupom_campanha_aberta', `campanha #${r.campaign.id}: ${r.targets.length} clientes`);
-  return { ok: true, ...r };
-} };
-A.coupon_target_sent = { m: 'POST', role: 'admin', fn: async ({ body, user }) => {
-  const r = await coupons.targetSent(getSql(), body, user.username);
-  await audit(user.username, 'cupom_envio_marcado', `campanha #${body.campaign_id}, cliente #${body.customer_id}: ${r.sent_at ? 'enviado' : 'desmarcado'}`);
-  return { ok: true, ...r };
-} };
 
 // ---------- v5 B4: promoções por WhatsApp com mensagem livre (só admin; sem API paga, sem envio automático) ----------
 A.wa_templates = { m: 'GET', role: 'admin', fn: async () => ({ templates: await whatsapp.templatesList(getSql()), limits: { message: whatsapp.MESSAGE_MAX, name: whatsapp.NAME_MAX, templates: whatsapp.TEMPLATES_MAX } }) };
