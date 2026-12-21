@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /api/menu
+Allow: /api/img
 Disallow: /painel/
 Disallow: /api/
 
