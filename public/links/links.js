@@ -91,7 +91,7 @@
       txt.textContent = 'Aberto agora' + (st.closes_at ? ' · fecha às ' + horaDe(st.closes_at) : '');
       $('cta-pill').hidden = true;
       $('cta-title').textContent = 'Fazer pedido';
-      $('cta-sub').textContent = 'Adoce seu dia com uma doce facilidade';
+      $('cta-sub').textContent = 'Adoce seu dia, com uma doce facilidade.';
     } else {
       var volta = '';
       if (st.reopens_at && (st.reason === 'manual' || !st.next_open_at)) volta = 'previsão de volta ' + quando(st.reopens_at);
