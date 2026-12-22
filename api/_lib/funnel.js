@@ -4,7 +4,8 @@
 const crypto = require('node:crypto');
 
 // Eventos aceitos do navegador. "pago" NÃO está aqui: só o servidor grava (recordPaid).
-const BROWSER_EVENTS = new Set(['loja_abriu', 'copo_abriu', 'carrinho_adicionou', 'checkout_iniciou', 'pix_gerado']);
+// links_abriu e link_clicou vêm da página /links (link da bio); o contexto do clique é o destino (site, whatsapp, ifood, n99, keeta).
+const BROWSER_EVENTS = new Set(['loja_abriu', 'copo_abriu', 'carrinho_adicionou', 'checkout_iniciou', 'pix_gerado', 'links_abriu', 'link_clicou']);
 // Origem (utm_source): lista fixa. Qualquer outro valor vira "outro"; ausente fica sem origem (null).
 const UTM_ALLOWED = new Set(['instagram', 'whatsapp', 'google', 'ifood', 'panfleto', 'outro']);
 const SESSION_RE = /^[a-f0-9]{16,32}$/;

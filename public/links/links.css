@@ -1,0 +1,73 @@
+/* Página /links (link da bio do Instagram). Mesma paleta do site (styles.css). Sem estilo inline: a CSP só aceita style-src 'self'. */
+:root{--cacau:#3b1a12;--bg:#fff4ec;--ink:#3b1a12;--soft:#7a5f57;--brand:#c93a51;--brand-deep:#9c2a40;--manteiga:#ffe29a;--line:#3b1a12;--ok:#0f5c31;--ok-soft:#d9f5e3;--closed:#8a2a1c;--closed-soft:#fde2dc;--wa:#1fae58}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.page{position:relative;max-width:440px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:28px 20px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+
+.sticker{position:absolute;pointer-events:none;animation:flutua 6s ease-in-out infinite}
+.s1{right:18px;top:16px;transform:rotate(-12deg)}
+.s2{right:22px;top:66px;transform:rotate(14deg);animation-delay:-3s}
+
+.head{display:flex;align-items:center;gap:14px;padding-right:56px}
+.logo{width:64px;height:64px;flex:none;border-radius:50%;object-fit:cover;background:#fff;border:2px solid var(--line);box-shadow:3px 3px 0 var(--line)}
+.head-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+h1{margin:0;font:400 26px/1.05 'Bagel Fat One',Manrope,sans-serif}
+.tags{margin:0;font-size:13px;color:var(--soft)}
+.status{margin:-2px 0 0;align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13px;padding:5px 10px;border-radius:999px;background:#fff;border:1.5px solid #e6d3cb;color:var(--soft)}
+.status[hidden]{display:none}
+.status .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.status.is-open{background:var(--ok-soft);border-color:#a9dcbc;color:var(--ok)}
+.status.is-open .dot{animation:pulsa 1.8s ease-out infinite}
+.status.is-closed{background:var(--closed-soft);border-color:#f2b9ad;color:var(--closed)}
+
+.cta{display:flex;align-items:center;gap:10px;min-height:124px;padding:16px 14px 16px 20px;margin-top:4px;background:var(--cacau);color:#fff;text-decoration:none;border:2px solid var(--line);border-radius:22px;box-shadow:4px 4px 0 var(--brand);transition:transform .15s,box-shadow .15s}
+.cta-txt{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.pill{align-self:flex-start;background:var(--manteiga);color:var(--cacau);font:600 12px/1 Fredoka,Manrope,sans-serif;padding:6px 10px;border-radius:999px}
+.cta b{font:400 28px/1 'Bagel Fat One',Manrope,sans-serif}
+.cta small{font-size:13px;color:#e9cfc5}
+.cta-img{width:84px;height:84px;flex:none;transform:rotate(8deg);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.cta:hover .cta-img,.cta:focus-visible .cta-img{transform:rotate(-6deg) scale(1.08)}
+.cta:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--brand)}
+.cta.is-closed{box-shadow:4px 4px 0 #a88a80}
+.cta.is-closed .pill{background:#f1e3dc}
+
+.btn{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 18px;background:#fff;text-decoration:none;font-weight:800;font-size:16px;border:2px solid var(--line);border-radius:18px;box-shadow:3px 3px 0 var(--line);transition:transform .15s,box-shadow .15s}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.wa{fill:var(--wa);flex:none}
+
+h2{margin:0 0 6px;font:600 14px/1.2 Fredoka,Manrope,sans-serif;color:var(--soft)}
+.where{padding:14px 16px;border:2px dashed #c9b1a7;border-radius:18px}
+.where p{margin:0;font-size:14px}
+.where p+p{margin-top:2px}
+.muted{color:var(--soft)}
+
+.apps{margin-top:4px;text-align:center}
+.apps-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;text-decoration:none;font-weight:700;font-size:13px;border-radius:14px}
+.app img{width:56px;height:56px;border-radius:16px;display:block;box-shadow:0 6px 14px -8px rgba(59,26,18,.55);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.app:hover img,.app:focus-visible img{transform:translateY(-3px) rotate(-6deg)}
+.app:active img{transform:scale(.94)}
+
+.foot{margin-top:auto;padding-top:10px;display:flex;justify-content:center;gap:18px;font-size:13px}
+.foot a{color:var(--soft);padding:8px 4px}
+
+/* Entrada em sequência. Cada bloco já tem o visual final; a animação só parte de um ponto mais baixo e transparente. */
+.rise{animation:sobe .55s cubic-bezier(.2,.8,.2,1) backwards}
+.rise:nth-of-type(1){animation-delay:.02s}
+.status.rise{animation-delay:.06s}
+.cta.rise{animation-delay:.1s}
+.btn.rise{animation-delay:.18s}
+.where.rise{animation-delay:.26s}
+.apps.rise{animation-delay:.34s}
+.foot.rise{animation-delay:.42s}
+@keyframes sobe{from{opacity:0;transform:translateY(14px)}}
+@keyframes flutua{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(15,92,49,.45)}100%{box-shadow:0 0 0 8px rgba(15,92,49,0)}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media (max-width:350px){h1{font-size:22px}.cta b{font-size:24px}.cta-img{width:64px;height:64px}.head{padding-right:0}.sticker{display:none}}

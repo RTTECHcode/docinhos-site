@@ -6,7 +6,7 @@ let n = 0;
 const t = (nome, fn) => { fn(); n++; console.log('ok   -', nome); };
 
 t('os 5 eventos do navegador são aceitos', () => {
-  assert.deepEqual([...BROWSER_EVENTS].sort(), ['carrinho_adicionou', 'checkout_iniciou', 'copo_abriu', 'loja_abriu', 'pix_gerado']);
+  assert.deepEqual([...BROWSER_EVENTS].sort(), ['carrinho_adicionou', 'checkout_iniciou', 'copo_abriu', 'link_clicou', 'links_abriu', 'loja_abriu', 'pix_gerado']);
   for (const e of BROWSER_EVENTS) assert.equal(parseEvent({ e, s: S }).ok, true);
 });
 t('"pago" e nomes fora da lista são recusados (o pago só vem do servidor)', () => {
