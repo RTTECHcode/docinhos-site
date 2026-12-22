@@ -45,12 +45,6 @@ h1{margin:0;font:400 26px/1.05 'Bagel Fat One',Manrope,sans-serif}
 h2{margin:0 0 6px;font:600 14px/1.2 Fredoka,Manrope,sans-serif;color:var(--soft)}
 
 .apps{margin-top:6px;text-align:center}
-.pts{margin-top:4px;border-style:dashed;box-shadow:none;background:transparent}
-.pts:active{transform:none;box-shadow:none}
-.star{color:var(--brand);flex:none}
-.pts-txt{display:flex;flex-direction:column;gap:2px}
-.pts-txt b{font-size:15px}
-.pts-txt small{font-weight:500;font-size:13px;color:var(--soft)}
 .apps-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;text-decoration:none;font-weight:700;font-size:13px;border-radius:14px}
 .app img{width:56px;height:56px;border-radius:16px;display:block;box-shadow:0 6px 14px -8px rgba(59,26,18,.55);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
@@ -67,7 +61,6 @@ h2{margin:0 0 6px;font:600 14px/1.2 Fredoka,Manrope,sans-serif;color:var(--soft)
 .cta.rise{animation-delay:.1s}
 .duo.rise{animation-delay:.18s}
 .apps.rise{animation-delay:.26s}
-.pts.rise{animation-delay:.34s}
 .foot.rise{animation-delay:.42s}
 @keyframes sobe{from{opacity:0;transform:translateY(14px)}}
 @keyframes flutua{0%,100%{translate:0 0}50%{translate:0 -6px}}
