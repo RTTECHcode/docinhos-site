@@ -4,7 +4,6 @@
 (function () {
   'use strict';
   var TZ = 'America/Sao_Paulo';
-  var DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Funil (mesma sessão do site: chave dg-funil) ---------- */
@@ -54,32 +53,6 @@
   }
   function horaDe(iso) { var d = new Date(iso); if (isNaN(d)) return ''; var p = partes(d); return hora(p.hour, p.minute); }
 
-  /* ---------- Grade semanal ("Domingo a sexta, das 10h às 22h") ---------- */
-  function faixa(t) { var a = String(t).split(':'); return hora(a[0], a[1]); }
-  function textoHorarios(rows) {
-    if (!Array.isArray(rows) || !rows.length) return null;
-    var porDia = [];
-    for (var i = 0; i < 7; i++) porDia.push([]);
-    rows.forEach(function (r) {
-      var w = Number(r.weekday);
-      if (w >= 0 && w <= 6 && r.opens && r.closes) porDia[w].push('das ' + faixa(r.opens) + ' às ' + faixa(r.closes));
-    });
-    var txt = porDia.map(function (l) { return l.join(' e '); });
-    var grupos = [], ini = null;
-    for (var d = 0; d <= 7; d++) {
-      var igual = d < 7 && ini !== null && txt[d] === txt[ini] && txt[d];
-      if (igual) continue;
-      if (ini !== null && txt[ini]) grupos.push({ de: ini, ate: d - 1, t: txt[ini] });
-      ini = d < 7 ? d : null;
-    }
-    if (!grupos.length) return null;
-    var s = grupos.map(function (g) {
-      var nome = g.de === g.ate ? DIAS[g.de] : DIAS[g.de] + (g.ate - g.de === 1 ? ' e ' : ' a ') + DIAS[g.ate];
-      return nome + ', ' + g.t;
-    }).join('; ');
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  }
-
   /* ---------- Estado da loja ---------- */
   function mostrar(st) {
     var status = $('status'), txt = $('status-txt'), cta = $('cta');
@@ -104,8 +77,6 @@
       else if (st.reopens_at) sub = 'Previsão de volta: ' + quando(st.reopens_at);
       $('cta-sub').textContent = sub;
     }
-    var h = textoHorarios(st.hours);
-    if (h) $('hours').textContent = h;
   }
   function atualizar() {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
