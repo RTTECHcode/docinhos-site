@@ -89,15 +89,15 @@
     cta.classList.toggle('is-closed', !st.open);
     if (st.open) {
       txt.textContent = 'Aberto agora' + (st.closes_at ? ' · fecha às ' + horaDe(st.closes_at) : '');
-      $('cta-pill').textContent = 'Pix';
+      $('cta-pill').hidden = true;
       $('cta-title').textContent = 'Fazer pedido';
-      $('cta-sub').textContent = 'Monte seu copo no site, sem comissão de app';
+      $('cta-sub').textContent = 'Adoce seu dia com uma doce facilidade';
     } else {
       var volta = '';
       if (st.reopens_at && (st.reason === 'manual' || !st.next_open_at)) volta = 'previsão de volta ' + quando(st.reopens_at);
       else if (st.next_open_at) volta = 'abre ' + quando(st.next_open_at);
       txt.textContent = 'Fechado agora' + (volta ? ' · ' + volta : '');
-      $('cta-pill').textContent = 'Fechado agora';
+      $('cta-pill').hidden = false;
       $('cta-title').textContent = 'Ver cardápio';
       var sub = 'Os pedidos voltam quando a loja reabrir';
       if (st.next_open_at && st.reason !== 'manual') sub = 'Os pedidos voltam ' + quando(st.next_open_at);

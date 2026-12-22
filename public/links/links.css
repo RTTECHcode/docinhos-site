@@ -25,6 +25,7 @@ h1{margin:0;font:400 26px/1.05 'Bagel Fat One',Manrope,sans-serif}
 
 .cta{display:flex;align-items:center;gap:10px;min-height:124px;padding:16px 14px 16px 20px;margin-top:4px;background:var(--cacau);color:#fff;text-decoration:none;border:2px solid var(--line);border-radius:22px;box-shadow:4px 4px 0 var(--brand);transition:transform .15s,box-shadow .15s}
 .cta-txt{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.pill[hidden]{display:none}
 .pill{align-self:flex-start;background:var(--manteiga);color:var(--cacau);font:600 12px/1 Fredoka,Manrope,sans-serif;padding:6px 10px;border-radius:999px}
 .cta b{font:400 28px/1 'Bagel Fat One',Manrope,sans-serif}
 .cta small{font-size:13px;color:#e9cfc5}
