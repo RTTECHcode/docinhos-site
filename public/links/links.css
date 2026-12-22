@@ -16,6 +16,8 @@ a:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
 .head-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
 h1{margin:0;font:400 26px/1.05 'Bagel Fat One',Manrope,sans-serif}
 .tags{margin:0;font-size:13px;color:var(--soft)}
+.area{margin:0;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--brand-deep)}
+.area svg{flex:none}
 .status{margin:-2px 0 0;align-self:flex-start;display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13px;padding:5px 10px;border-radius:999px;background:#fff;border:1.5px solid #e6d3cb;color:var(--soft)}
 .status[hidden]{display:none}
 .status .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
