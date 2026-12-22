@@ -38,6 +38,9 @@ h1{margin:0;font:400 26px/1.05 'Bagel Fat One',Manrope,sans-serif}
 .btn{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 18px;background:#fff;text-decoration:none;font-weight:800;font-size:16px;border:2px solid var(--line);border-radius:18px;box-shadow:3px 3px 0 var(--line);transition:transform .15s,box-shadow .15s}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
 .wa{fill:var(--wa);flex:none}
+.ig{fill:#d62976;flex:none}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.duo .btn{font-size:15px;line-height:1.2;min-height:64px;padding:10px 14px;gap:10px}
 
 h2{margin:0 0 6px;font:600 14px/1.2 Fredoka,Manrope,sans-serif;color:var(--soft)}
 .where{padding:14px 16px;border:2px dashed #c9b1a7;border-radius:18px}
@@ -60,7 +63,7 @@ h2{margin:0 0 6px;font:600 14px/1.2 Fredoka,Manrope,sans-serif;color:var(--soft)
 .rise:nth-of-type(1){animation-delay:.02s}
 .status.rise{animation-delay:.06s}
 .cta.rise{animation-delay:.1s}
-.btn.rise{animation-delay:.18s}
+.duo.rise{animation-delay:.18s}
 .where.rise{animation-delay:.26s}
 .apps.rise{animation-delay:.34s}
 .foot.rise{animation-delay:.42s}
@@ -71,4 +74,4 @@ h2{margin:0 0 6px;font:600 14px/1.2 Fredoka,Manrope,sans-serif;color:var(--soft)
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
-@media (max-width:350px){h1{font-size:22px}.cta b{font-size:24px}.cta-img{width:64px;height:64px}.head{padding-right:0}.sticker{display:none}}
+@media (max-width:350px){.duo{grid-template-columns:minmax(0,1fr)}h1{font-size:22px}.cta b{font-size:24px}.cta-img{width:64px;height:64px}.head{padding-right:0}.sticker{display:none}}
