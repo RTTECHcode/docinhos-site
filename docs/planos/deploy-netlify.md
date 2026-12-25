@@ -36,6 +36,8 @@ Marcar como secreta onde o painel oferecer. Nunca colar valor em arquivo do repo
 | `VAPID_PUBLIC_KEY` | chave dos avisos push | pode repetir ou ficar vazio | Opcional: sem as três, o push fica desligado. |
 | `VAPID_PRIVATE_KEY` | idem | idem | Opcional. |
 | `VAPID_SUBJECT` | idem | idem | Opcional. |
+| `CALLMEBOT_PHONE` | WhatsApp da Gigi com 55 (ex.: `5511987882303`) | **vazio** (preview não manda pedido de teste para a Gigi) | v10: pedido pago chega no WhatsApp da Gigi pelo servidor. Sem as duas, desligado. |
+| `CALLMEBOT_APIKEY` | chave que o CallMeBot mandou para a Gigi | **vazio** | Opcional. Teste: `scripts/testar-whatsapp-gigi.js`. |
 
 `WHATSAPP_NUMBER` aparece no `.env.example`, mas a API não lê essa variável.
 
