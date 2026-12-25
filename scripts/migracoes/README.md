@@ -11,7 +11,9 @@ diz se a janela está apontando para produção ou para o banco de teste.
 
 ## AINDA NÃO RODOU EM PRODUÇÃO
 
-Nenhuma. Em 12/12/2026 o Renan aplicou em produção as 11 que faltavam (lista abaixo).
+- `migrate-2026-12-25-v10-whatsapp-gigi.js`: coluna `orders.gigi_whatsapp_at` (aviso de pedido pago no WhatsApp da Gigi, uma vez por pedido). Rodar antes de cadastrar `CALLMEBOT_PHONE` e `CALLMEBOT_APIKEY`; sem ela o aviso não é enviado.
+
+Em 12/12/2026 o Renan aplicou em produção as 11 anteriores (lista abaixo).
 
 `migrate-2026-11-12-v4-club-seed.js` (prêmios de teste do Clube) é só para o banco de desenvolvimento e recusa rodar fora dele. Nunca rodar em produção.
 
