@@ -2,7 +2,7 @@
 # Site estático em public/ e a API em netlify/functions/*.js, que só embrulham os handlers de api/*.js
 # (netlify/lib/adapter.js). Os cabeçalhos abaixo são a fonte única: a CDN aplica nos arquivos estáticos, o adaptador
 # aplica nas respostas da API e o servidor local (scripts/dev-server.js) aplica em tudo.
-# Mesmos valores do vercel.json (que fica até a F7); scripts/test-netlify.js confere que os dois não divergem.
+# scripts/test-netlify.js confere os cabeçalhos de segurança de cada rota.
 # Leitura própria em netlify/lib/toml-headers.js: valores só entre aspas duplas, sem aspas duplas dentro.
 
 [build]

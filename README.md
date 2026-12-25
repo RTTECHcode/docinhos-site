@@ -2,8 +2,7 @@
 
 Site público do cardápio e dos pedidos, separado do painel antigo do iFood.
 Hospedagem: Netlify. Domínio oficial: https://docinhosdagigioz.com.br.
-Nota: a Vercel segue publicando a loja de produção até o corte para a Netlify (por isso o `vercel.json` ainda existe).
-O passo a passo do corte está em `docs/planos/deploy-netlify.md`.
+A Vercel não é mais usada (o corte para a Netlify está em `docs/planos/deploy-netlify.md`).
 
 ## Arquivos
 

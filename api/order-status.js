@@ -16,7 +16,7 @@ const payments = require('./_lib/payments');
 const customerLib = require('./_lib/customer');
 const gifts = require('./_lib/gifts');
 
-// A1-12: limite por IP, guardado no banco (tabela rate_hits, vale para todas as instâncias da Vercel).
+// A1-12: limite por IP, guardado no banco (tabela rate_hits, vale para todas as instâncias da função).
 // A página do pedido consulta a cada 5 s (120 em 10 min por aba).
 const WINDOW_MINUTES = 10;
 const MAX_PER_IP = 300;

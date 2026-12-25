@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Segurança de conta compartilhada entre api/admin.js e api/_lib/customer.js (pasta _lib não vira função na Vercel).
+ * Segurança de conta compartilhada entre api/admin.js e api/_lib/customer.js (pasta _lib não vira função).
  * Senhas, respostas de segurança e códigos de recuperação só existem em hash (crypto.scrypt nativo, sem dependências).
  * Decisões em docs/planos/decisoes.md (O9).
  */
@@ -133,8 +133,7 @@ function evaluateAttemptLock({ failsMs, nowMs, max, lockMs }) {
 
 // ---------- HTTP ----------
 // IP do cliente. Quem chama o handler preenche x-real-ip com um valor confiável: a Netlify pelo adaptador
-// (netlify/lib/adapter.js, a partir do x-nf-client-connection-ip; sem ele, 'sem-ip-borda'), a Vercel pela plataforma e o
-// servidor local (scripts/dev-server.js) com o IP do socket. Os dois apagam o x-forwarded-for do cliente (R6-01, v8);
+// (netlify/lib/adapter.js, a partir do x-nf-client-connection-ip; sem ele, 'sem-ip-borda'), e o servidor local (scripts/dev-server.js) com o IP do socket. Os dois apagam o x-forwarded-for do cliente (R6-01, v8);
 // o x-forwarded-for abaixo só vale em chamada direta ao handler (testes).
 function clientIp(req) {
   const h = (req && req.headers) || {};

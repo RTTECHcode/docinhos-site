@@ -1,8 +1,6 @@
 node_modules/
 .env
-.vercel/
 
-.vercel
 
 # ferramentas locais de agentes
 .claude/
