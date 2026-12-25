@@ -53,16 +53,14 @@ async function t(name, fn) {
   const ROOT = path.join(__dirname, '..');
   const toml = require('../netlify/lib/toml-headers');
   const rules = toml.loadRules([path.join(ROOT, 'netlify.toml')]);
-  await t('cabeçalhos do netlify.toml iguais aos do vercel.json, rota por rota', () => {
+  await t('cabeçalhos de segurança do netlify.toml em todas as rotas', () => {
     assert.ok(rules && rules.length >= 4, 'netlify.toml sem [[headers]]');
-    const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
-    const vercelFor = p => {
-      const out = {};
-      for (const r of vercel.headers) if (new RegExp('^' + r.source.replace(/\(\.\*\)/g, '.*') + '$').test(p)) for (const h of r.headers) out[h.key] = h.value;
-      return out;
-    };
-    for (const p of ['/', '/index.html', '/pedido', '/admin/', '/api/order', '/api/mp-webhook', '/api/order-status', '/api/menu', '/api/admin'])
-      assert.deepStrictEqual(toml.headersFor(rules, p), vercelFor(p), p);
+    const SEC = ['X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security', 'Content-Security-Policy'];
+    for (const p of ['/', '/index.html', '/pedido', '/admin/', '/api/order', '/api/mp-webhook', '/api/order-status', '/api/menu', '/api/admin']) {
+      const h = toml.headersFor(rules, p);
+      for (const k of SEC) assert.ok(h[k], p + ' sem ' + k);
+    }
+    assert.ok(!fs.existsSync(path.join(ROOT, 'vercel.json')), 'vercel.json voltou: a hospedagem é só a Netlify');
     assert.equal(toml.headersFor(rules, '/api/order')['Cache-Control'], 'no-store');
     assert.equal(toml.headersFor(rules, '/api/orders')['Cache-Control'], undefined, 'for literal, sem prefixo');
   });

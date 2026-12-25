@@ -1,4 +1,4 @@
-// Validação compartilhada entre as funções da API (pasta _lib não vira função na Vercel).
+// Validação compartilhada entre as funções da API (pasta _lib não vira função).
 
 // Rejeita caracteres de controle; quebras de linha só quando permitidas (texto multilinha).
 function hasControlChars(s, allowNewlines) {

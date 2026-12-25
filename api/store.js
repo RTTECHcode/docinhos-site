@@ -11,7 +11,7 @@ const { getStoreState } = require('./_lib/store-hours');
 const shipping = require('./_lib/shipping');
 const { hitExceeded } = require('./_lib/rate-limit');
 
-// Limite de cotações por IP, guardado no banco (tabela rate_hits, vale para todas as instâncias da Vercel).
+// Limite de cotações por IP, guardado no banco (tabela rate_hits, vale para todas as instâncias da função).
 const QUOTE_WINDOW_MINUTES = 10;
 const QUOTE_MAX_PER_IP = 30;      // por IP em 10 min
 const throttled = (sql, ip) => hitExceeded(sql, 'shipping_quote', ip, { windowMinutes: QUOTE_WINDOW_MINUTES, max: QUOTE_MAX_PER_IP });
@@ -24,7 +24,7 @@ const slotsThrottled = (sql, ip) => hitExceeded(sql, 'schedule_slots', ip, { win
 // Eventos do funil: teto por IP em 10 min (uma visita normal gera poucos).
 const FUNNEL_MAX_PER_IP = 200;
 const scheduling = require('./_lib/scheduling');
-const { clientIp } = require('./_lib/auth'); // x-real-ip (Vercel) primeiro; x-forwarded-for só como reserva
+const { clientIp } = require('./_lib/auth'); // x-real-ip (preenchido pelo adaptador da Netlify) primeiro; x-forwarded-for só como reserva
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

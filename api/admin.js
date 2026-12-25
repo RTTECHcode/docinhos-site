@@ -363,7 +363,7 @@ function baseHeaders(res) {
   res.setHeader('X-Robots-Tag', 'noindex');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 }
-const clientIp = auth.clientIp; // x-real-ip (Vercel) primeiro; x-forwarded-for só como reserva
+const clientIp = auth.clientIp; // x-real-ip (preenchido pelo adaptador da Netlify) primeiro; x-forwarded-for só como reserva
 const parseCookies = auth.parseCookies; // um só (api/_lib/auth.js), igual para admin e cliente
 const sessionCookie = token => `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_S}`;
 const clearCookie = () => `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;

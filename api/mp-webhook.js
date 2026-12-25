@@ -40,7 +40,7 @@ function signatureProblem({ secret, signatureHeader, requestId, dataId, nowMs = 
   if (tsSec === null) return 'ts inválido';
   const age = Math.round(nowMs / 1000 - tsSec);
   if (Math.abs(age) > MAX_SIGNATURE_AGE_S) return `ts fora da janela (${age} s)`;
-  // trim: espaço ou quebra de linha colados junto com o segredo na Vercel invalidavam toda assinatura.
+  // trim: espaço ou quebra de linha colados junto com o segredo no painel da hospedagem invalidavam toda assinatura.
   const expected = crypto.createHmac('sha256', String(secret).trim())
     .update(`id:${dataId};request-id:${requestId};ts:${ts};`)
     .digest('hex');

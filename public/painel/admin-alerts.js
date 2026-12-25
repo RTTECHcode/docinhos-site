@@ -264,7 +264,7 @@
       let cfg;
       try { cfg = (await DG.api('push_config')).push; } catch (e) { box.replaceChildren(el('p', { class: 'error wrap', text: e.message })); return; }
       if (!cfg.enabled) {
-        box.replaceChildren(el('p', { class: 'muted small wrap', text: 'Notificações no celular ainda não estão ligadas no servidor (falta cadastrar a chave VAPID na Vercel). Por enquanto, deixe o painel aberto com o som ligado.' }));
+        box.replaceChildren(el('p', { class: 'muted small wrap', text: 'Notificações no celular ainda não estão ligadas no servidor (falta cadastrar a chave VAPID na Netlify). Por enquanto, deixe o painel aberto com o som ligado.' }));
         return;
       }
       if (!pushSupported()) { box.replaceChildren(el('p', { class: 'muted small wrap', text: 'Este navegador não recebe notificações. No iPhone, instale o painel na tela de início (Compartilhar > Adicionar à Tela de Início) e abra por lá.' })); return; }
