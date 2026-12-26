@@ -36,8 +36,10 @@ Marcar como secreta onde o painel oferecer. Nunca colar valor em arquivo do repo
 | `VAPID_PUBLIC_KEY` | chave dos avisos push | pode repetir ou ficar vazio | Opcional: sem as três, o push fica desligado. |
 | `VAPID_PRIVATE_KEY` | idem | idem | Opcional. |
 | `VAPID_SUBJECT` | idem | idem | Opcional. |
-| `CALLMEBOT_PHONE` | WhatsApp da Gigi com 55 (ex.: `5511987882303`) | **vazio** (preview não manda pedido de teste para a Gigi) | v10: pedido pago chega no WhatsApp da Gigi pelo servidor. Sem as duas, desligado. |
-| `CALLMEBOT_APIKEY` | chave que o CallMeBot mandou para a Gigi | **vazio** | Opcional. Teste: `scripts/testar-whatsapp-gigi.js`. |
+| `GREENAPI_ID_INSTANCE` | idInstance do console do GREEN-API | **vazio** (preview não manda pedido de teste para a Gigi) | v10: pedido pago chega no WhatsApp da Gigi pelo servidor. Sem ID e token, desligado. |
+| `GREENAPI_TOKEN` | apiTokenInstance do console | **vazio** | Opcional. Teste: `scripts/testar-whatsapp-gigi.js`. |
+| `GREENAPI_URL` | apiUrl do console (ex.: `https://7103.api.greenapi.com`) | vazio | Opcional; padrão `https://api.green-api.com`. |
+| `GIGI_WHATSAPP` | destino, ex.: `5511987882303` | vazio | Opcional; padrão `5511987882303`. |
 
 `WHATSAPP_NUMBER` aparece no `.env.example`, mas a API não lê essa variável.
 

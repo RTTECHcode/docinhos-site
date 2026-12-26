@@ -1,26 +1,34 @@
 'use strict';
 /*
  * Aviso de pedido pago no WhatsApp da Gigi, enviado pelo SERVIDOR (não depende do cliente tocar em "Enviar pelo WhatsApp").
- * Usa o CallMeBot (https://www.callmebot.com/blog/free-api-whatsapp-messages/): grátis, manda mensagem só para o número
- * que ativou a chave. Ativação (uma vez, no celular da Gigi): adicionar o contato do CallMeBot e mandar para ele
- * "I allow callmebot to send me messages"; a resposta traz a apikey.
- * Variáveis (Netlify/Vercel): CALLMEBOT_PHONE (DDI+DDD+número, ex.: 5511987882303) e CALLMEBOT_APIKEY.
- * Sem as duas (ou com valor inválido) o aviso fica DESLIGADO: nada é enviado e nada lança erro.
+ * Usa o GREEN-API (https://green-api.com, plano Developer grátis: até 3 contatos, basta o da Gigi). Um número de WhatsApp
+ * extra (chip só para isso) é conectado pelo QR code no console do GREEN-API e manda o pedido para o WhatsApp da Gigi.
+ * Variáveis (Netlify):
+ *   GREENAPI_ID_INSTANCE   idInstance do console (só dígitos)
+ *   GREENAPI_TOKEN         apiTokenInstance do console
+ *   GREENAPI_URL           apiUrl do console (ex.: https://7103.api.greenapi.com). Opcional; padrão https://api.green-api.com
+ *   GIGI_WHATSAPP          destino (DDI+DDD+número). Opcional; padrão 5511987882303
+ * Sem ID e token válidos o aviso fica DESLIGADO: nada é enviado e nada lança erro.
  * Uma vez por pedido (orders.gigi_whatsapp_at), só pedidos pagos das últimas 24 h e não cancelados. Falhou o envio: a marca
  * volta a nulo e a próxima conferência do pagamento (webhook repetido, painel) tenta de novo.
  */
 const { scheduledLabel } = require('./scheduling');
 const { siteUrl } = require('./site');
 
-const API_URL = 'https://api.callmebot.com/whatsapp.php';
+const DEFAULT_URL = 'https://api.green-api.com';
+const DEFAULT_TO = '5511987882303';
 const SEND_TIMEOUT_MS = 8000;
 const STORE_ADDRESS = 'Manoel Hare Peralta, 101';
+// O token só vai para servidores do GREEN-API (evita mandar a chave para um endereço digitado errado).
+const URL_RE = /^https:\/\/([a-z0-9-]+\.)*(green-api\.com|greenapi\.com)$/;
 
 function config(env = process.env) {
-  const phone = String(env.CALLMEBOT_PHONE || '').replace(/\D/g, '');
-  const apikey = String(env.CALLMEBOT_APIKEY || '').trim();
-  if (!/^\d{12,13}$/.test(phone) || !/^[A-Za-z0-9_-]{4,64}$/.test(apikey)) return null;
-  return { phone, apikey };
+  const id = String(env.GREENAPI_ID_INSTANCE || '').trim();
+  const token = String(env.GREENAPI_TOKEN || '').trim();
+  const url = String(env.GREENAPI_URL || '').trim().replace(/\/+$/, '').toLowerCase() || DEFAULT_URL;
+  const to = String(env.GIGI_WHATSAPP || '').replace(/\D/g, '') || DEFAULT_TO;
+  if (!/^\d{4,15}$/.test(id) || !/^[A-Za-z0-9]{10,100}$/.test(token) || !URL_RE.test(url) || !/^\d{12,13}$/.test(to)) return null;
+  return { id, token, url, to };
 }
 const enabled = (env = process.env) => !!config(env);
 
@@ -57,22 +65,24 @@ function orderMessage(order, { base = siteUrl() } = {}) {
   return lines.join('\n');
 }
 
-// Envia um texto para o WhatsApp configurado. Devolve { ok, status, error? }. Nunca lança.
+// Envia um texto para o WhatsApp da Gigi. Devolve { ok, status, error? }. Nunca lança.
 async function sendText(text, opts = {}) {
   const cfg = opts.cfg || config();
   if (!cfg) return { ok: false, error: 'disabled' };
   const fetchFn = opts.fetch || fetch;
-  const url = `${API_URL}?phone=${cfg.phone}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(cfg.apikey)}`;
+  const endpoint = `${cfg.url}/waInstance${cfg.id}/sendMessage/${cfg.token}`;
   try {
-    const r = await fetchFn(url, { method: 'GET', signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+    const r = await fetchFn(endpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chatId: `${cfg.to}@c.us`, message: text }), signal: AbortSignal.timeout(SEND_TIMEOUT_MS)
+    });
     const body = await r.text().catch(() => '');
-    // O CallMeBot responde 200 mesmo com chave errada; o erro vem no texto.
-    if (!r.ok || /apikey is invalid|apikey.{0,40}not (valid|activated)/i.test(body)) {
-      return { ok: false, status: r.status, error: body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) || `HTTP ${r.status}` };
-    }
-    return { ok: true, status: r.status };
+    let data = null; try { data = JSON.parse(body); } catch { /* corpo não-JSON */ }
+    if (r.ok && data && data.idMessage) return { ok: true, status: r.status };
+    // Nunca devolve o endereço (tem o token); só o status e um trecho da resposta.
+    return { ok: false, status: r.status, error: `HTTP ${r.status} ${body.replace(/\s+/g, ' ').slice(0, 150)}`.trim() };
   } catch (e) {
-    return { ok: false, error: e.name === 'TimeoutError' ? 'timeout' : e.message };
+    return { ok: false, error: e.name === 'TimeoutError' ? 'timeout' : 'falha de rede' };
   }
 }
 
@@ -102,4 +112,4 @@ async function notifyPaid(sql, orderId, opts = {}) {
   }
 }
 
-module.exports = { API_URL, config, enabled, orderMessage, sendText, notifyPaid };
+module.exports = { DEFAULT_URL, config, enabled, orderMessage, sendText, notifyPaid };

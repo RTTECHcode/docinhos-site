@@ -1,6 +1,6 @@
 // Migração v10: aviso de pedido pago no WhatsApp da Gigi (api/_lib/whatsapp-gigi.js). Guarda quando o pedido foi enviado
 // (orders.gigi_whatsapp_at), para mandar UMA vez por pedido. Aditiva e idempotente (add column if not exists, nula).
-// Sem a coluna o aviso não é enviado (o resto da loja funciona normalmente). Rodar ANTES de cadastrar CALLMEBOT_*.
+// Sem a coluna o aviso não é enviado (o resto da loja funciona normalmente). Rodar ANTES de cadastrar GREENAPI_*.
 // Uso (banco de desenvolvimento): node -r ./scripts/dev-env.js scripts/migracoes/migrate-2026-12-25-v10-whatsapp-gigi.js
 // Produção: só com ordem do Renan, com o mesmo script apontando para o banco de produção.
 const sql = require('../../api/_lib/db');
