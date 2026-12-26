@@ -203,7 +203,7 @@ const legacyPasswordKey = phone => '#senha:' + phone;
 // valem para o PAR telefone+IP, contando desde o último acerto do par. Assim, quem erra de propósito o telefone de outra
 // pessoa não trava essa pessoa nos aparelhos/redes dela. Proteções extras:
 // - por IP: 5 erros em 30 min (somando telefones) travam o IP;
-// - ataque espalhado: SPREAD_MAX_FAILS erros no telefone em 1 h (somando todos os IPs) barram os IPs que nunca
+// - ataque espalhado: SPREAD_MAX_FAILS erros no telefone em 1 h (24 h na recuperação; somando todos os IPs) barram os IPs que nunca
 //   entraram (login ou recuperação certos) nessa conta. IPs onde o cliente já entrou seguem só a regra do par.
 // Troca de senha (ip === null): continua por conta (já exige sessão), com a chave legada.
 const SPREAD_MAX_FAILS = 10;
@@ -228,7 +228,9 @@ async function lockMessage(sql, scope, phone, ip, legacyKey = null) {
     pair ? sql.query(`select (extract(epoch from at) * 1000)::float8 as ms from customer_login_attempts
                 where scope = $1 and ip = $2 and phone like '+%' and ok = false and at > now() - interval '30 minutes'
                 order by at desc limit 10`, [scope, ipKey]) : [],
-    pair ? sql.query(`select count(*) filter (where scope = $1 and ok = false and at > now() - interval '1 hour')::int as fails,
+    // Revisão de segurança (v10): na recuperação (só pergunta de segurança, respostas às vezes previsíveis) a janela do ataque
+    // espalhado é de 24 h; antes, 1 h deixava ~240 palpites por dia num telefone com IPs variados. Login segue 1 h.
+    pair ? sql.query(`select count(*) filter (where scope = $1 and ok = false and at > now() - (case when $1 = 'recover' then interval '24 hours' else interval '1 hour' end))::int as fails,
                              coalesce(bool_or(ok and ip = $3 and scope in ('login', 'recover')), false) as known
                         from customer_login_attempts where phone = $2 and scope in ('login', 'recover')`, [scope, phone, ipKey]) : [],
     sql.query(`select (extract(epoch from now()) * 1000)::float8 as ms`)
