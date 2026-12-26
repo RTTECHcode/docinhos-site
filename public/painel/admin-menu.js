@@ -99,7 +99,7 @@
         }
         out.push(el('h3', { class: 'section-title', text: c.name + (c.paused ? ' (pausada)' : '') + (c.active ? '' : ' (oculta)') }), rows);
       }
-      if (anySortable) out.unshift(el('p', { class: 'muted small sort-hint', text: 'Para mudar a ordem, arraste a alça de pontinhos de cada produto (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }));
+      if (anySortable) out.unshift(DG.sortToggle('Arraste a alça de pontinhos de cada produto (um toque nela abre Subir e Descer). A loja mostra nessa ordem.'));
       // v8 R2-20 / v9: aviso no topo; pausados ("Volto logo") juntos no fim e, depois deles, os ocultos do cardápio.
       const sorted = list0 => list0.sort((a, b) => (a.category_id - b.category_id) || byOrder(a, b));
       const pausedAll = catalog.products.filter(p => p.active && pausedNow(catalog, p)).length;
@@ -176,7 +176,7 @@
         DG.switchEl(!c.paused, 'Categoria ' + c.name + ' à venda', async next => !!(await DG.run(() => DG.api('category_save', { body: { id: c.id, paused: !next } }), 'Categoria ' + c.name + (next ? ' à venda de novo' : ' pausada: os produtos aparecem com "Volto logo"'))) && ((c.paused = !next), true))));
     }));
     if (many) DG.sortable(rows, { apply: ids => applyOrder(catalog.categories, ids), save: ids => saveOrder({ type: 'categories', ids }) });
-    box.replaceChildren(many ? el('p', { class: 'muted small sort-hint', text: 'Para mudar a ordem, arraste a alça de pontinhos de cada categoria (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }) : null,
+    box.replaceChildren(many ? DG.sortToggle('Arraste a alça de pontinhos de cada categoria (um toque nela abre Subir e Descer). A loja mostra nessa ordem.') : null,
       rows, el('button', { class: 'btn primary block', type: 'button', text: 'Nova categoria', on: { click: () => editCategory(null, reload, catalog) } }));
   }
 

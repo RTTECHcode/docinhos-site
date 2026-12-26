@@ -478,7 +478,11 @@ div:has(> .empty-state:only-child) + .btn.block { margin-top: 12px; }
 }
 
 /* ---- ordenar por arrastar (admin-sort.js) ---- */
-.sort-hint { margin: 0 2px 10px; }
+.sort-hint { margin: 0 2px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sort-hint-text { margin: 0; flex: 1 1 200px; }
+.sort-hint-text[hidden] { display: none; }
+/* v10: sem o modo Organizar, as alças somem (nada muda de ordem sem querer). */
+body:not(.sort-mode) .drag-handle, body:not(.sort-mode) .sort-moves { display: none !important; }
 .sub-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 14px 2px 8px; font-size: 14px; font-weight: 800; color: var(--cacau); }
 .sub-title .muted { font-weight: 600; }
 .sort-list { display: block; }

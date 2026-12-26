@@ -231,7 +231,7 @@
       const any = rows.length > 0;
       linksSec.replaceChildren(
         el('h3', { class: 'section-title', text: 'Complementos deste produto' }),
-        any ? el('p', { class: 'muted small sort-hint', text: 'Separados por grupo de escolha. Para mudar a ordem dentro de um grupo, arraste a alça de pontinhos (um toque nela abre Subir e Descer). A loja mostra nessa ordem.' }) : null,
+        any ? DG.sortToggle('Separados por grupo de escolha. Para mudar a ordem dentro de um grupo, arraste a alça de pontinhos (um toque nela abre Subir e Descer). A loja mostra nessa ordem.') : null,
         ...(any ? sections : [DG.empty('Nenhum complemento vinculado.')]),
         el('button', { class: 'btn block', type: 'button', text: 'Vincular complemento', on: { click: addLink } }));
     };
@@ -251,7 +251,7 @@
       }
       groupsSec.replaceChildren(
         el('h3', { class: 'section-title', text: 'Grupos de escolha' }),
-        many ? el('p', { class: 'muted small sort-hint', text: 'Arraste a alça para mudar a ordem dos grupos na loja.' }) : null,
+        many ? DG.sortToggle('Arraste a alça para mudar a ordem dos grupos na loja.') : null,
         ...(groups.length ? [list] : [DG.empty('Nenhum grupo de escolha.')]),
         el('button', { class: 'btn block', type: 'button', text: 'Novo grupo', on: { click: () => editGroup(null) } }));
     };
@@ -302,7 +302,7 @@
         const essential = el('input', { type: 'checkbox' });
         essential.checked = !!l.essential;
         body.append(
-          c.kind === 'additional' ? el('label', { class: 'field row' }, essential, el('span', {}, el('strong', { text: 'Se faltar, pausar o produto' }),
+          c.kind === 'additional' ? el('label', { class: 'a5-check' }, essential, el('span', {}, el('strong', { text: 'Se faltar, pausar o produto' }),
             el('br', {}), el('span', { class: 'muted small', text: 'Quando este complemento estiver indisponível, o produto inteiro aparece com "Volto logo".' }))) : null,
           c.kind === 'additional' ? el('label', { class: 'field' }, el('span', { text: 'Quantidade máxima' }), maxQ) : null,
           c.kind === 'additional' ? el('label', { class: 'field' }, el('span', { text: 'Grupo' }), group) : null,

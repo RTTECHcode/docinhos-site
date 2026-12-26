@@ -20,6 +20,34 @@
     setTimeout(() => { live.textContent = text; }, 30);
   }
 
+  /* Modo "Organizar" (v10): as alças ficam escondidas e sem efeito até alguém tocar em "Organizar ordem". Assim um toque
+     ou arrasto sem querer na lista não muda a ordem da loja. Vale para todas as listas da tela; "Concluir" sai do modo. */
+  const toggles = new Set();
+  DG.sortMode = false;
+  function setSortMode(on) {
+    DG.sortMode = !!on;
+    document.body.classList.toggle('sort-mode', DG.sortMode);
+    if (!DG.sortMode) document.querySelectorAll('.sort-moves').forEach(p => { p.hidden = true; });
+    document.querySelectorAll('.drag-handle[aria-expanded="true"]').forEach(h => h.setAttribute('aria-expanded', 'false'));
+    for (const t of [...toggles]) { if (!t.isConnected) { toggles.delete(t); continue; } t.paint(); }
+    announce(DG.sortMode ? 'Modo organizar ligado: arraste as alças de pontinhos.' : 'Ordem salva. Modo organizar desligado.');
+  }
+  // Botão "Organizar ordem" / "Concluir" e a dica (a dica só aparece com o modo ligado).
+  DG.sortToggle = hint => {
+    const btn = el('button', { class: 'btn small sort-toggle', type: 'button', on: { click: () => setSortMode(!DG.sortMode) } });
+    const tip = el('p', { class: 'muted small sort-hint-text', text: hint });
+    const box = el('div', { class: 'sort-hint' }, btn, tip);
+    box.paint = () => {
+      btn.textContent = DG.sortMode ? 'Concluir' : 'Organizar ordem';
+      btn.classList.toggle('primary', DG.sortMode);
+      btn.setAttribute('aria-pressed', String(DG.sortMode));
+      tip.hidden = !DG.sortMode;
+    };
+    box.paint();
+    toggles.add(box);
+    return box;
+  };
+
   // Botão-alça (seis pontinhos). label = nome do item, para o leitor de tela.
   DG.dragHandle = label => {
     const svg = document.createElementNS(SVG_NS, 'svg');
@@ -199,7 +227,7 @@
 
     list.addEventListener('pointerdown', e => {
       const handle = e.target.closest && e.target.closest('.drag-handle');
-      if (!handle || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (!handle || !DG.sortMode || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const item = handle.closest(sel);
       if (!item || item.parentElement !== list) return;
       const r = item.getBoundingClientRect();
@@ -214,7 +242,7 @@
     // Teclado na alça: setas movem, Home/End vão ao começo/fim. Enter/Espaço (click) abrem Subir/Descer.
     list.addEventListener('keydown', e => {
       const handle = e.target.closest && e.target.closest('.drag-handle');
-      if (!handle || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!handle || !DG.sortMode || e.altKey || e.ctrlKey || e.metaKey) return;
       const item = handle.closest(sel);
       if (!item) return;
       const all = items(), i = all.indexOf(item);
@@ -236,7 +264,7 @@
     // O click do teclado/leitor de tela (Enter, Espaço) numa alça: abre Subir/Descer. O toque do dedo/mouse é tratado no pointerup.
     list.addEventListener('click', e => {
       const handle = e.target.closest && e.target.closest('.drag-handle');
-      if (!handle || e.detail !== 0) return; // detail 0 = ativado por teclado/tecnologia assistiva
+      if (!handle || !DG.sortMode || e.detail !== 0) return; // detail 0 = ativado por teclado/tecnologia assistiva
       const item = handle.closest(sel);
       if (item) toggleMoves(item, handle);
     });
