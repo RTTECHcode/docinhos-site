@@ -514,6 +514,6 @@ alter table orders add column if not exists duplicate_payment_ids text[] not nul
 -- Migração: scripts/migracoes/migrate-2026-12-10-v9-pedido-avaliacao.js
 alter table orders add column if not exists review_requested_at timestamptz;
 
--- v10: quando o pedido pago foi enviado ao WhatsApp da Gigi pelo servidor (CallMeBot). Nulo = ainda não enviado.
+-- v10: quando o pedido pago foi enviado ao WhatsApp da Gigi pelo servidor (GREEN-API). Nulo = ainda não enviado.
 -- Migração: scripts/migracoes/migrate-2026-12-25-v10-whatsapp-gigi.js
 alter table orders add column if not exists gigi_whatsapp_at timestamptz;
