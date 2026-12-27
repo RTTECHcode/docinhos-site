@@ -94,6 +94,7 @@
     let bar = $('#webhook-warn');
     if (!DG.isAdmin()) { if (bar) bar.remove(); return; } // F5-S-06: health_detail é só do admin
     let h;
+    checkHoney(); // v10: iscas (sem esperar; falha não afeta o aviso do webhook)
     try { h = (await DG.api('health_detail')).health; } catch { return; }
     if (!(h && h.checks && h.checks.webhook_no_401_24h === false)) { if (bar) bar.remove(); return; }
     const when = h.last_unauthorized_at ? ' Última tentativa recusada: ' + DG.fmtDate(h.last_unauthorized_at) + ' (' + h.unauthorized_24h + ' nas últimas 24 h).' : '';
@@ -107,6 +108,28 @@
       bar.dataset.text = text; bar.title = text;
       bar.replaceChildren('O Mercado Pago foi recusado ao avisar pagamentos: confira a chave do webhook.', el('span', { class: 'wh-when', text: when }), el('span', { class: 'wh-when', text: ' Enquanto isso, use "Conferir pagamento" no pedido.' }));
     }
+  }
+
+  // ---------- v10: iscas de segurança (só admin) ----------
+  // Alguém tentou entrar no painel com o usuário falso do /senhas.txt: aviso vermelho até tocar em "Entendi" (guardado neste
+  // aparelho pela hora da última tentativa; uma tentativa nova acende de novo).
+  const LS_HONEY_ACK = 'dg_isca_ciente';
+  async function checkHoney() {
+    let bar = $('#honey-warn');
+    if (!DG.isAdmin()) { if (bar) bar.remove(); return; }
+    let a;
+    try { a = (await DG.api('security_alerts')).alerts; } catch { return; }
+    let ack = '';
+    try { ack = localStorage.getItem(LS_HONEY_ACK) || ''; } catch { /* sem storage */ }
+    if (!(a && a.logins_7d > 0 && a.last_login_at && a.last_login_at !== ack)) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = el('div', { id: 'honey-warn', class: 'a5-warn wh-warn honey-warn', role: 'alert' }); $('#view').before(bar); }
+    const text = 'Alerta de segurança: alguém tentou entrar no painel com a senha falsa da isca (' + a.logins_7d + ' vez(es) em 7 dias, a última em ' + DG.fmtDate(a.last_login_at) + '). Ninguém legítimo conhece essa senha. Veja o IP em Conta > Atividade; se desconfiar de algo, troque sua senha.';
+    if (bar.dataset.text === text) return;
+    bar.dataset.text = text;
+    bar.replaceChildren(el('span', { text }), ' ', el('button', { class: 'btn small', type: 'button', text: 'Entendi', on: { click: () => {
+      try { localStorage.setItem(LS_HONEY_ACK, a.last_login_at); } catch { /* sem storage */ }
+      bar.remove();
+    } } }));
   }
 
   // ---------- botões de som ----------

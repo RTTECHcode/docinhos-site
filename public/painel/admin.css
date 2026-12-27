@@ -433,6 +433,8 @@ div:has(> .empty-state:only-child) + .btn.block { margin-top: 12px; }
 .snd-btn { flex: none; white-space: nowrap; }
 .snd-btn.snd-off { border-color: var(--brand); color: var(--brand-deep); }
 .wh-warn { margin: 10px auto 0; max-width: min(1100px, calc(100% - 24px)); }
+.honey-warn { border-color: var(--danger); color: var(--danger); font-weight: 700; }
+.honey-warn .btn { margin-left: 6px; }
 
 /* v4 A5 / F4: revisão visual e de acessibilidade das telas do A3 */
 /* Cupons: o botão "+ Novo cupom" encostava no primeiro cartão. */

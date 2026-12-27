@@ -103,6 +103,9 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   applyHeaders(res, url.pathname);
   if (url.pathname.startsWith('/api/')) return handleApi(req, res, url);
+  // v10: iscas, como as reescritas do netlify.toml (/senhas.txt, /.env... -> api/isca.js)
+  const isca = require('../api/_lib/honeypot').keyForPath(url.pathname);
+  if (isca) { req.originalPath = url.pathname; return handleApi(req, res, new URL('/api/isca?p=' + isca, 'http://localhost')); }
   return handleStatic(req, res, url);
 }).listen(PORT, () => {
   console.log(`dev-server em http://localhost:${PORT} (variáveis de .env.dev: ${loaded.join(', ') || 'nenhuma'})`);

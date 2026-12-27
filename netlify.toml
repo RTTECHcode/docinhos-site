@@ -32,6 +32,74 @@
   status = 301
   force = true
 
+# v10: iscas de segurança (api/isca.js, api/_lib/honeypot.js). Ninguém legítimo abre estes endereços; o acesso fica na
+# auditoria do painel. /senhas.txt mostra credenciais FALSAS: login com elas vira alerta vermelho no painel e push.
+[[redirects]]
+  from = "/senhas.txt"
+  to = "/.netlify/functions/isca?p=senhas"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.env"
+  to = "/.netlify/functions/isca?p=env"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.env.*"
+  to = "/.netlify/functions/isca?p=env"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.git/*"
+  to = "/.netlify/functions/isca?p=git"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/wp-login.php"
+  to = "/.netlify/functions/isca?p=wp"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/wp-admin"
+  to = "/.netlify/functions/isca?p=wpadmin"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/wp-admin/*"
+  to = "/.netlify/functions/isca?p=wpadmin"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/backup.sql"
+  to = "/.netlify/functions/isca?p=sql"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/phpmyadmin"
+  to = "/.netlify/functions/isca?p=pma"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/phpmyadmin/*"
+  to = "/.netlify/functions/isca?p=pma"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin.php"
+  to = "/.netlify/functions/isca?p=adminphp"
+  status = 200
+  force = true
+
 # /api/<nome> -> Function <nome>, com status 200 (reescrita, a URL não muda; a query string segue junto).
 [[redirects]]
   from = "/api/:name"

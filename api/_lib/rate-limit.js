@@ -8,7 +8,9 @@
 // De vez em quando (2% das chamadas) apaga linhas com mais de 1 dia, sem cron.
 
 const SCOPES = new Set(['order_status', 'shipping_quote', 'payment_check', 'cep_lookup', 'cep_lookup_global', 'points_preview', 'coupon_check', 'schedule_slots',
-  'retry_payment', 'retry_payment_order', 'webhook_unauthorized', 'webhook_unauthorized_global', 'funnel_event']);
+  'retry_payment', 'retry_payment_order', 'webhook_unauthorized', 'webhook_unauthorized_global', 'funnel_event',
+  'honeypot_hit', 'honeypot_hit_global', 'honeypot_push']);
+// honeypot_*: iscas de segurança (v10, _lib/honeypot.js): gravação de acesso por IP e geral, e no máximo 1 push de alerta por janela.
 // funnel_event: eventos anônimos do funil (POST /api/store?a=evento) por IP, v8 R7.
 // webhook_unauthorized: gravação de aviso recusado (401) do webhook por IP; _global: o mesmo somando todos (ip = 'global'), F5-S-01.
 // retry_payment: novo pagamento do mesmo pedido por IP; retry_payment_order: o mesmo, por pedido (ip = "order:<id>"), F3.

@@ -51,6 +51,11 @@ function rawQueryOf(event) {
   return sp.toString();
 }
 
+function originalPathOf(event) {
+  if (event.rawUrl) { try { return new URL(event.rawUrl).pathname; } catch { /* segue */ } }
+  return typeof event.path === 'string' ? event.path : '';
+}
+
 function headersOf(event) {
   const h = {};
   for (const [k, v] of Object.entries(event.headers || {})) if (v !== undefined && v !== null) h[k.toLowerCase()] = String(v);
@@ -85,6 +90,8 @@ function buildRequest(event, name) {
     query: parseQuery(query),
     body: parseBody(rawBody, headers['content-type']),
     rawBody,
+    // v10: caminho pedido pelo visitante (antes da reescrita do netlify.toml); a isca usa quando o ?p= não chega.
+    originalPath: originalPathOf(event),
     socket: { remoteAddress: headers['x-real-ip'] || undefined }
   };
 }

@@ -27,6 +27,7 @@ const scheduling = require('./_lib/scheduling'); // v4 N10: encomenda com data m
 const showcase = require('./_lib/showcase'); // v4 N11: selo "Mais pedido" e prazo de entrega
 const monitor = require('./_lib/monitor');
 const push = require('./_lib/push');
+const honeypot = require('./_lib/honeypot'); // v10: iscas de segurança
 const { isProduction } = require('./_lib/env');
 
 const SESSION_COOKIE = '__Host-dg_admin';
@@ -111,6 +112,7 @@ function vEnum(v, list, label) {
 function vUsername(v) {
   const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
   if (!/^[a-z0-9._-]{3,32}$/.test(s)) bad('Usuário inválido (3 a 32 letras minúsculas, números, ponto, hífen ou sublinhado).');
+  if (honeypot.isHoneyUser(s)) bad('Esse nome de usuário é reservado. Escolha outro.'); // v10: usuário falso da isca
   return s;
 }
 function vPassword(v, label = 'Senha') {
@@ -444,6 +446,9 @@ async function doLogin(req, res, body) {
     if (before.reason === 'daily') await noteDailyCap(username);
     return send(res, 429, { error: MSG_LOCKED });
   }
+  // v10: usuário falso do /senhas.txt (isca). Só quem leu a isca tenta: alerta vermelho no painel e push para os admins.
+  // Depois da trava (quem insiste já bloqueado não grava mais) e com a resposta igual a uma senha errada comum.
+  if (honeypot.isHoneyUser(username)) await honeypot.recordLogin(getSql(), { ip, ua: req.headers['user-agent'] });
 
   const user = (await q('select id, username, password_hash, role, weak_password, active, security_answer_hash from admin_users where username = $1', [username]))[0];
   const usable = !!(user && user.active);
@@ -1101,7 +1106,7 @@ A.password_change = { m: 'POST', fn: async ({ body, user }) => {
 // Eventos com IP e usuário DIGITADO (pode ser senha colada no campo errado) ficam só para o admin (A1-08).
 // F5-S-05: login_senha_curta_bloqueado (com IP) e login_teto_diario também só para o admin. Para o staff, qualquer
 // "ip <endereço>" que sobrar no detalhe (ex.: login_ok) sai mascarado.
-const ADMIN_ONLY_AUDIT = ['login_falhou', 'recuperacao_falhou', 'login_senha_curta_bloqueado', 'login_teto_diario'];
+const ADMIN_ONLY_AUDIT = ['login_falhou', 'recuperacao_falhou', 'login_senha_curta_bloqueado', 'login_teto_diario', honeypot.ACTION_HIT, honeypot.ACTION_LOGIN];
 const maskIp = detail => (typeof detail === 'string' ? detail.replace(/\bip [0-9A-Fa-f:.]+(\.zz)?/g, 'ip (oculto)') : detail);
 A.audit = { m: 'GET', fn: async ({ user }) => {
   const isAdmin = user.role === 'admin';
@@ -1593,6 +1598,9 @@ A.health_detail = { m: 'GET', role: 'admin', fn: async () => {
   const r = await monitor.healthChecks(getSql);
   return { health: { ok: r.ok, checks: r.checks, ...(r.summary || { last_accepted_at: null, last_unauthorized_at: null, unauthorized_24h: null, accepted_24h: null }) } };
 } };
+
+// v10: iscas de segurança (só admin). Tentativas com o usuário falso e acessos aos endereços-isca nos últimos 7 dias.
+A.security_alerts = { m: 'GET', role: 'admin', fn: async () => ({ alerts: await honeypot.summary(getSql()) }) };
 
 // ---------- v4 U-06: Web Push de pedido pago (PWA do painel) ----------
 // Qualquer usuário logado pode ativar no próprio aparelho. Sem chaves VAPID no servidor: enabled false, nada quebra.

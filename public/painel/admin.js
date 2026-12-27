@@ -373,8 +373,9 @@
   }
 
   // Rótulos em pt-BR para eventos da atividade; os de AUDIT_WARN aparecem em destaque (pedem ação de alguém).
-  const AUDIT_LABELS = { pagamento_apos_cancelamento: 'Pagamento recebido após cancelamento – verificar devolução' };
-  const AUDIT_WARN = new Set(['pagamento_apos_cancelamento']);
+  const AUDIT_LABELS = { pagamento_apos_cancelamento: 'Pagamento recebido após cancelamento – verificar devolução',
+    isca_login: 'Alerta: login com a senha falsa da isca', isca_acesso: 'Isca acessada (varredura)' };
+  const AUDIT_WARN = new Set(['pagamento_apos_cancelamento', 'isca_login']);
 
   // ---- aba Mais (v4): atalhos para Clube, Cupons, Relatórios e Conta ----
   DG.tabs.more = {

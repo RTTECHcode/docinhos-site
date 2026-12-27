@@ -28,3 +28,17 @@ invasão no site em produção.
 
 - Recuperação do cliente só por pergunta de segurança (decisão O9). Mitigado pela trava acima e pelos pontos travados 48 h depois.
 - O aviso do WhatsApp manda nome, telefone e endereço do cliente por um serviço não oficial (GREEN-API). Vale citar na política de privacidade.
+
+## Iscas de segurança (honeytoken), pedido do Renan
+
+No lugar do `senhas.txt` do Drive (que só avisa quem fuça a pasta do Muse), o site ganhou iscas próprias
+(`api/_lib/honeypot.js`, `api/isca.js`, reescritas no `netlify.toml`):
+
+- `/senhas.txt` mostra um usuário (`gigi.admin`) e uma senha FALSOS do painel. Não há link para ele em lugar nenhum.
+  Login no painel com esse usuário vira **alerta vermelho** no painel (só admin, até tocar em "Entendi") e **push** nos
+  aparelhos dos admins (no máximo 1 a cada 15 min). A resposta ao invasor é igual a uma senha errada comum. O nome
+  `gigi.admin` não pode ser usado por um usuário de verdade.
+- `/.env`, `/.git/*`, `/wp-login.php`, `/wp-admin`, `/backup.sql`, `/phpmyadmin`, `/admin.php` respondem 404 e só ficam
+  na Atividade recente do painel (admin), sem push: robôs varrem esses endereços o tempo todo.
+- Gravação limitada por IP (10 em 10 min) e geral (200 em 10 min). Erro de banco nunca derruba nada.
+- Limite honesto: o alerta mostra quando e de qual IP, não quem foi. Sem migração de banco (usa `admin_audit` e `rate_hits`).
