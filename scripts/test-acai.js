@@ -26,7 +26,7 @@ const semComentarios = js => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/
 (async () => {
   await t('mapa: arquivos existem, são WebP de até 60 KB e não há órfão em images/acai', () => {
     assert.equal(MAPA.base, '/images/');
-    assert.deepEqual(MAPA.camadas, COPO.camadas, 'mesmas camadas do motor do copo');
+    assert.deepEqual(MAPA.camadas.filter(c => c !== 'meio'), COPO.camadas, 'mesmas camadas do motor do copo (+ meio, só no açaí)');
     assert.deepEqual(Object.keys(MAPA.copo).sort(), ['300', '500']);
     const usados = new Set();
     for (const c of MAPA.camadas) for (const [id, d] of Object.entries(MAPA[c])) {
@@ -54,9 +54,12 @@ const semComentarios = js => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/
       assert.ok(A.idDe(c, n), 'sem desenho: ' + n);
       assert.ok(A.fotoDe(c, n), 'sem potinho: ' + n);
     }
-    assert.equal(A.idDe('topping', 'Ovomaltine em pó'), 'ovomaltinePo');
+    assert.equal(A.idDe('meio', 'Ovomaltine em pó'), 'ovomaltinePo');
     assert.equal(A.idDe('topping', 'Creme de Ovomaltine'), 'ovomaltine');
-    assert.equal(A.classifyItem('Leite em Pó'), 'topping');
+    // v10 (pedido da Gigi): leite condensado, leite em pó e Ovomaltine em pó vão no meio do açaí, não por cima
+    for (const n of ['Leite em Pó', 'Leite Condensado', 'Ovomaltine em pó']) assert.equal(A.classifyItem(n), 'meio', n);
+    assert.equal(A.classifyItem('Creme de Ovomaltine'), 'topping');
+    assert.equal(A.classifyItem('Nutella'), 'topping');
     assert.equal(A.classifyItem('Confetes (tipo M&M)'), 'recheio');
     assert.equal(A.classifyItem('Kiwi'), 'outros');
   });
@@ -64,10 +67,10 @@ const semComentarios = js => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/
   await t('etapas: um grupo só no servidor, dividido na tela com o mesmo limite total', () => {
     const opts = nomes.map((n, i) => ({ id: 100 + i, name: n }));
     const g = A.dividir([{ id: 5, label: 'Escolha seus complementos', min: 0, max: 3, opts }]);
-    assert.deepEqual(g.map(x => x.label), ['Escolha as coberturas', 'Escolha as frutas', 'Escolha os crocantes'], 'etapa da Nutella primeiro (ordem do painel)');
+    assert.deepEqual(g.map(x => x.label), ['Escolha as coberturas', 'Escolha as frutas', 'Escolha os crocantes', 'Escolha o que vai no meio do açaí'], 'etapa da Nutella primeiro (ordem do painel)');
     assert.equal(g[0].opts[0].name, 'Nutella');
     assert.ok(g.every(x => x.pool === g[0].pool && x.pool.max === 3 && x.min === 0 && x.id < 0));
-    assert.equal(new Set(g.map(x => x.id)).size, 3);
+    assert.equal(new Set(g.map(x => x.id)).size, 4);
     assert.equal(g.reduce((n, x) => n + x.opts.length, 0), opts.length, 'nenhum item some');
     assert.equal(g.find(x => /frutas/.test(x.label)).max, 2, 'etapa com menos itens que o total: máximo = itens livres');
     // pausado não conta como livre
@@ -94,7 +97,7 @@ const semComentarios = js => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/
     const id = n => comps.find(c => c.name === n).id;
     const sel = { extras: { [id('Granola')]: 1, [id('Banana')]: 1, [id('Nutella')]: 1 } };
     const e = A.estadoDe(p, sel, { [id('Nutella')]: 1, [id('Banana')]: 2, [id('Granola')]: 3 });
-    assert.deepEqual(e, { tamanho: '500', brigadeiro: ['acai'], recheio: ['granola'], fruta: ['banana'], topping: ['nutella'] });
+    assert.deepEqual(e, { tamanho: '500', brigadeiro: ['acai'], meio: [], recheio: ['granola'], fruta: ['banana'], topping: ['nutella'] });
     assert.deepEqual(A.estadoDe(p, { extras: {} }).brigadeiro, ['acai'], 'sem nada: só o açaí');
   });
 
@@ -105,8 +108,15 @@ const semComentarios = js => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/
     assert.ok(m.faixas[m.faixas.length - 1].pecasSup.length > 0);
     const so = V2._montar(MAPA, { tamanho: '300', brigadeiro: ['acai'] });
     assert.deepEqual(so.topo.caldas.map(c => c.id), ['brig-acai'], 'só açaí: montinho de açaí');
-    const tres = V2._montar(MAPA, { tamanho: '500', brigadeiro: ['acai'], topping: ['leiteCondensado', 'nutella', 'leiteEmPo'] });
-    assert.deepEqual(tres.topo.caldas.map(c => c.id), ['leiteCondensado', 'nutella', 'leiteEmPo']);
+    const duas = V2._montar(MAPA, { tamanho: '500', brigadeiro: ['acai'], topping: ['nutella', 'ovomaltine'] });
+    assert.deepEqual(duas.topo.caldas.map(c => c.id), ['nutella', 'ovomaltine']);
+    // v10: meio = faixas finas entre o açaí, nunca no topo nem como calda
+    const meio = V2._montar(MAPA, { tamanho: '300', brigadeiro: ['acai'], meio: ['leiteCondensado', 'leiteEmPo'] });
+    assert.deepEqual(meio.faixas.map(f => f.chave), ['brig:acai', 'meio:leiteCondensado', 'meio:leiteEmPo', 'brig:acai#2']);
+    assert.deepEqual(meio.topo.caldas.map(c => c.id), ['brig-acai'], 'topo continua açaí');
+    const meioPecas = V2._montar(MAPA, { tamanho: '500', brigadeiro: ['acai'], meio: ['ovomaltinePo'], fruta: ['banana'], topping: ['nutella'] });
+    assert.deepEqual(meioPecas.faixas.map(f => f.chave), ['brig:acai', 'fruta:banana', 'meio:ovomaltinePo', 'brig:acai#2', 'fruta:banana#2']);
+    assert.deepEqual(meioPecas.topo.caldas.map(c => c.id), ['nutella']);
     assert.ok(V2._montar(MAPA, { tamanho: '500', brigadeiro: ['acai'] }).cp.altura > so.cp.altura, '500 maior que 300');
     // o copo não muda: sem topping, o brigadeiro de cima fecha o copo
     const copo = V2._montar(COPO, { tamanho: '500', brigadeiro: ['chocolate'], fruta: ['morango'] });

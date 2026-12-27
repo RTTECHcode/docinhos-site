@@ -21,7 +21,7 @@
   'use strict';
   var MAPA = root.ACAI_ASSETS || (typeof require === 'function' ? require('./acai-assets-map.js').ACAI_ASSETS : null);
   var CM = root.CopoModal || (typeof require === 'function' ? require('../copo/copo-modal.js') : null);
-  var CAMADAS = ['fruta', 'recheio', 'topping'];
+  var CAMADAS = ['fruta', 'recheio', 'meio', 'topping'];
 
   function normalize(s) { return CM.normalize(s); }
 
@@ -97,7 +97,7 @@
     // v9 açaí único: o tamanho vem do complemento escolhido ("Açaí 500ml"); o nome do produto é só o recurso
     // para os produtos antigos, de um tamanho só ("Açaí 300ml - Monte Seu Copo").
     var nomeTam = (sel && sel.size && sel.size.name) || (product && product.name);
-    var e = { tamanho: tamanhoDe(nomeTam), brigadeiro: ['acai'], recheio: [], fruta: [], topping: [] };
+    var e = { tamanho: tamanhoDe(nomeTam), brigadeiro: ['acai'], meio: [], recheio: [], fruta: [], topping: [] };
     var ids = Object.keys(extras).filter(function (id) { return extras[id]; }).map(Number);
     ids.sort(function (a, b) { return ((ordem && ordem[a]) || 0) - ((ordem && ordem[b]) || 0) || a - b; });
     ids.forEach(function (id) {

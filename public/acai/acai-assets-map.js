@@ -2,8 +2,8 @@
  * para o mesmo motor desenhar (public/copo/copo-v2.js). Ver os campos lá.
  *
  * O açaí é a base (camada "brigadeiro" do motor: creme que enche o copo, sempre presente). Os complementos entram nas
- * outras camadas: frutas (fruta), crocantes (recheio: peças em faixa, dois andares) e coberturas (topping: caldas e pós,
- * que cobrem o topo). Frutas, Nutella e creme de Ovomaltine reaproveitam as artes do copo (pasta copo-v2); o resto fica em
+ * outras camadas: frutas (fruta), crocantes (recheio: peças em faixa, dois andares), meio (v10: leite condensado e pós,
+ * faixa fina entre o açaí) e coberturas (topping: caldas que cobrem o topo). Frutas, Nutella e creme de Ovomaltine reaproveitam as artes do copo (pasta copo-v2); o resto fica em
  * public/images/acai/ (gerado por scripts/copo-arte/gerar.js e potes.js). Por isso base = '/images/' e cada arquivo leva
  * a pasta no nome.
  *
@@ -20,11 +20,12 @@
 
   root.ACAI_ASSETS = {
     base: '/images/',
-    camadas: ['brigadeiro', 'recheio', 'fruta', 'topping'],
+    camadas: ['brigadeiro', 'meio', 'recheio', 'fruta', 'topping'],
     pecasNoTopo: true,
     etapas: [
       { camada: 'fruta', label: 'Escolha as frutas' },
       { camada: 'recheio', label: 'Escolha os crocantes' },
+      { camada: 'meio', label: 'Escolha o que vai no meio do açaí' },
       { camada: 'topping', label: 'Escolha as coberturas' },
       { camada: 'outros', label: 'Outros complementos' }
     ],
@@ -41,13 +42,16 @@
       uva: { nome: 'uva', chaves: ['uva', 'uvas'], pote: 'copo-v2/pote-fruta-uva.webp', pecas: P('copo-v2/uva-pecas.webp'), ocupa: 0.5, escala: 0.85, cor: '#9cbf45', brilho: '#eef7c6' },
       morango: { nome: 'morango', chaves: ['morango', 'morangos'], pote: 'copo-v2/pote-fruta-morango.webp', pecas: P('copo-v2/morango-pecas.webp'), ocupa: 0.72, escala: 0.9, giroFaixa: 1.8, cor: '#c81d31', brilho: '#ffb3b8' }
     },
+    // v10: vão NO MEIO do copo, entre o açaí (como a Gigi monta), não por cima: cada um vira uma faixa fina dentro do açaí,
+    // vista pela parede (lado = textura da faixa). Não usam escorrido nem montinho de cobertura.
+    meio: {
+      leiteCondensado: { nome: 'leite condensado', chaves: ['leite condensado'], pote: 'acai/pote-topping-leite-condensado.webp', lado: 'acai/calda-leite-condensado-cima.webp', cor: '#f3e8cb', brilho: '#ffffff' },
+      leiteEmPo: { nome: 'leite em pó', chaves: ['leite em po', 'leite ninho'], pote: 'acai/pote-topping-leite-em-po.webp', lado: 'acai/po-leite-cima.webp', cor: '#f6efe0', brilho: '#ffffff' },
+      ovomaltinePo: { nome: 'Ovomaltine em pó', chaves: ['ovomaltine em po'], pote: 'acai/pote-topping-ovomaltine-po.webp', lado: 'acai/po-ovomaltine-cima.webp', cor: '#ad7744', brilho: '#f2d5a8' }
+    },
     topping: {
-      leiteCondensado: { nome: 'leite condensado', chaves: ['leite condensado'], pote: 'acai/pote-topping-leite-condensado.webp', tipo: 'calda', cima: 'acai/calda-leite-condensado-cima.webp', escorre: 'acai/calda-leite-condensado-lado.webp', cor: '#f3e8cb', brilho: '#ffffff' },
       nutella: { nome: 'Nutella', chaves: ['nutella'], pote: 'copo-v2/pote-topping-nutella.webp', tipo: 'calda', cima: 'copo-v2/calda-nutella-cima.webp', escorre: 'copo-v2/calda-nutella-lado.webp', cor: '#3f1f10', brilho: '#c8957a' },
       ovomaltine: { nome: 'creme de Ovomaltine', chaves: ['creme de ovomaltine', 'ovomaltine'], pote: 'copo-v2/pote-topping-ovomaltine.webp', tipo: 'calda', cima: 'copo-v2/calda-ovomaltine-cima.webp', escorre: 'copo-v2/calda-ovomaltine-lado.webp', cor: '#9b6936', brilho: '#f0d2a8' },
-      // pós: montinho fosco no topo, sem escorrer
-      leiteEmPo: { nome: 'leite em pó', chaves: ['leite em po', 'leite ninho'], pote: 'acai/pote-topping-leite-em-po.webp', tipo: 'calda', cima: 'acai/po-leite-cima.webp', cor: '#f6efe0', brilho: '#ffffff' },
-      ovomaltinePo: { nome: 'Ovomaltine em pó', chaves: ['ovomaltine em po'], pote: 'acai/pote-topping-ovomaltine-po.webp', tipo: 'calda', cima: 'acai/po-ovomaltine-cima.webp', cor: '#ad7744', brilho: '#f2d5a8' },
       // v9: tubes também no açaí (mesmas artes do copo). São peças em pé, enfiadas no creme do topo, por isso
       // ficam nesta camada e não na dos crocantes da fileira (granola, paçoca, confetes).
       tubesMorango: { nome: 'Tubes de morango', chaves: ['tubes de morango'], pote: 'copo-v2/pote-topping-tubes-morango.webp', tipo: 'peca', pecas: T('copo-v2/topping-tubes-morango-pecas.webp'), tam: 165, qtd: 2, pose: 'espetado', giro: -0.72, celulas: [0, 1, 2, 3], cor: '#f0b7a8',

@@ -174,19 +174,23 @@
     var g = geometria(cp);
     var faixas = [];
     function lista(camada) { return (estado[camada] || []).map(function (id) { return achar(mapa, camada, id); }).filter(Boolean); }
-    var brigs = lista('brigadeiro'), tops = lista('topping'), fr = lista('fruta');
+    var brigs = lista('brigadeiro'), tops = lista('topping'), fr = lista('fruta'), meio = lista('meio');
     var rec = lista('recheio').sort(function (a, b) { return (a.def.ordem || 0) - (b.def.ordem || 0); });
     function ids(l) { return l.map(function (x) { return x.id; }).join('+'); }
     // Dois andares com as mesmas escolhas, como o copo é montado: brigadeiros, recheios e frutas, e de novo. Cada brigadeiro
     // aparece nos dois andares. Recheios dividem a mesma faixa (o de menor "ordem", o brownie, embaixo) e as frutas também.
     // As faixas do 2º andar têm chave própria ('#2'): outra arrumação das peças. Um brigadeiro sozinho no copo é uma faixa
     // só (repetir daria duas faixas iguais com uma emenda no meio).
-    var ultBrig = brigs[brigs.length - 1], comPecas = rec.length || fr.length;
+    // v10 (açaí): itens do "meio" (leite condensado, pós) são faixas finas de creme no fim do 1º andar. O 2º
+    // andar sempre entra quando há meio, para a faixa ficar no meio do copo, entre o açaí, e nunca no topo.
+    var ultBrig = brigs[brigs.length - 1], comPecas = rec.length || fr.length || meio.length;
     function andar(n) {
       var suf = n === 2 ? '#2' : '', pesoBrig = (rec.length && fr.length ? 0.8 : 1.2) * (brigs.length > 1 ? 0.7 : 1);
       brigs.forEach(function (b) { faixas.push({ chave: 'brig:' + b.id + suf, tipo: 'creme', itens: [b], peso: pesoBrig, andar: n, fundo: b }); });
       if (rec.length) faixas.push({ chave: 'rech:' + ids(rec) + suf, tipo: 'pecas', itens: rec, empilha: true, peso: rec.length > 1 ? 1.25 : 1, andar: n, fundo: ultBrig });
       if (fr.length) faixas.push({ chave: 'fruta:' + ids(fr) + suf, tipo: 'pecas', itens: fr, peso: 1, andar: n, fundo: ultBrig });
+      // fim do 1º andar, logo abaixo do açaí do 2º: as peças de uma faixa descem sobre a de baixo e esconderiam a faixa fina
+      if (n === 1) meio.forEach(function (it) { faixas.push({ chave: 'meio:' + it.id, tipo: 'creme', itens: [it], peso: 0.32, andar: n, fundo: it }); });
     }
     andar(1);
     if (comPecas || brigs.length > 1) andar(2);
